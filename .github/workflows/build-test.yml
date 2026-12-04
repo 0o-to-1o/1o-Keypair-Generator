@@ -8,7 +8,7 @@ name: build-test
 # within seconds. That makes a patch/minor/major bump the trigger; `workflow_dispatch` with `force`
 # builds even without a new version.
 #
-# Android stays local (`npm run keypair:signed:test`) because it needs the release keystore.
+# Android stays local (`npm run keypair:signed:test -- --with-android`) because it needs the release keystore.
 #
 # Signing: with `SIGNING_CERT` (the `.pfx` as Base64) the run signs and publishes `--signed`;
 # without the secret it builds unsigned and the manifest says `signed: false` — never "signed"
