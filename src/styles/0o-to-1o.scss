@@ -1,0 +1,122 @@
+// ── The 1o mark's "=" as a line and as a border ───────────────────────────────
+//
+// The mark is two strokes: thick (2 units), thin (1 unit), with 1.5 units of air in between,
+// sharp corners. Rotated 90°, it becomes the divider between brand and tools in the header.
+// The same anatomy in three roles — and at both angles:
+//
+//     Border edge   .equals-border-left | -right | -top | -bottom   (two stripes on one box edge)
+//     Line          .equals-rule                                    (horizontal, replaces <hr>)
+//     Line 90°      .equals-rule--vertical                          (vertical, thick on the right)
+//
+// Ratio as in `Equals_1o.svg` (2.4 / 1.2 / 1.8 units) converted to pixels:
+//
+//     --equals-thick   4px            the heavy stroke, outside
+//     --equals-thin    2px            the light stroke, inside
+//     --equals-gap     3px            air in between
+//     --equals-colour  currentColor   e. g. var(--separator)
+//     --equals-length  100%           only for the lines: length of the edge
+//
+// **Why stripes and not `border`:** a CSS border is *one* line. Two lines with air would
+// need one pseudo-element per side (breaks on replaced elements) or `border-image` (one
+// image for all four sides, no control per side). Two gradients as the background are
+// plain CSS, work on any box and leave `border` free for the theme's frames
+// (the app default is `5px double`). The price: the classes set `background-image` — anyone
+// who additionally needs a background on the same element takes the mixin and layers it themselves.
+//
+// **Angles:** 0° and 90° are separate drawings (no `transform`), so the element occupies in the
+// layout the space it shows. Other angles go through `transform: rotate(<deg>)` on the
+// element — the anatomy is axis-independent, only the layout slot stays the unrotated one.
+
+@mixin equals-border($side) {
+  background-image:
+    linear-gradient(var(--equals-colour, currentColor), var(--equals-colour, currentColor)),
+    linear-gradient(var(--equals-colour, currentColor), var(--equals-colour, currentColor));
+  background-repeat: no-repeat;
+
+  @if $side == left or $side == right {
+    background-size:
+      var(--equals-thick, 4px) 100%,
+      var(--equals-thin, 2px) 100%;
+  } @else {
+    background-size:
+      100% var(--equals-thick, 4px),
+      100% var(--equals-thin, 2px);
+  }
+
+  // Thick on the edge, the light stroke `thick + gap` further in — the order of the mark.
+  @if $side == left {
+    background-position:
+      left top,
+      left calc(var(--equals-thick, 4px) + var(--equals-gap, 3px)) top;
+  } @else if $side == right {
+    background-position:
+      right top,
+      right calc(var(--equals-thick, 4px) + var(--equals-gap, 3px)) top;
+  } @else if $side == top {
+    background-position:
+      left top,
+      left calc(var(--equals-thick, 4px) + var(--equals-gap, 3px)) top;
+  } @else {
+    background-position:
+      left bottom,
+      left bottom calc(var(--equals-thick, 4px) + var(--equals-gap, 3px));
+  }
+}
+
+@mixin equals-rule($axis: row) {
+  $size: calc(var(--equals-thick, 4px) + var(--equals-gap, 3px) + var(--equals-thin, 2px));
+
+  background-image:
+    linear-gradient(var(--equals-colour, currentColor), var(--equals-colour, currentColor)),
+    linear-gradient(var(--equals-colour, currentColor), var(--equals-colour, currentColor));
+  background-repeat: no-repeat;
+  border: 0;
+  margin: 0;
+  flex: 0 0 auto;
+
+  @if $axis == row {
+    width: var(--equals-length, 100%);
+    height: $size;
+    background-size:
+      100% var(--equals-thick, 4px),
+      100% var(--equals-thin, 2px);
+    background-position:
+      left top,
+      left calc(var(--equals-thick, 4px) + var(--equals-gap, 3px)) top;
+  } @else {
+    // 90° clockwise, like the rotated brand mark: the heavy stroke lies on the right.
+    width: $size;
+    height: var(--equals-length, 100%);
+    background-size:
+      var(--equals-thick, 4px) 100%,
+      var(--equals-thin, 2px) 100%;
+    background-position:
+      right top,
+      right calc(var(--equals-thick, 4px) + var(--equals-gap, 3px)) top;
+  }
+}
+
+.equals-border-left {
+  @include equals-border(left);
+}
+
+.equals-border-right {
+  @include equals-border(right);
+}
+
+.equals-border-top {
+  @include equals-border(top);
+}
+
+.equals-border-bottom {
+  @include equals-border(bottom);
+}
+
+// The free line: `<hr class="equals-rule">` or a `<span>` as a divider.
+.equals-rule {
+  @include equals-rule(row);
+}
+
+.equals-rule--vertical {
+  @include equals-rule(column);
+}

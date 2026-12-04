@@ -1,0 +1,9 @@
+#!/bin/sh
+
+branch=$(git branch --show-current)
+case "$branch" in
+  test|main)
+    npm run clean:prod
+    exit $?
+    ;;
+esac

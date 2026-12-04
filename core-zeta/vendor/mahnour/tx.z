@@ -1,0 +1,194 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn tx_put_u8(buf: i64, off: i64, v: i64) -> i64 {
+    mem_set8(buf, off, v & 0xFF);
+    return off + 1;
+}
+
+
+pub fn tx_put_le(buf: i64, off: i64, v: i64, n: i64) -> i64 {
+    let mut x: i64 = v;
+    let mut o: i64 = off;
+    let mut i: i64 = 0;
+    while i < n {
+        mem_set8(buf, o, x & 0xFF);
+        x = (x - (x & 0xFF)) / 256;
+        o = o + 1;
+        i = i + 1;
+    }
+    return o;
+}
+
+
+pub fn tx_varint(buf: i64, off: i64, v: i64) -> i64 {
+    let mut o: i64 = off;
+    if v < 0xFD {
+        o = tx_put_u8(buf, o, v);
+    } else {
+        if v <= 0xFFFF {
+            o = tx_put_u8(buf, o, 0xFD);
+            o = tx_put_le(buf, o, v, 2);
+        } else {
+            if v <= 0xFFFFFFFF {
+                o = tx_put_u8(buf, o, 0xFE);
+                o = tx_put_le(buf, o, v, 4);
+            } else {
+                o = tx_put_u8(buf, o, 0xFF);
+                o = tx_put_le(buf, o, v, 8);
+            }
+        }
+    }
+    return o;
+}
+
+
+pub fn tx_begin(buf: i64, version: i64, n_in: i64) -> i64 {
+    let o1: i64 = tx_put_le(buf, 0, version, 4);
+    let o2: i64 = tx_varint(buf, o1, n_in);
+    return o2;
+}
+
+
+pub fn tx_put_input(buf: i64, off: i64, txid: i64, vout: i64, ss: i64, ssn: i64, seq: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < 32 {
+        mem_set8(buf, off + i, mem_get8(txid, i));
+        i = i + 1;
+    }
+    let o1: i64 = off + 32;
+    let o2: i64 = tx_put_le(buf, o1, vout, 4);
+    let o3: i64 = tx_varint(buf, o2, ssn);
+    i = 0;
+    while i < ssn {
+        mem_set8(buf, o3 + i, mem_get8(ss, i));
+        i = i + 1;
+    }
+    let o4: i64 = o3 + ssn;
+    let o5: i64 = tx_put_le(buf, o4, seq, 4);
+    return o5;
+}
+
+
+pub fn tx_put_nout(buf: i64, off: i64, n_out: i64) -> i64 {
+    return tx_varint(buf, off, n_out);
+}
+
+
+pub fn tx_put_output(buf: i64, off: i64, value: i64, script: i64, slen: i64) -> i64 {
+    let o1: i64 = tx_put_le(buf, off, value, 8);
+    let o2: i64 = tx_varint(buf, o1, slen);
+    let mut i: i64 = 0;
+    while i < slen {
+        mem_set8(buf, o2 + i, mem_get8(script, i));
+        i = i + 1;
+    }
+    return o2 + slen;
+}
+
+
+pub fn tx_end(buf: i64, off: i64, locktime: i64) -> i64 {
+    return tx_put_le(buf, off, locktime, 4);
+}
+
+
+pub fn tx_p2pkh_script(buf: i64, h: i64) -> i64 {
+    mem_set8(buf, 0, 0x76);
+    mem_set8(buf, 1, 0xA9);
+    mem_set8(buf, 2, 0x14);
+    let mut i: i64 = 0;
+    while i < 20 {
+        mem_set8(buf, 3 + i, mem_get8(h, i));
+        i = i + 1;
+    }
+    mem_set8(buf, 23, 0x88);
+    mem_set8(buf, 24, 0xAC);
+    return 25;
+}
+
+
+
+
+pub fn tx_read_le(buf: i64, off: i64, n: i64) -> i64 {
+    let mut v: i64 = 0;
+    let mut m: i64 = 1;
+    let mut i: i64 = 0;
+    while i < n {
+        v = v + mem_get8(buf, off + i) * m;
+        m = m * 256;
+        i = i + 1;
+    }
+    return v;
+}
+
+
+pub fn tx_read_varint(buf: i64, off: i64, dst: i64) -> i64 {
+    let b0: i64 = mem_get8(buf, off);
+    let mut n: i64 = 1;
+    let base: i64 = off + 1;
+    if b0 == 0xFD { n = 2; }
+    if b0 == 0xFE { n = 4; }
+    if b0 == 0xFF { n = 8; }
+    let mut val: i64 = b0;
+    if b0 >= 0xFD {
+        val = tx_read_le(buf, base, n);
+    }
+    let w: i64 = tx_put_le(dst, 0, val, 8);
+    if b0 >= 0xFD {
+        return base + n;
+    }
+    return base;
+}
+
+
+
+
+pub fn script_push(buf: i64, off: i64, data: i64, len: i64) -> i64 {
+    let mut o: i64 = off;
+    if len < 0x4C {
+        o = tx_put_u8(buf, o, len);
+    } else {
+        if len < 0x100 {
+            o = tx_put_u8(buf, o, 0x4C);
+            o = tx_put_le(buf, o, len, 1);
+        } else {
+            if len < 0x10000 {
+                o = tx_put_u8(buf, o, 0x4D);
+                o = tx_put_le(buf, o, len, 2);
+            } else {
+                o = tx_put_u8(buf, o, 0x4E);
+                o = tx_put_le(buf, o, len, 4);
+            }
+        }
+    }
+    let mut i: i64 = 0;
+    while i < len {
+        mem_set8(buf, o + i, mem_get8(data, i));
+        i = i + 1;
+    }
+    return o + len;
+}
+
+
+pub fn script_op_return(buf: i64, data: i64, len: i64) -> i64 {
+    let o: i64 = tx_put_u8(buf, 0, 0x6A);
+    return script_push(buf, o, data, len);
+}
+
+
+pub fn tx_id(tx: i64, len: i64, out: i64) -> i64 {
+    return sha256d_into(tx, len, out, 0);
+}

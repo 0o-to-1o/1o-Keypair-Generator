@@ -1,0 +1,200 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const B58_ADDR_MIN: i64 = 26
+pub const B58_ADDR_MAX: i64 = 35
+
+
+
+
+
+
+
+
+
+
+
+
+pub const B58_PAYLOAD_MASK_TOP40: i64 = 0xFFFFFFFFFF000000
+
+
+pub fn b58_rev_of(c: i64) -> i64 {
+
+
+
+
+    let alpha: [i64; 58] = [
+        49, 50, 51, 52, 53, 54, 55, 56, 57,
+        65, 66, 67, 68, 69, 70, 71, 72, 74, 75,
+        76, 77, 78, 80, 81, 82, 83, 84, 85, 86,
+        87, 88, 89, 90,
+        97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+        107, 109, 110, 111, 112, 113, 114, 115, 116,
+        117, 118, 119, 120, 121, 122
+    ];
+    let mut i: i64 = 0;
+    while i < 58 {
+        if alpha[i] == c {
+            return i;
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+
+pub fn b58_chars_ok(t: S8, len: i64) -> i64 {
+    let mut i: i64 = 0;
+    let mut bad: i64 = 0;
+    while i < len {
+        let v: i64 = b58_rev_of(schar(t, i));
+        if v < 0 {
+            bad = 1;
+        }
+        i = i + 1;
+    }
+    return bad;
+}
+
+
+
+pub fn b58_decode25(t: S8, len: i64) -> P8 {
+    let mut num: [i64; 48] = [0; 48];
+    let mut b: [i64; 40] = [0; 40];
+    let mut nbytes: i64 = 1;
+
+
+    let mut zeros: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        if zeros < len {
+            let c: i64 = schar(t, zeros);
+            if c == B58_ONE {
+                zeros = zeros + 1;
+            } else {
+                go = 0;
+            }
+        } else {
+            go = 0;
+        }
+    }
+
+
+    let mut i: i64 = zeros;
+    while i < len {
+        let v: i64 = b58_rev_of(schar(t, i));
+        if v < 0 {
+            i = len;
+        } else {
+            let mut carry: i64 = v;
+            let mut j: i64 = 0;
+            while j < nbytes {
+                let t: i64 = num[j] * 58 + carry;
+                num[j] = t & 0xFF;
+                carry = t >> 8;
+                j = j + 1;
+            }
+            while carry > 0 {
+                num[nbytes] = carry & 0xFF;
+                carry = carry >> 8;
+                nbytes = nbytes + 1;
+            }
+            i = i + 1;
+        }
+    }
+
+
+
+
+
+    let mut k: i64 = 0;
+    while k < 25 {
+        if k >= zeros {
+            let off: i64 = k - zeros;
+            if off < nbytes {
+                b[k] = num[nbytes - 1 - off];
+            }
+        }
+        k = k + 1;
+    }
+
+
+    let mut w: [u32; 8] = [0; 8];
+    let mut q: i64 = 0;
+    while q < 8 {
+        let o: i64 = q * 4;
+        w[q] = ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) & 0xFFFFFFFF;
+        q = q + 1;
+    }
+    return pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+}
+
+
+
+
+
+pub fn addr_valid(t: S8, len: i64) -> i64 {
+    if len < B58_ADDR_MIN {
+        return 2;
+    }
+    if len > B58_ADDR_MAX {
+        return 2;
+    }
+    if b58_chars_ok(t, len) != 0 {
+        return 1;
+    }
+    let d = b58_decode25(t, len);
+
+    let d1 = sha256_21(dig_w0(d), dig_w1(d), dig_w2(d) & B58_PAYLOAD_MASK_TOP40);
+    let d2 = sha256_digest32(d1);
+    let soll: i64 = fa(d2) as i64;
+    let ist: i64 = (mz_byte(d, 21) << 24) | (mz_byte(d, 22) << 16) | (mz_byte(d, 23) << 8) | mz_byte(d, 24);
+    if soll != ist {
+        return 3;
+    }
+    return 0;
+}
+
+
+pub fn addr_decode_version(t: S8, len: i64) -> i64 {
+    return mz_byte(b58_decode25(t, len), 0);
+}
+
+
+
+pub fn addr_decode_hash160(t: S8, len: i64) -> P8 {
+    let d = b58_decode25(t, len);
+    let mut w: [u32; 8] = [0; 8];
+    let mut i: i64 = 0;
+    while i < 5 {
+        let o: i64 = 1 + i * 4;
+        w[i] = ((mz_byte(d, o) << 24) | (mz_byte(d, o + 1) << 16) | (mz_byte(d, o + 2) << 8) | mz_byte(d, o + 3)) & 0xFFFFFFFF;
+        i = i + 1;
+    }
+    return pack8(w[0], w[1], w[2], w[3], w[4], 0, 0, 0);
+}

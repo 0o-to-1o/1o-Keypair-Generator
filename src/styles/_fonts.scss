@@ -1,0 +1,11 @@
+// Raleway — same typeface family as 0o-frontend (SIL Open Font License 1.1).
+// Only the regular cut is shipped; the license text is in THIRD-PARTY.md.
+@font-face {
+  font-family: 'Raleway';
+  src:
+    url('./fonts/Raleway-Regular.woff2') format('woff2'),
+    url('./fonts/Raleway-Regular.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}

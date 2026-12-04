@@ -1,0 +1,43 @@
+<import from="src/components/themed-icons/lucide/lucide"></import>
+<import from="src/components/theme-switcher/theme-switcher"></import>
+<import from="src/components/languages/languages"></import>
+<import from="src/components/font-switcher/font-switcher"></import>
+<div class.bind="menu ? 'toolbar toolbar--menu' : 'toolbar'">
+  <theme-switcher menu.bind="menu"></theme-switcher>
+  <span if.bind="!menu" class="toolbar__sep" aria-hidden="true"></span>
+  <languages menu.bind="menu"></languages>
+  <font-switcher if.bind="isDev && menu" menu.bind="true"></font-switcher>
+  <button
+    type="button"
+    id="toolbar-reveal"
+    class.bind="menu ? 'dropside-row' : 'button-text toolbar__item'"
+    aria-pressed.bind="!revealed"
+    title.bind="revealLabel"
+    aria-label.bind="revealLabel"
+    click.trigger="toggleReveal()"
+  >
+    <lucide icon.bind="revealIcon"></lucide>
+    <span if.bind="menu" class="dropside-row__label">${revealText}</span>
+    <span if.bind="menu" class="dropside-row__value">${revealState}</span>
+  </button>
+  <span if.bind="!menu && captureSupported" class="toolbar__sep" aria-hidden="true"></span>
+  <!-- The screen-capture guard, right below the eye. Both rows work the same way: **name + state**
+       ("Mask secrets · on", "Screen recording · off") and an icon that reports the state in force —
+       `eye-off`/`video-off` while the safe state is on. Pressed = that safe state. Nothing on a
+       browser tab or a phone, where the platform has no such switch. -->
+  <button
+    if.bind="captureSupported"
+    type="button"
+    id="toolbar-capture"
+    class.bind="menu ? 'dropside-row' : 'button-text toolbar__item'"
+    aria-pressed.bind="captureProtected"
+    title.bind="captureLabel"
+    aria-label.bind="captureLabel"
+    click.trigger="toggleCapture()"
+  >
+    <lucide icon.bind="captureIcon"></lucide>
+    <span if.bind="menu" class="dropside-row__label">${captureText}</span>
+    <span if.bind="menu" class="dropside-row__value">${captureState}</span>
+  </button>
+  <span if.bind="!menu" class="toolbar__sep" aria-hidden="true"></span>
+</div>

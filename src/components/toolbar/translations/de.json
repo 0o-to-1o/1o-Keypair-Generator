@@ -1,0 +1,23 @@
+{
+  "toolbar": {
+    "theme": "Theme",
+    "language": "Sprache",
+    "font": "Schrift",
+    "fontLoadFailed": "Geist konnte nicht geladen werden.",
+    "hide": "Geheimnisse maskieren",
+    "masked": "Geheimnisse maskiert — klicken zum Einblenden",
+    "unmasked": "Geheimnisse sichtbar — klicken zum Maskieren",
+    "brand": "Werkzeuge anzeigen",
+    "site": "0o-to-1o.pro im Browser öffnen",
+    "studio": "1o Studio öffnen",
+    "documentation": "Dokumentation",
+    "capture": "Bildschirmaufnahme",
+    "stateOn": "An",
+    "stateOff": "Aus",
+    "captureProtected": "Bildschirmaufnahme gesperrt — klicken zum Erlauben",
+    "captureOpen": "Bildschirmaufnahme erlaubt — klicken zum Sperren",
+    "captureProtectedNotice": "Bildschirmaufnahme ist jetzt aus — das Fenster ist vor Aufzeichnung verborgen. Gespeichert.",
+    "captureOpenNotice": "Bildschirmaufnahme ist jetzt an — das Fenster kann aufgezeichnet werden. Gespeichert.",
+    "captureFailed": "Der Bildschirmaufnahme-Schalter hat nicht geantwortet — der Fensterzustand ist unverändert."
+  }
+}

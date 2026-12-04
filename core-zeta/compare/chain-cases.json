@@ -1,0 +1,334 @@
+{
+  "oracle": "cross-platform-parity/oracles/oracle_bip32.py --chain",
+  "note": "pure Python; self-tests: master xprv, BRC-42 priv+tweak == pub+tweak*G, ECDH identity == child keypair from step 2",
+  "invoiceForm": "<prefix>/<suffix>[/[<nonce>]]  (0o-Form, core-rust: InvoiceFormat::Raw)",
+  "steps": {
+    "1_mnemonic": ["seedHex"],
+    "2_bip32": ["xprv", "xpub", "address", "publicKey", "masterFingerprint", "depth"],
+    "3_ecdh": [
+      "invoice",
+      "sharedSecret",
+      "tweak",
+      "identityPublicKey",
+      "identityAddress",
+      "publicKey",
+      "address",
+      "counterpartyAddress"
+    ],
+    "net": ["net"]
+  },
+  "cases": [
+    {
+      "id": "k0",
+      "label": "Suffix = counter 7",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprv9zV41NrMMo3U4aJ1xrqBzamW4aWnVTv3A5tXuEpvvKp9oHBJLN7XheQuCRZjoi9FnnEKXqHNfozuwXAsvRU8pz9zq9i4fopLHxvcj7cmGot",
+          "xpub": "xpub6DUQQtPFCAbmH4NV4tNCMiiEccMGtvdtXJp8hdEYUfM8g5WSsuRnFSjP3jQqrdr8VcGB2AVc2LJ9hp2FRSgua65zVYiFCrXjnT4e4J5nzmf",
+          "address": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/7",
+          "sharedSecret": "02687bff22bd4cdf61d757a2022de6790f0c94d83b49eec7269e62118703fffc9c",
+          "tweak": "52d2b9341e22869c2bc8b648ba08fa0227c2f6a6a2618e63adcaf34c82922f5b",
+          "identityPublicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "identityAddress": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "02ddf2bbee5d1e5040c963691b399d493ca0938b62a07413c19ed87a7964d5573d",
+          "address": "16GqMUqDuTgfXBnMRgWtq1TmSBrHMxzcMh",
+          "counterpartyAddress": "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+        },
+        "suffixMode": "counter",
+        "suffixText": "7"
+      }
+    },
+    {
+      "id": "k1",
+      "label": "Suffix = child address at index 7",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "address",
+      "suffixIndex": 7,
+      "suffixText": "12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprv9zV41NrMMo3U4aJ1xrqBzamW4aWnVTv3A5tXuEpvvKp9oHBJLN7XheQuCRZjoi9FnnEKXqHNfozuwXAsvRU8pz9zq9i4fopLHxvcj7cmGot",
+          "xpub": "xpub6DUQQtPFCAbmH4NV4tNCMiiEccMGtvdtXJp8hdEYUfM8g5WSsuRnFSjP3jQqrdr8VcGB2AVc2LJ9hp2FRSgua65zVYiFCrXjnT4e4J5nzmf",
+          "address": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j",
+          "sharedSecret": "02687bff22bd4cdf61d757a2022de6790f0c94d83b49eec7269e62118703fffc9c",
+          "tweak": "93626e4a8b3bd9e9fe099b58da91caa56f6c78a05b9ba6cd420976826bad8b1a",
+          "identityPublicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "identityAddress": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "0223417b25f5ce1ec188c4fc588ed6b9dd37c07a84c3b97d90f30874b51dd73633",
+          "address": "1PS7kkagir2pG3T5EFxdXRSRv6xt1aHFeE",
+          "counterpartyAddress": "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+        },
+        "suffixMode": "address",
+        "suffixText": "12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j"
+      }
+    },
+    {
+      "id": "k2",
+      "label": "Counter 7 with nonce",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprv9zV41NrMMo3U4aJ1xrqBzamW4aWnVTv3A5tXuEpvvKp9oHBJLN7XheQuCRZjoi9FnnEKXqHNfozuwXAsvRU8pz9zq9i4fopLHxvcj7cmGot",
+          "xpub": "xpub6DUQQtPFCAbmH4NV4tNCMiiEccMGtvdtXJp8hdEYUfM8g5WSsuRnFSjP3jQqrdr8VcGB2AVc2LJ9hp2FRSgua65zVYiFCrXjnT4e4J5nzmf",
+          "address": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/7/[a1b2c3d4e5f60718293a4b5c6d7e8f90]",
+          "sharedSecret": "02687bff22bd4cdf61d757a2022de6790f0c94d83b49eec7269e62118703fffc9c",
+          "tweak": "0f1fc9991433f3d82e7e33be662402dd381a315e1ea2b8d6ee5b93d1640a7912",
+          "identityPublicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "identityAddress": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "0367eae6e9afb84d841167f47a85f7b38bcef68f9a3610f29776cc23900fbd066e",
+          "address": "1LYxAwgcnHrYCc69jtAtWJ99VdeysquaJj",
+          "counterpartyAddress": "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+        },
+        "suffixMode": "counter",
+        "suffixText": "7"
+      }
+    },
+    {
+      "id": "k3",
+      "label": "Child address 7 with nonce",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "address",
+      "suffixIndex": 7,
+      "suffixText": "12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j",
+      "nonce": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprv9zV41NrMMo3U4aJ1xrqBzamW4aWnVTv3A5tXuEpvvKp9oHBJLN7XheQuCRZjoi9FnnEKXqHNfozuwXAsvRU8pz9zq9i4fopLHxvcj7cmGot",
+          "xpub": "xpub6DUQQtPFCAbmH4NV4tNCMiiEccMGtvdtXJp8hdEYUfM8g5WSsuRnFSjP3jQqrdr8VcGB2AVc2LJ9hp2FRSgua65zVYiFCrXjnT4e4J5nzmf",
+          "address": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j/[a1b2c3d4e5f60718293a4b5c6d7e8f90]",
+          "sharedSecret": "02687bff22bd4cdf61d757a2022de6790f0c94d83b49eec7269e62118703fffc9c",
+          "tweak": "ba031e98012dd946c943fa40d498a21249caf1d69b15bd0eef0a70bde0fcb69a",
+          "identityPublicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "identityAddress": "1KSQwLw4ZdFVnopsAjEs3yG2zVtjuNTExM",
+          "publicKey": "02308d9b60746b9f939efd853da37537d252dff3859397d43f7de3dfc65c4fca5b",
+          "address": "1EUCC3iyzGpwcE5Z75zG9zbfEDphjR9RFi",
+          "counterpartyAddress": "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+        },
+        "suffixMode": "address",
+        "suffixText": "12RDSZKkvTTfStM4EBUbyRGgve6HXJ5g9j"
+      }
+    },
+    {
+      "id": "k4",
+      "label": "Card path, subscription prefix",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/44'/0'/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "02756de182c5dd4b717ea87e693006da62dbb3cddaa4a5cad2ed1f5bbab755f0f5",
+      "prefix": "subscription",
+      "suffix": "42",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "42",
+      "nonce": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "steps": [2147483692, 2147483648, 2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprvA3SLGy5pCCjJn54ajX6CUDmKwP1f8pKPdETx3ZwnnnopwYpkgBsDsxm3JqNEkifWdVTpgBeE35rA93Kuu1MTy1WA8kf8iez7NwYFf7UXbd1",
+          "xpub": "xpub6GRggUci2aHbzZ93qYdCqMi4VQr9YH3EzTPYqxMQM8LopM9uDjBURm5XA5iYnt7JSMdbbJtej2ApcskiTUw7etdgjdgG9weTdubejxbNM7D",
+          "address": "1PEha8dk5Me5J1rZWpgqSt5F4BroTBLS5y",
+          "publicKey": "027440c6c46ec617a202f44bc886a249b10f98a8ff5d8a0aa56a350ab930a0ec79",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 5
+        },
+        "ecdh": {
+          "invoice": "subscription/42/[a1b2c3d4e5f60718293a4b5c6d7e8f90]",
+          "sharedSecret": "02a152940de29f138ef94599af492793b6473cba302e9eace254e95d7b65139c41",
+          "tweak": "286e017d497955ea2603ed19a80d0c2ab289d33f879a5ca80401c520442eedda",
+          "identityPublicKey": "027440c6c46ec617a202f44bc886a249b10f98a8ff5d8a0aa56a350ab930a0ec79",
+          "identityAddress": "1PEha8dk5Me5J1rZWpgqSt5F4BroTBLS5y",
+          "publicKey": "029bf51a37f69696eca56065ed3d044ad8766872f9e3730101a60628b4c8b53a0d",
+          "address": "13atzVSaxXkJb1mhaaczgghnyUFgZpALyf",
+          "counterpartyAddress": "12CL4K2eVqj7hQTix7dM7CVHCkpP17Pry3"
+        },
+        "suffixMode": "counter",
+        "suffixText": "42"
+      }
+    },
+    {
+      "id": "k5",
+      "label": "Card path, child address at index 0",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/44'/0'/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "02756de182c5dd4b717ea87e693006da62dbb3cddaa4a5cad2ed1f5bbab755f0f5",
+      "prefix": "subscription",
+      "suffix": "42",
+      "suffixMode": "address",
+      "suffixIndex": 0,
+      "suffixText": "12uWNC7wK6V8GT3KG55V6zBi41fFpj1zMT",
+      "nonce": "",
+      "steps": [2147483692, 2147483648, 2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "xprvA3SLGy5pCCjJn54ajX6CUDmKwP1f8pKPdETx3ZwnnnopwYpkgBsDsxm3JqNEkifWdVTpgBeE35rA93Kuu1MTy1WA8kf8iez7NwYFf7UXbd1",
+          "xpub": "xpub6GRggUci2aHbzZ93qYdCqMi4VQr9YH3EzTPYqxMQM8LopM9uDjBURm5XA5iYnt7JSMdbbJtej2ApcskiTUw7etdgjdgG9weTdubejxbNM7D",
+          "address": "1PEha8dk5Me5J1rZWpgqSt5F4BroTBLS5y",
+          "publicKey": "027440c6c46ec617a202f44bc886a249b10f98a8ff5d8a0aa56a350ab930a0ec79",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 5
+        },
+        "ecdh": {
+          "invoice": "subscription/12uWNC7wK6V8GT3KG55V6zBi41fFpj1zMT",
+          "sharedSecret": "02a152940de29f138ef94599af492793b6473cba302e9eace254e95d7b65139c41",
+          "tweak": "01ec5b63b40fb2155f6c25f73b0ca5bc2a5f1d9f974b54fbfe09f3414f762d62",
+          "identityPublicKey": "027440c6c46ec617a202f44bc886a249b10f98a8ff5d8a0aa56a350ab930a0ec79",
+          "identityAddress": "1PEha8dk5Me5J1rZWpgqSt5F4BroTBLS5y",
+          "publicKey": "02ebf0225996cbd68d2719fe6dcfcbd0d2726869f998c552b6a10abf8d7d63b2bb",
+          "address": "13koPR9xXToLYG2vtZSsvrLg68hhcr2ifg",
+          "counterpartyAddress": "12CL4K2eVqj7hQTix7dM7CVHCkpP17Pry3"
+        },
+        "suffixMode": "address",
+        "suffixText": "12uWNC7wK6V8GT3KG55V6zBi41fFpj1zMT"
+      }
+    },
+    {
+      "id": "k6",
+      "label": "Without passphrase",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "3",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "3",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4",
+        "bip32": {
+          "xprv": "xprv9zXKBpHRo1fvrSF2KNZ12UMwzez5FZ5jn98qpf1tJsfBX8kwWVk21mBef5mPgaPeGweefrkj2WSjGqFU7WhFsY6tMcPPWz2BmdKuLG5h3P4",
+          "xpub": "xpub6DWfbKpKdPEE4vKVRQ61PcJgYgpZf1ob9N4Sd3RVsDCAPw66434GZZW8WKp2Vdf6pVyWptmcWDM8AcYBxzFn9oGUXZbTiHDoeekm6NrkDuT",
+          "address": "17871ErDqdevLTLWBH6WzjUc1EKGDQzCMA",
+          "publicKey": "026666422d00f1b308fc7527198749f06fedb028b979c09f60d0348ef79c985e41",
+          "masterFingerprint": "73c5da0a",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/3",
+          "sharedSecret": "02781b5f5eb781d353a97bd98e7197952e38453e986eccdcfbc19374ea54edd38c",
+          "tweak": "97238b5703a48d5dfe9d6a89ebeb6f983137a8db7fa6d21dbc92fe742605bfe8",
+          "identityPublicKey": "026666422d00f1b308fc7527198749f06fedb028b979c09f60d0348ef79c985e41",
+          "identityAddress": "17871ErDqdevLTLWBH6WzjUc1EKGDQzCMA",
+          "publicKey": "02cad66a2c0698d5be8d0ea83e75da60d8ca3a0a875053c9da6aa43b89202ce683",
+          "address": "1HiH5h7e2fukLkpJexNSC5Uj9YXiQmo1KT",
+          "counterpartyAddress": "15mKKb2eos1hWa6tisdPwwDC1a5J1y9nma"
+        },
+        "suffixMode": "counter",
+        "suffixText": "3"
+      }
+    },
+    {
+      "id": "k7",
+      "label": "Testnet (tprv/tpub + n-addresses)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "TREZOR",
+      "path": "m/0'/0/0",
+      "net": "test",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "bip32": {
+          "xprv": "tprv8h9zniAgm4sYfPXYdRghAEPVNhvziyx3VdoemfFPQJJdasvPKjTHDPnM7bjPp5XaADm6Xvu8qAaiQNid3dp5e3RbMnvNLAYPD4g3AifcaKf",
+          "xpub": "tpubDDr2w8CvuSZDYrZLX5MHZe3bwjSvtK8x4wQS4BHgpa72RNB9x8GsPtQDHmVdP8oNHWo5dk1UZS8CPzWrpJY9TXYHZ9TYtPByNQf3pHwETYh",
+          "address": "myxNEQ23NegkZvJUtJDEstUMrVVSpV8KMy",
+          "publicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "masterFingerprint": "b4e3f5ed",
+          "depth": 3
+        },
+        "ecdh": {
+          "invoice": "0o-to-1o/7",
+          "sharedSecret": "02687bff22bd4cdf61d757a2022de6790f0c94d83b49eec7269e62118703fffc9c",
+          "tweak": "52d2b9341e22869c2bc8b648ba08fa0227c2f6a6a2618e63adcaf34c82922f5b",
+          "identityPublicKey": "03cf0e698f3fb44d8316bd7aade649585d26633e4d2eb87e4585752552207c1a2d",
+          "identityAddress": "myxNEQ23NegkZvJUtJDEstUMrVVSpV8KMy",
+          "publicKey": "02ddf2bbee5d1e5040c963691b399d493ca0938b62a07413c19ed87a7964d5573d",
+          "address": "mknneXvCiV7vJJFy9FVGevg6JBSzJaFEEn",
+          "counterpartyAddress": "mkHGce7dctSxHgaWSSbmmrRWsZfzz7MxMk"
+        },
+        "suffixMode": "counter",
+        "suffixText": "7"
+      }
+    }
+  ]
+}

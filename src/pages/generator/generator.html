@@ -1,0 +1,1279 @@
+<template>
+  <import from="src/components/brand-flipper/brand-flipper"></import>
+  <import from="src/components/themed-icons/lucide/lucide"></import>
+
+  <header class="header">
+    <div class="header__brand">
+      <brand-flipper
+        if.bind="!isDesktopShell"
+        revealed.bind="revealed"
+        on-toggle-reveal.bind="onToggleReveal"
+        page.bind="'generator'"
+        network.bind="network"
+        on-network-change.bind="chooseNetwork"
+      ></brand-flipper>
+      <div class="header__text">
+        <h1 i18n="app.name"></h1>
+        <p i18n="app.tagline"></p>
+      </div>
+    </div>
+  </header>
+
+  <p if.bind="!backendReady && !message" class="notice" role="status" i18n="browser.loading"></p>
+
+  <p if.bind="message" class.bind="'message message--' + messageKind" role="status">
+    <span class="message__text">${message}</span>
+    <button type="button" class="message__close" click.trigger="dismissMessage()" i18n="[aria-label]common.dismiss;[title]common.dismiss">
+      <span aria-hidden="true">×</span>
+    </button>
+  </p>
+
+  <main class="grid">
+    <!-- 1 ── mnemonic ──────────────────────────────────────────────────── -->
+    <section class="card">
+      <div class="card__head">
+        <h2><span class="step">1</span> <span i18n="mnemonic.title"></span></h2>
+        <!-- <span class="progress-chip">
+            <span i18n="mnemonic.progress"></span>
+            <strong>${filledWords}/${wordCount}</strong>
+          </span> -->
+        <div class="segmented segmented--small" role="group" i18n="[aria-label]mnemonic.wordCount">
+          <button
+            type="button"
+            repeat.for="count of wordCounts"
+            class.bind="cls('seg-btn', wordCount === count)"
+            aria-pressed.bind="wordCount === count"
+            click.trigger="setWordCount(count)"
+          >
+            ${count}
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field__label field__label--with-info">
+          <label for="kg-generation-language" i18n="mnemonic.wordlist"></label>
+          <button
+            type="button"
+            id="kg-wordlist-hint"
+            class="info-btn"
+            aria-describedby="kg-wordlist-hint-box"
+            i18n="[aria-label]mnemonic.wordlistInfo"
+          >
+            <lucide icon="info" size="13"></lucide>
+          </button>
+          <span id="kg-wordlist-hint-box" class="info-box" role="tooltip" i18n="mnemonic.languageHint"></span>
+        </span>
+        <span class="field__select">
+          <select
+            id="kg-generation-language"
+            class="field__input"
+            disabled.bind="importedWordlist !== null"
+            change.trigger="onGenerationLanguageChange($event)"
+          >
+            <option repeat.for="language of mnemonicLanguages" value.bind="language.id" selected.bind="language.id === generationLanguage">
+              ${language.label}
+            </option>
+            <option value="add-custom-wordlist" i18n="mnemonic.customListAdd"></option>
+          </select>
+        </span>
+      </div>
+      <div class="custom-wordlist">
+        <button
+          if.bind="importedWordlist"
+          type="button"
+          class="btn btn--small"
+          click.trigger="clearCustomWordlist()"
+          i18n="mnemonic.customListRemove"
+        ></button>
+        <input ref="customWordlistFileInput" type="file" accept=".txt,text/plain" hidden change.trigger="loadCustomWordlist($event)" />
+        <p if.bind="importedWordlist" class="hint" aria-live="polite">
+          <code>${customWordlistFileName}</code> · ${importedWordlist.words.length} words
+        </p>
+        <p if.bind="importedWordlist" class="hint" i18n="mnemonic.customListRemoveBeforeGenerate"></p>
+        <p if.bind="importedWordlist && importedWordlist.bip39Compatible" class="hint" i18n="mnemonic.customListCompatible"></p>
+        <p
+          if.bind="importedWordlist && !importedWordlist.bip39Compatible"
+          class="warning-line"
+          role="note"
+          i18n="mnemonic.customListUnverified"
+        ></p>
+        <p if.bind="customWordlistError" class="field__error" role="alert">${customWordlistError}</p>
+      </div>
+
+      <div class="row space-evenly">
+        <button type="button" id="kg-entropy-open" class="icon-btn" click.trigger="openEntropy()" i18n="[aria-label]entropy.title">
+          <lucide icon="dices" size="18"></lucide>
+        </button>
+        <button
+          type="button"
+          id="kg-generate"
+          class="icon-btn icon-btn--primary"
+          click.trigger="generate()"
+          disabled.bind="busy || !backendReady || importedWordlist !== null"
+          i18n="[aria-label]mnemonic.generate"
+        >
+          <lucide icon="sparkles" size="18"></lucide>
+        </button>
+        <button
+          type="button"
+          id="kg-copy-mnemonic"
+          class="icon-btn"
+          click.trigger="copyMnemonic()"
+          disabled.bind="!mnemonic"
+          i18n="[aria-label]mnemonic.copy"
+        >
+          <lucide icon="copy" size="18"></lucide>
+        </button>
+        <button
+          type="button"
+          id="kg-paste"
+          class="icon-btn"
+          click.trigger="pastePhrase()"
+          disabled.bind="busy || !backendReady"
+          i18n="[aria-label]mnemonic.paste"
+        >
+          <lucide icon="clipboard-paste" size="18"></lucide>
+        </button>
+      </div>
+      <!-- Entropy choices live in a modal: they are a setting, not a section of the form. -->
+      <dialog
+        class="modal"
+        ref="entropyDialog"
+        aria-labelledby="kg-entropy-title"
+        click.trigger="onEntropyBackdrop($event)"
+        keydown.trigger="onEntropyKeydown($event)"
+        close.trigger="onEntropyClosed()"
+      >
+        <div class="modal__panel">
+          <div class="modal__head">
+            <h3 id="kg-entropy-title" i18n="entropy.title"></h3>
+            <button
+              type="button"
+              id="kg-entropy-close"
+              class="ghost-btn"
+              click.trigger="closeEntropy()"
+              i18n="[title]common.dismiss;[aria-label]common.dismiss"
+            >
+              <lucide icon="x" size="18"></lucide>
+            </button>
+          </div>
+
+          <div class="modal__body">
+            <div class="segmented segmented--wrap" role="group" i18n="[aria-label]entropy.title">
+              <button
+                type="button"
+                repeat.for="method of entropyMethods"
+                class.bind="cls('seg-btn', entropyMethod === method.id)"
+                aria-pressed.bind="entropyMethod === method.id"
+                click.trigger="setEntropyMethod(method.id)"
+                i18n.bind="method.labelKey"
+              ></button>
+            </div>
+
+            <div if.bind="showEntropyField" class="entropy__fields">
+              <input
+                if.bind="entropyMethod === 'dice'"
+                id="kg-entropy-dice"
+                class="field__input"
+                value.bind="diceInput"
+                input.trigger="onEntropyInput()"
+                i18n="[placeholder]entropy.diceHint"
+                spellcheck="false"
+              />
+
+              <input
+                if.bind="entropyMethod === 'coin'"
+                id="kg-entropy-coin"
+                class="field__input"
+                value.bind="coinInput"
+                input.trigger="onEntropyInput()"
+                i18n="[placeholder]entropy.coinHint"
+                spellcheck="false"
+              />
+
+              <input
+                if.bind="entropyMethod === 'hex'"
+                id="kg-entropy-hex"
+                class="field__input field__input--mono"
+                value.bind="hexInput"
+                input.trigger="onEntropyInput()"
+                i18n="[placeholder]entropy.hexHint"
+                spellcheck="false"
+              />
+
+              <div if.bind="entropyMethod === 'mouse'" class="pointer">
+                <div class="pointer__pad" pointermove.trigger="onPointerMove($event)" role="presentation">
+                  <span class="pointer__hint" i18n.bind="capturingPointer ? 'entropy.pointerActive' : 'entropy.pointerIdle'"></span>
+                </div>
+                <button type="button" class="btn btn--small" click.trigger="clearPointerSamples()" i18n="entropy.pointerStart"></button>
+              </div>
+
+              <div class="segmented segmented--small" role="group" i18n="[aria-label]entropy.mode">
+                <button
+                  type="button"
+                  class.bind="cls('seg-btn', entropyMode === 'mix')"
+                  aria-pressed.bind="entropyMode === 'mix'"
+                  click.trigger="setEntropyMode('mix')"
+                  i18n="entropy.mix"
+                ></button>
+                <button
+                  type="button"
+                  class.bind="cls('seg-btn', entropyMode === 'replace')"
+                  aria-pressed.bind="entropyMode === 'replace'"
+                  click.trigger="setEntropyMode('replace')"
+                  i18n="entropy.replace"
+                ></button>
+              </div>
+
+              <p class="hint"><strong i18n="entropy.mix"></strong> <span i18n="entropy.mixHint"></span></p>
+              <p class="hint"><strong i18n="entropy.replace"></strong> <span i18n="entropy.replaceHint"></span></p>
+            </div>
+
+            <p if.bind="entropyMethod === 'system'" class="hint" i18n="entropy.systemHint"></p>
+
+            <p class="entropy__current">
+              <span i18n.bind="entropyMethodLabelKey"></span>
+              <span if.bind="showEntropyField"> · <span i18n.bind="entropyModeLabelKey"></span></span>
+              <span if.bind="showEntropyField" class="entropy__bits"> ${estimateBits} <span i18n="entropy.bits"></span></span>
+            </p>
+          </div>
+
+          <div class="modal__foot">
+            <button type="button" id="kg-entropy-done" class="btn btn--primary" click.trigger="closeEntropy()" i18n="entropy.done"></button>
+          </div>
+        </div>
+      </dialog>
+
+      <div class="mnemonic" paste.trigger="onPaste($event)">
+        <div class="mnemonic__item" repeat.for="word of words">
+          <label class="mnemonic__label" for="kg-word-${$index}">${$index + 1}</label>
+          <div class="mnemonic__field">
+            <input
+              id="kg-word-${$index}"
+              class.bind="cls('mnemonic__input', activeWord === $index && suggestions.length > 0)"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              value.bind="word.value"
+              input.trigger="onWordInput($index, $event)"
+              focus.trigger="onWordFocus($index)"
+              blur.trigger="onWordBlur()"
+              keydown.trigger="onWordKeydown($index, $event)"
+            />
+            <ul if.bind="activeWord === $index && suggestions.length > 0" class="suggestions" role="listbox">
+              <li
+                repeat.for="suggestion of suggestions"
+                class.bind="cls('suggestions__item', suggestionIndex === $index)"
+                role="option"
+                aria-selected.bind="suggestionIndex === $index"
+                mousedown.trigger="chooseSuggestion(suggestion)"
+                mouseover.trigger="suggestionIndex = $index"
+              >
+                ${suggestion}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="passphrase">
+        <label class="check">
+          <input type="checkbox" checked.bind="usePassphrase" change.trigger="onPassphraseToggle()" />
+          <span i18n="mnemonic.passphrase"></span>
+        </label>
+        <input
+          if.bind="usePassphrase"
+          id="kg-passphrase"
+          class="field__input"
+          type="password"
+          autocomplete="off"
+          value.bind="passphrase"
+          input.trigger="onPassphraseInput()"
+          i18n="[placeholder]mnemonic.passphraseHint"
+        />
+      </div>
+
+      <p if.bind="validation && !validation.valid" class="field__error">${validation.error}</p>
+      <p if.bind="isComplete && validation && validation.checksumVerified" class="ok-line">
+        <span i18n="mnemonic.checksumOk"></span> · ${filledWords}/${wordCount}
+        <span if.bind="usePassphrase"> · <span i18n="derive.passphraseApplied"></span></span>
+      </p>
+      <p if.bind="isComplete && validation && !validation.checksumVerified" class="warning-line" role="note">
+        <span i18n="mnemonic.customChecksumUnavailable"></span>
+        <span if.bind="usePassphrase"> · <span i18n="derive.passphraseApplied"></span></span>
+      </p>
+      <p if.bind="entropyHex" class="fingerprint">
+        <span i18n="mnemonic.rawEntropy"></span> <code>${entropyHex}</code> — <span i18n="mnemonic.rawEntropyHint"></span>
+      </p>
+    </section>
+
+    <!-- 2 ── derivation ─────────────────────────────────────────────────── -->
+    <section class="card">
+      <div class="card__head">
+        <h2><span class="step">2</span> <span i18n="derive.title"></span></h2>
+        <button
+          type="button"
+          id="kg-brackets"
+          class="icon-btn"
+          class.bind="bracketMode ? 'icon-btn is-active' : 'icon-btn'"
+          aria-pressed.bind="bracketMode"
+          click.trigger="toggleBracketMode()"
+          i18n="[aria-label]derive.brackets"
+        >
+          <lucide icon="brackets" size="18"></lucide>
+        </button>
+      </div>
+
+      <label class="field field--suggest">
+        <span class="field__label" i18n="derive.path"></span>
+        <input
+          id="kg-path"
+          class="field__input field__input--mono"
+          value.bind="path"
+          focus.trigger="openPathList()"
+          blur.trigger="closePathList()"
+          input.trigger="onPathTyping($event)"
+          change.trigger="onPathInput($event)"
+          placeholder="m/"
+          spellcheck="false"
+          role="combobox"
+          aria-expanded.bind="pathListOpen"
+          aria-controls="kg-path-list"
+          i18n="[aria-label]derive.path"
+        />
+        <ul id="kg-path-list" class="suggest" role="listbox" if.bind="pathListOpen">
+          <li repeat.for="preset of pathPresets">
+            <button type="button" class="suggest__item" role="option" mousedown.trigger="applyPathPreset(preset)">
+              <span class="suggest__path">${preset.label}</span>
+              <span if.bind="preset.note" class="suggest__note">${preset.note}</span>
+            </button>
+          </li>
+        </ul>
+        <span if.bind="bracketMode" class="hint">
+          <span i18n.bind="hasBracketInPath ? 'derive.bracketsHint' : 'derive.bracketsPlain'"></span>
+          <code id="kg-bracket-resolved">${resolvedAddressPath}</code>
+        </span>
+      </label>
+
+      <div if.bind="derived" class="outputs">
+        <div class="output">
+          <div class="output__head">
+            <span class="output__label"
+              ><span i18n="derive.xprv"></span> <em i18n.bind="derived.depth === 0 ? 'derive.master' : 'derive.atPath'"></em
+            ></span>
+            <button
+              type="button"
+              class.bind="copiedKey === derived.xprv ? 'link-btn is-copied' : 'link-btn'"
+              click.trigger="copy(derived.xprv, 'derive.xprv')"
+            >
+              <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
+              <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
+            </button>
+          </div>
+          <code class="output__value">${revealed ? derived.xprv : mask}</code>
+        </div>
+
+        <div class="output">
+          <div class="output__head">
+            <span class="output__label" i18n="derive.xpub"></span>
+            <button
+              type="button"
+              class.bind="copiedKey === derived.xpub ? 'link-btn is-copied' : 'link-btn'"
+              click.trigger="copy(derived.xpub, 'derive.xpub')"
+            >
+              <span if.bind="copiedKey !== derived.xpub" i18n="common.copy"></span>
+              <lucide if.bind="copiedKey === derived.xpub" icon.bind="'check'" size.bind="16"></lucide>
+            </button>
+          </div>
+          <code class="output__value">${revealed ? derived.xpub : mask}</code>
+        </div>
+
+        <label if.bind="!bracketMode" class="field field--suggest outputs__field">
+          <span class="field__label" i18n="derive.addressPath"></span>
+          <input
+            id="kg-address-path"
+            class="field__input field__input--mono"
+            value.bind="addressPath"
+            focus.trigger="openAddressPathList()"
+            click.trigger="openAddressPathList()"
+            blur.trigger="closeAddressPathList()"
+            input.trigger="onAddressPathTyping($event)"
+            change.trigger="onAddressPathInput($event)"
+            placeholder="path/0/0/"
+            spellcheck="false"
+            role="combobox"
+            aria-expanded.bind="addressPathListOpen"
+            aria-controls="kg-address-path-list"
+            i18n="[aria-label]derive.addressPath"
+          />
+          <!-- Paths only: no label, no interpretation — the path is the statement. -->
+          <ul id="kg-address-path-list" class="suggest" role="listbox" if.bind="addressPathListOpen">
+            <li repeat.for="preset of addressPathPresets">
+              <button type="button" class="suggest__item" role="option" mousedown.trigger="useAddressPath(preset)">
+                <span class="suggest__path">${preset}</span>
+              </button>
+            </li>
+          </ul>
+          <span class="hint">
+            <span i18n="derive.addressPathHint"></span> <code id="kg-address-resolved">${resolvedAddressPath}</code>
+          </span>
+        </label>
+
+        <div if.bind="addressKey" class="output output--compact">
+          <div class="output__head">
+            <span class="output__label" i18n="derive.publicKey"></span>
+            <button
+              type="button"
+              class.bind="copiedKey === addressKey.publicKey ? 'link-btn is-copied' : 'link-btn'"
+              click.trigger="copy(addressKey.publicKey, 'derive.publicKey')"
+            >
+              <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
+              <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
+            </button>
+          </div>
+          <code class="output__value">${addressKey.publicKey}</code>
+        </div>
+        <p if.bind="addressPathError" class="field__error">${addressPathError}</p>
+
+        <div if.bind="addressKey" class="output">
+          <div class="output__head">
+            <span class="output__label" i18n="derive.address"></span>
+            <button
+              type="button"
+              class.bind="copiedKey === addressKey.address ? 'link-btn is-copied' : 'link-btn'"
+              click.trigger="copy(addressKey.address, 'derive.address')"
+            >
+              <span if.bind="copiedKey !== addressKey.publicKey" i18n="common.copy"></span>
+              <lucide if.bind="copiedKey === addressKey.publicKey" icon.bind="'check'" size.bind="16"></lucide>
+            </button>
+          </div>
+          <code class="output__value">${addressKey.address}</code>
+        </div>
+
+        <!-- Every scan point of the range: the row shows type/index, the address and copies it. -->
+        <div if.bind="rangeAddresses.length" class="range">
+          <div class="range__head">
+            <span class="output__label" i18n="derive.range"></span>
+            <span class="range__count">${rangeAddresses.length} / ${rangeTotal}</span>
+          </div>
+          <ol class="range__list">
+            <li repeat.for="entry of rangeAddresses" class="range__item" title.bind="entry.path">
+              <span class="range__leaf">${entry.pathType}/${entry.index}</span>
+              <code class="range__address">${entry.address}</code>
+              <button
+                type="button"
+                class.bind="copiedKey === entry.address ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(entry.address, 'derive.address')"
+              >
+                <span if.bind="copiedKey !== entry.address" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === entry.address" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </li>
+          </ol>
+          <button
+            if.bind="rangeTruncated"
+            type="button"
+            class="chip range__more"
+            click.trigger="showMoreRange()"
+            i18n="derive.rangeMore"
+          ></button>
+        </div>
+        <p if.bind="rangeErrorVisible" class="field__error">${rangeErrorVisible}</p>
+
+        <p if.bind="addressOrigin" class="fingerprint">
+          <span i18n="derive.keyOrigin"></span> <code>${addressOrigin}</code> · ${derived.network}
+        </p>
+        <span if.bind="addressOrigin" class="hint" i18n="derive.keyOriginHint"></span>
+      </div>
+
+      <p if.bind="!derived" class="empty" i18n.bind="filledWords < wordCount ? 'derive.emptyFill' : 'derive.emptyValid'"></p>
+    </section>
+
+    <!-- 3 ── BRC-42 payment key (opt-in) ───────────────────────────────── -->
+    <section if.bind="canExport" class="card card--wide">
+      <div class="card__head">
+        <h2>
+          <span class="step">3</span> <span i18n="ecdh.title"></span>
+          <em class="card__note" i18n="ecdh.titleNote"></em>
+        </h2>
+        <div class="row">
+          <label class="check">
+            <input type="checkbox" id="kg-ecdh-enable" checked.bind="paymentKeyEnabled" change.trigger="onPaymentKeyToggle()" />
+            <span i18n="ecdh.enable"></span>
+          </label>
+          <button
+            type="button"
+            id="kg-ecdh-clear"
+            class="ghost-btn"
+            if.bind="paymentKeyEnabled && ecdhCounterparty"
+            click.trigger="clearEcdh()"
+            i18n="[title]ecdh.clear;[aria-label]ecdh.clear"
+          >
+            <lucide icon="x"></lucide>
+          </button>
+        </div>
+      </div>
+
+      <p if.bind="!paymentKeyEnabled" class="hint" i18n="ecdh.enableHint"></p>
+
+      <div if.bind="paymentKeyEnabled" class="ecdh">
+        <!-- First the choice, then everything that depends on it: formula, fields, explanations. -->
+        <div class="row">
+          <div class="segmented segmented--small" role="group" i18n="[aria-label]ecdh.invoiceFormat">
+            <button
+              type="button"
+              id="kg-ecdh-format-ecdh"
+              class.bind="cls('seg-btn', ecdhInvoiceFormat === 'raw')"
+              aria-pressed.bind="ecdhInvoiceFormat === 'raw'"
+              click.trigger="setInvoiceFormat('raw')"
+              i18n="ecdh.formatEcdh"
+            ></button>
+            <button
+              type="button"
+              id="kg-ecdh-format-brc29"
+              class.bind="cls('seg-btn', ecdhInvoiceFormat === 'brc29')"
+              aria-pressed.bind="ecdhInvoiceFormat === 'brc29'"
+              click.trigger="setInvoiceFormat('brc29')"
+              i18n="ecdh.formatBrc29"
+            ></button>
+          </div>
+        </div>
+
+        <p class="hint" i18n="ecdh.invoiceFormatHint"></p>
+        <p class="hint"><code>${invoiceExample}</code> — <span i18n="ecdh.prefixHint"></span>, <span i18n="ecdh.suffixHint"></span>.</p>
+
+        <!-- The whole string as it would be built right now — before any derivation. -->
+        <p if.bind="invoicePreview" class="hint">
+          <code id="kg-ecdh-invoice-preview">${invoicePreview}</code>
+        </p>
+
+        <!-- Critical and invisible: every change to a building block yields a different address,
+             with no error message. The box sits directly below the string so the warning
+             does not belong to a field you are not touching right now. -->
+        <p if.bind="invoicePreview" id="kg-ecdh-invoice-warning" class="ecdh-warning" role="note">
+          <lucide icon="triangle-alert" size="14" stroke-width="2"></lucide>
+          <span i18n="ecdh.invoiceWarning"></span>
+        </p>
+
+        <div class="ecdh-fields">
+          <!-- Paymail on the left, key on the right: the chevron in between fetches the paymail's
+                 `pki` key. Entering it by hand always works in the right field. -->
+          <div class="ecdh-key">
+            <!-- The resolved name sits **in** the label row, not below it: a second line
+                   would make the paymail cell taller than the PKI cell and shift the whole row. -->
+            <label class="field">
+              <span class="field__label">
+                <span i18n="ecdh.paymail"></span>
+                <em if.bind="ecdhPaymailName" class="field__note">${ecdhPaymailName}</em>
+              </span>
+              <input
+                id="kg-ecdh-paymail"
+                class="field__input"
+                value.bind="ecdhPaymail"
+                keydown.trigger="onPaymailKey($event)"
+                i18n="[placeholder]ecdh.paymailHint;[aria-label]ecdh.paymail"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+            <button
+              type="button"
+              id="kg-ecdh-lookup"
+              class="ecdh-key__fetch"
+              click.trigger="lookupPaymailKey()"
+              disabled.bind="ecdhLookupBusy"
+              i18n="[aria-label]ecdh.lookup;[title]ecdh.lookup"
+            >
+              <lucide icon="chevron-right" size="18"></lucide>
+            </button>
+            <label class="field">
+              <span class="field__label" i18n="ecdh.counterparty"></span>
+              <input
+                id="kg-ecdh-counterparty"
+                class="field__input field__input--mono"
+                value.bind="ecdhCounterparty"
+                input.trigger="onEcdhInput()"
+                i18n="[placeholder]ecdh.counterpartyHint;[aria-label]ecdh.counterparty"
+                spellcheck="false"
+              />
+            </label>
+          </div>
+
+          <!-- Level and protocol belong only to the BRC-29 invoice (`2-<level>-<protocol>-…`).
+                 Our invoice is `prefix/suffix` — there the two would be dead controls, which is why
+                 they only appear in BRC-29 mode. Row: level on the left, protocol on the right. -->
+          <div if.bind="ecdhInvoiceFormat === 'brc29'" class="field">
+            <span class="field__label field__label--with-info">
+              <span i18n="ecdh.level"></span>
+              <button
+                type="button"
+                id="kg-ecdh-level-hint"
+                class="info-btn"
+                aria-describedby="kg-ecdh-level-hint-box"
+                i18n="[aria-label]ecdh.levelInfo"
+              >
+                <lucide icon="info" size="13"></lucide>
+              </button>
+              <!-- Appears on hover (and on keyboard/touch focus) — the text explains 0/1/2
+                     without permanently filling the card. -->
+              <span id="kg-ecdh-level-hint-box" class="info-box" role="tooltip" i18n="ecdh.levelHint"></span>
+            </span>
+            <div class="segmented segmented--small" role="group" i18n="[aria-label]ecdh.level">
+              <button
+                type="button"
+                repeat.for="level of securityLevels"
+                class.bind="cls('seg-btn', ecdhSecurityLevel === level)"
+                aria-pressed.bind="ecdhSecurityLevel === level"
+                click.trigger="setSecurityLevel(level)"
+              >
+                ${level}
+              </button>
+            </div>
+          </div>
+
+          <label if.bind="ecdhInvoiceFormat === 'brc29'" class="field">
+            <span class="field__label" i18n="ecdh.protocol"></span>
+            <input
+              id="kg-ecdh-protocol"
+              class="field__input field__input--mono"
+              value.bind="ecdhProtocol"
+              input.trigger="onEcdhInput()"
+              i18n="[aria-label]ecdh.protocol"
+              spellcheck="false"
+            />
+          </label>
+
+          <!-- Row: prefix on the left, suffix on the right — the pair you work with. -->
+          <label class="field">
+            <span class="field__label" i18n="ecdh.prefix"></span>
+            <input
+              id="kg-ecdh-prefix"
+              class="field__input field__input--mono"
+              value.bind="ecdhPrefix"
+              input.trigger="onEcdhInput()"
+              i18n="[aria-label]ecdh.prefix"
+              spellcheck="false"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label" i18n="ecdh.suffix"></span>
+            <input
+              id="kg-ecdh-suffix"
+              class="field__input field__input--mono"
+              value.bind="ecdhSuffix"
+              input.trigger="onEcdhInput()"
+              i18n="[aria-label]ecdh.suffix"
+              spellcheck="false"
+            />
+          </label>
+        </div>
+
+        <!-- The building blocks in the order they are chained together: `prefix/suffix/random`.
+             Prefix (public) and suffix (deterministically private) are fixed — without them there is
+             no invoice. The random value stays closed as long as nobody switches it on; „off" therefore
+             produces exactly the string of the previous version. A fourth string known only to us
+             deliberately does not exist: both sides must hash the same text. -->
+        <div class="ecdh-segments">
+          <span class="field__label" i18n="ecdh.segmentsTitle"></span>
+          <div class="ecdh-segments__row">
+            <span class="ecdh-segments__fixed" id="kg-ecdh-segment-prefix" i18n="ecdh.segmentPrefixFixed"></span>
+            <span class="ecdh-segments__fixed" id="kg-ecdh-segment-suffix" i18n="ecdh.segmentSuffixFixed"></span>
+            <label class="check">
+              <input type="checkbox" id="kg-ecdh-random-enable" checked.bind="ecdhRandomEnabled" change.trigger="onEcdhRandomToggle()" />
+              <span i18n="ecdh.segmentRandom"></span>
+            </label>
+          </div>
+          <div if.bind="ecdhRandomEnabled" class="ecdh-segments__values">
+            <div class="field">
+              <span class="field__label field__label--with-info">
+                <span i18n="ecdh.segmentRandom"></span>
+                <button
+                  type="button"
+                  id="kg-ecdh-random-new"
+                  class="ghost-btn"
+                  click.trigger="regenerateEcdhRandom()"
+                  i18n="ecdh.segmentRandomNew"
+                ></button>
+              </span>
+              <input
+                id="kg-ecdh-random"
+                class="field__input field__input--mono"
+                value.bind="ecdhRandom"
+                input.trigger="onEcdhInput()"
+                i18n="[placeholder]ecdh.segmentRandomHint;[aria-label]ecdh.segmentRandom"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </div>
+            <!-- The random value is the only building block that is **not** recomputable from the
+                 seed: gone is gone. That is why the warning sits on the value, not only in the body text. -->
+            <p if.bind="ecdhRandomActive" id="kg-ecdh-random-warning" class="ecdh-warning ecdh-warning--danger" role="alert">
+              <lucide icon="triangle-alert" size="14" stroke-width="2"></lucide>
+              <span i18n="ecdh.randomWarning"></span>
+            </p>
+          </div>
+          <p class="hint" i18n="ecdh.segmentsHint"></p>
+        </div>
+
+        <p if.bind="ecdhError" class="field__error">${ecdhError}</p>
+
+        <!-- What is computed is decided by four checkboxes: suffix source and network. Both sources
+             at once are the normal case — the counter address and the address-suffix address
+             belong side by side, not in a toggle. Every row shows the invoice **and** the
+             payment address, so the address stays recomputable. -->
+        <div class="ecdh-variants">
+          <span class="field__label" i18n="ecdh.variantsTitle"></span>
+          <div class="ecdh-variants__controls">
+            <label class="check">
+              <input type="checkbox" id="kg-ecdh-suffix-counter" checked.bind="ecdhSuffixCounter" change.trigger="onEcdhVariantToggle()" />
+              <span i18n="ecdh.suffixCounter"></span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="kg-ecdh-suffix-address" checked.bind="ecdhSuffixAddress" change.trigger="onEcdhVariantToggle()" />
+              <span i18n="ecdh.suffixAddress"></span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="kg-ecdh-net-mainnet" checked.bind="ecdhNetMainnet" change.trigger="onEcdhVariantToggle()" />
+              <span i18n="ecdh.netMainnet"></span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="kg-ecdh-net-testnet" checked.bind="ecdhNetTestnet" change.trigger="onEcdhVariantToggle()" />
+              <span i18n="ecdh.netTestnet"></span>
+            </label>
+            <label class="check" if.bind="ecdhSuffixAddress">
+              <span i18n="ecdh.suffixIndex"></span>
+              <input
+                id="kg-ecdh-suffix-index"
+                class="field__input field__input--mono"
+                type="number"
+                min="0"
+                value.bind="ecdhSuffixIndex"
+                input.trigger="onEcdhInput()"
+                i18n="[aria-label]ecdh.suffixIndex"
+              />
+            </label>
+          </div>
+          <p class="hint" i18n="ecdh.variantsHint"></p>
+
+          <div if.bind="ecdhVariants.length" class="ecdh-variants__rows">
+            <div repeat.for="variant of ecdhVariants" class="ecdh-variants__row" id.bind="'kg-ecdh-variant-' + variant.key">
+              <span class="ecdh-variants__label">
+                <span i18n.bind="variant.suffixSource === 'counter' ? 'ecdh.suffixCounter' : 'ecdh.suffixAddress'"></span>
+                <em>${variant.network}</em>
+              </span>
+              <template if.bind="variant.error">
+                <span class="field__error ecdh-variants__error">${variant.error}</span>
+              </template>
+              <template if.bind="!variant.error">
+                <code class="ecdh-variants__invoice" title.bind="variant.suffix">${variant.invoice}</code>
+                <button
+                  type="button"
+                  class.bind="copiedKey === variant.address ? 'copy-text is-copied' : 'copy-text'"
+                  id.bind="'kg-ecdh-variant-address-' + variant.key"
+                  click.trigger="copy(variant.address, variant.address)"
+                  i18n="[title]common.copy;[aria-label]ecdh.address"
+                >
+                  <code class="ecdh-variants__address">${variant.address}</code>
+                </button>
+              </template>
+            </div>
+          </div>
+          <p if.bind="!ecdhVariants.length && !ecdhError && ecdhCounterparty" class="empty" i18n="ecdh.deriving"></p>
+        </div>
+
+        <!-- The derived values sit behind a disclosure: part of them (shared secret,
+               tweak, identity row) has not been cross-checked yet and must not
+               dominate the block. The payment address stays visible as a summary in the bar. -->
+        <div if.bind="ecdh" class="ecdh-outputs">
+          <button
+            type="button"
+            id="kg-ecdh-outputs-toggle"
+            class="ecdh-outputs__toggle"
+            aria-expanded.bind="ecdhOutputsOpen"
+            aria-controls="kg-ecdh-outputs"
+            click.trigger="toggleEcdhOutputs()"
+          >
+            <lucide icon.bind="ecdhOutputsOpen ? 'chevron-up' : 'chevron-down'" size="16" stroke-width="2.5"></lucide>
+            <span i18n="ecdh.outputsToggle"></span>
+            <code class="ecdh-outputs__hint">${ecdh.address}</code>
+          </button>
+
+          <div if.bind="ecdhOutputsOpen" id="kg-ecdh-outputs" class="outputs">
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.invoice"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.invoice ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.invoice, 'ecdh.invoice')"
+                >
+                  <span if.bind="copiedKey !== ecdh.invoice" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.invoice" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.invoice}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.publicKey"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.publicKey ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.publicKey, 'ecdh.publicKey')"
+                >
+                  <span if.bind="copiedKey !== ecdh.publicKey" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.publicKey" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.publicKey}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.address"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.address ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.address, 'ecdh.address')"
+                >
+                  <span if.bind="copiedKey !== ecdh.address" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.address" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.address}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.privateKey"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.privateKeyWif ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.privateKeyWif, 'ecdh.privateKey')"
+                >
+                  <span if.bind="copiedKey !== addressKey.address" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === addressKey.address" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${revealed ? ecdh.privateKeyWif : mask}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.identityPublicKey"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.identityPublicKey ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.identityPublicKey, 'ecdh.identityPublicKey')"
+                >
+                  <span if.bind="copiedKey !== ecdh.identityPublicKey" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.identityPublicKey" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.identityPublicKey}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.identityAddress"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.identityAddress ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.identityAddress, 'ecdh.identityAddress')"
+                >
+                  <span if.bind="copiedKey !== ecdh.identityAddress" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.identityAddress" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.identityAddress}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.counterpartyKey"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.counterpartyPublicKey ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.counterpartyPublicKey, 'ecdh.counterpartyKey')"
+                >
+                  <span if.bind="copiedKey !== ecdh.counterpartyPublicKey" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.counterpartyPublicKey" icon.bind="'check'" size.bind="16"> </lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.counterpartyPublicKey}</code>
+            </div>
+
+            <div class="output">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.counterpartyAddress"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.counterpartyAddress ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.counterpartyAddress, 'ecdh.counterpartyAddress')"
+                >
+                  <span if.bind="copiedKey !== ecdh.counterpartyAddress" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.counterpartyAddress" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.counterpartyAddress}</code>
+            </div>
+
+            <div class="output output--compact">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.sharedSecret"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.sharedSecret ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.sharedSecret, 'ecdh.sharedSecret')"
+                >
+                  <span if.bind="copiedKey !== ecdh.sharedSecret" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.sharedSecret" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${revealed ? ecdh.sharedSecret : mask}</code>
+            </div>
+
+            <div class="output output--compact">
+              <div class="output__head">
+                <span class="output__label" i18n="ecdh.tweak"></span>
+                <button
+                  type="button"
+                  class.bind="copiedKey === ecdh.tweak ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(ecdh.tweak, 'ecdh.tweak')"
+                >
+                  <span if.bind="copiedKey !== ecdh.privateKeyWif" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === ecdh.privateKeyWif" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </div>
+              <code class="output__value">${ecdh.tweak}</code>
+            </div>
+
+            <p class="fingerprint">
+              <span i18n="ecdh.identityKey"></span> <code>${revealed ? ecdh.identityWif : mask}</code> · ${ecdh.network}
+            </p>
+          </div>
+        </div>
+
+        <p if.bind="!ecdh && !ecdhError && ecdhCounterparty" class="empty" i18n="ecdh.deriving"></p>
+        <p if.bind="!ecdhCounterparty" class="empty" i18n="ecdh.empty"></p>
+
+        <!-- Recovery: the suffix is an index, so it can be walked instead of remembered.
+               Only the seed, the identity path, the sender's key and the prefix are needed. -->
+        <div class="ecdh-scan">
+          <span class="field__label" i18n="ecdh.scanTitle"></span>
+          <label class="check">
+            <input type="checkbox" id="kg-ecdh-scan" checked.bind="ecdhScanEnabled" change.trigger="onEcdhScanToggle()" />
+            <span i18n="ecdh.scan"></span>
+          </label>
+          <p if.bind="ecdhScanEnabled" class="hint" i18n="ecdh.scanHint"></p>
+          <p if.bind="ecdhScanBlocked === 'counterparty'" class="empty" i18n="ecdh.scanNeedsCounterparty"></p>
+          <p if.bind="ecdhScanBlocked === 'prefix'" class="hint" i18n="ecdh.scanNeedsPrefix"></p>
+
+          <div if.bind="ecdhScanEnabled" class="ecdh-scan__range">
+            <label class="field">
+              <span class="field__label" i18n="ecdh.scanFrom"></span>
+              <input
+                id="kg-ecdh-scan-from"
+                class="field__input"
+                type="number"
+                min="0"
+                value.bind="ecdhScanFrom"
+                input.trigger="onEcdhInput()"
+                i18n="[aria-label]ecdh.scanFrom"
+              />
+            </label>
+            <label class="field">
+              <span class="field__label" i18n="ecdh.scanCount"></span>
+              <input
+                id="kg-ecdh-scan-count"
+                class="field__input"
+                type="number"
+                min="1"
+                max="2000"
+                value.bind="ecdhScanCount"
+                input.trigger="onEcdhInput()"
+                i18n="[aria-label]ecdh.scanCount"
+              />
+            </label>
+            <div class="field">
+              <span class="field__label" i18n="ecdh.scanTemplate"></span>
+              <code class="ecdh-scan__template">${ecdhScanSuffixTemplate}</code>
+            </div>
+          </div>
+
+          <p if.bind="ecdhScanError" class="field__error">${ecdhScanError}</p>
+
+          <div if.bind="ecdhScan" class.bind="ecdhScanHasNonceAddress ? 'ecdh-scan__table has-nonce-address' : 'ecdh-scan__table'">
+            <div class="ecdh-scan__head">
+              <span i18n="ecdh.scanInvoice"></span>
+              <span if.bind="ecdhScanHasNonceAddress" i18n="ecdh.scanNonceAddress"></span>
+              <span i18n="ecdh.scanAddress"></span>
+            </div>
+            <!-- No copy button per row: the string itself is the button. The invoice column
+                   shows the **finished** string that gets hashed (prefix + suffix, resp. the
+                   BRC-29 form) — the prefix appears only once in the footer and is not
+                   recomputable on its own. Index and suffix do not sit beside it as separate columns: the
+                   number `[i]` **is** the counter and the suffix at once (#358e), the invoice
+                   contains both. Column 2 is the input side (address of the nonce key
+                   `<nonceBasePath>/<i>`) and is missing as soon as the suffix is no longer the plain number
+                   — then there is no slot. -->
+            <div class="ecdh-scan__row" repeat.for="entry of ecdhScan.entries">
+              <button
+                type="button"
+                class.bind="copiedKey === entry.invoice ? 'copy-text is-copied' : 'copy-text'"
+                click.trigger="copy(entry.invoice, entry.invoice)"
+                i18n="[title]common.copy;[aria-label]ecdh.scanInvoice"
+              >
+                <code class="ecdh-scan__invoice">${entry.invoice}</code>
+              </button>
+              <button
+                if.bind="ecdhScanHasNonceAddress"
+                type="button"
+                class.bind="copiedKey === entry.nonceAddress ? 'copy-text is-copied' : 'copy-text'"
+                click.trigger="copy(entry.nonceAddress, entry.nonceAddress)"
+                i18n="[title]common.copy;[aria-label]ecdh.scanNonceAddress"
+              >
+                <code class="ecdh-scan__address">${entry.nonceAddress}</code>
+              </button>
+              <button
+                type="button"
+                class.bind="copiedKey === entry.address ? 'copy-text is-copied' : 'copy-text'"
+                click.trigger="copy(entry.address, entry.address)"
+                i18n="[title]common.copy;[aria-label]ecdh.scanAddress"
+              >
+                <code class="ecdh-scan__address">${entry.address}</code>
+              </button>
+            </div>
+            <p class="fingerprint">
+              <span i18n="ecdh.prefix"></span> <code>${ecdhScan.prefix}</code>
+              <span if.bind="ecdhScanHasNonceAddress">
+                · <span i18n="ecdh.scanNoncePath"></span> <code>${ecdhScan.nonceBasePath}</code></span
+              >
+              <span if.bind="ecdhScan.total > ecdhScan.limit"> · <span i18n="ecdh.scanCapped"></span></span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 ── the JSON backup: write it, read it back ─────────────────────── -->
+    <section class="card card--wide">
+      <div class="card__head">
+        <h2><span class="step">4</span> <span i18n="backup.title"></span></h2>
+        <span class="tag" i18n="backup.schema"></span>
+      </div>
+
+      <!-- format first: it decides what the JSON says -->
+      <div class="card__head card__head--sub">
+        <span class="field__label" i18n="export.format"></span>
+        <div class="segmented segmented--small" role="group" i18n="[aria-label]export.format">
+          <button
+            type="button"
+            class.bind="cls('seg-btn', format === 'HD')"
+            aria-pressed.bind="format === 'HD'"
+            click.trigger="setFormat('HD')"
+            i18n="export.hd"
+          ></button>
+          <button
+            type="button"
+            class.bind="cls('seg-btn', format === 'NON-HD')"
+            aria-pressed.bind="format === 'NON-HD'"
+            click.trigger="setFormat('NON-HD')"
+            i18n="export.watchOnly"
+          ></button>
+          <button
+            type="button"
+            class.bind="cls('seg-btn', format === 'vault')"
+            aria-pressed.bind="format === 'vault'"
+            click.trigger="setFormat('vault')"
+            i18n="export.vault"
+          ></button>
+        </div>
+      </div>
+
+      <p class="hint" if.bind="format !== 'vault'" i18n="export.hint"></p>
+      <p if.bind="format === 'HD'" class="hint"><strong i18n="export.hd"></strong> <span i18n="export.hdHint"></span></p>
+      <p if.bind="format === 'NON-HD'" class="hint"><strong i18n="export.watchOnly"></strong> <span i18n="export.watchHint"></span></p>
+      <p if.bind="format === 'vault'" class="hint"><strong i18n="export.vault"></strong> <span i18n="export.vaultHint"></span></p>
+
+      <!-- one row for the whole card: write a file, read one, rebuild, copy -->
+      <div class="row">
+        <button
+          type="button"
+          id="kg-save"
+          class="btn btn--primary"
+          click.trigger="saveBackup()"
+          disabled.bind="!canExport || busy"
+          if.bind="!isAndroid"
+          i18n="export.save"
+        ></button>
+        <button
+          type="button"
+          id="kg-import-toggle"
+          class="btn"
+          click.trigger="toggleImport()"
+          aria-expanded.bind="importOpen"
+          aria-controls="kg-import"
+          i18n="import.title"
+        ></button>
+        <button
+          type="button"
+          id="kg-preview-refresh"
+          class="btn"
+          click.trigger="loadPreview(true)"
+          disabled.bind="!canExport || previewBusy"
+          i18n="view.refresh"
+        ></button>
+        <button
+          type="button"
+          id="kg-copy-json"
+          class="btn"
+          click.trigger="copyPreview()"
+          disabled.bind="!previewJson"
+          i18n="export.copyJson"
+        ></button>
+      </div>
+
+      <p if.bind="isAndroid" class="hint" i18n="export.androidHint"></p>
+      <p if.bind="!canExport" class="empty" i18n="view.needPhrase"></p>
+      <p if.bind="canExport && previewBusy" class="empty" i18n="view.building"></p>
+      <p if.bind="previewError" class="field__error">${previewError}</p>
+
+      <!-- the JSON itself: a bar that opens and closes the code block -->
+      <div if.bind="canExport && !previewBusy" class="json-preview">
+        <button
+          type="button"
+          id="kg-json-toggle"
+          class="json-preview__toggle"
+          aria-expanded.bind="jsonOpen"
+          aria-controls="kg-json-preview"
+          title.bind="i18n.tr('view.hint')"
+          click.trigger="toggleJson()"
+        >
+          <lucide icon.bind="jsonOpen ? 'chevron-up' : 'chevron-down'" size="16" stroke-width="2.5"></lucide>
+          <span class="json-preview__title" i18n="view.title"></span>
+          <code id="kg-preview-file" class="json-preview__file">${previewFileName}</code>
+          <span id="kg-preview-size" class="json-preview__meta">${previewJson.length}</span>
+        </button>
+
+        <pre
+          if.bind="jsonOpen"
+          id="kg-json-preview"
+          class="json-preview__body"
+          tabindex="0"
+          i18n="[aria-label]view.title"
+        ><code>${previewJson}</code></pre>
+      </div>
+
+      <!-- import: the paste field + file dialog, opened by the Import button -->
+      <div if.bind="importOpen" id="kg-import" class="tabpane">
+        <p class="hint" i18n="import.hint"></p>
+
+        <textarea
+          id="kg-import-text"
+          class="field__input field__input--mono import__text"
+          rows="4"
+          spellcheck="false"
+          value.bind="importText"
+          input.trigger="onImportText($event)"
+          i18n="[placeholder]import.placeholder;[aria-label]import.title"
+        ></textarea>
+
+        <div class="row">
+          <button
+            type="button"
+            id="kg-import-open"
+            class="btn"
+            click.trigger="openImportFile()"
+            disabled.bind="!backendReady || importBusy"
+            i18n="import.open"
+          ></button>
+          <button
+            type="button"
+            id="kg-import-read"
+            class="btn btn--primary"
+            click.trigger="readImport()"
+            disabled.bind="!importText.trim() || importBusy"
+            i18n="import.read"
+          ></button>
+          <button
+            type="button"
+            id="kg-import-clear"
+            class="ghost-btn"
+            if.bind="importText || imported || importError"
+            click.trigger="clearImport()"
+            i18n="import.clear"
+          ></button>
+        </div>
+
+        <p if.bind="importError" class="field__error">${importError}</p>
+
+        <div if.bind="imported" class="import__preview">
+          <dl class="import__facts">
+            <dt i18n="import.format"></dt>
+            <dd><strong>${imported.format}</strong> · ${imported.network}</dd>
+            <dt i18n="import.created"></dt>
+            <dd>${imported.created ?? '—'}</dd>
+            <dt i18n="import.card"></dt>
+            <dd>${imported.cardName || imported.cardKeys.join(', ')}</dd>
+            <dt i18n="import.path"></dt>
+            <dd><code>${imported.derivationPath ?? '—'}</code></dd>
+            <dt i18n="import.phrase"></dt>
+            <dd>
+              <span if.bind="imported.hasMnemonic" i18n="import.phraseYes"></span>
+              <span if.bind="!imported.hasMnemonic" i18n="import.phraseNo"></span>
+            </dd>
+          </dl>
+
+          <div if.bind="imported.keyString" class="output output--compact">
+            <div class="output__head">
+              <span class="output__label" i18n="import.keyString"></span>
+              <button
+                type="button"
+                class.bind="copiedKey === imported.keyString ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(imported.keyString, 'import.keyString')"
+              >
+                <span if.bind="copiedKey !== ecdh.tweak" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === ecdh.tweak" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </div>
+            <code class="output__value">${revealed ? imported.keyString : mask}</code>
+          </div>
+
+          <ul class="import__warnings">
+            <li repeat.for="warning of imported.warnings">${warning}</li>
+          </ul>
+
+          <div class="row">
+            <button
+              type="button"
+              id="kg-import-apply"
+              class="btn btn--primary"
+              click.trigger="applyImport()"
+              disabled.bind="!imported.hasMnemonic"
+              i18n="import.apply"
+            ></button>
+          </div>
+          <p if.bind="!imported.hasMnemonic" class="hint" i18n="import.noMnemonic"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p i18n="footer.offline"></p>
+    <!-- <p class="footer__meta">
+        <span><span i18n="footer.app"></span> ${appInfo?.appVersion ?? '—'}</span>
+        <span>·</span>
+        <span><span i18n="footer.core"></span> ${appInfo?.coreVersion ?? '—'}</span>
+        <span>·</span>
+        <span><span i18n="footer.backup"></span> ${appInfo?.backupSchema ?? '0o.card-backup'} v${appInfo?.backupVersion
+          ?? 1}</span>
+      </p> -->
+  </footer>
+</template>

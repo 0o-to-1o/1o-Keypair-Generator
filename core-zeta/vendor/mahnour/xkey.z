@@ -1,0 +1,479 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub struct X64 {
+    a: P8,
+    b: P8,
+}
+
+pub struct X82 {
+    ab: X64,
+    c: P8,
+}
+
+
+
+pub const XKEY_LEN_MIN: i64 = 105
+pub const XKEY_LEN_MAX: i64 = 115
+
+pub const XKEY_V_XPRV_MAIN: i64 = 0x0488ADE4
+pub const XKEY_V_XPUB_MAIN: i64 = 0x0488B21E
+pub const XKEY_V_XPRV_TEST: i64 = 0x04358394
+pub const XKEY_V_XPUB_TEST: i64 = 0x043587CF
+
+
+pub fn x82_byte(x: X82, i: i64) -> i64 {
+    if i < 32 {
+        return mz_byte(x.ab.a, i);
+    }
+    if i < 64 {
+        return mz_byte(x.ab.b, i - 32);
+    }
+    return mz_byte(x.c, i - 64);
+}
+
+
+
+
+
+
+pub fn p8_put_byte(p: P8, i: i64, v: i64) -> P8 {
+    let w: i64 = i / 4;
+    let sub: i64 = i - 4 * w;
+    let sh: i64 = 8 * (3 - sub);
+    let smask: i64 = 0xFF << sh;
+
+
+
+    let cmask: i64 = 0xFFFFFFFF - smask;
+    let mut u: [u32; 8] = [0; 8];
+    u[0] = fa(p);
+    u[1] = fb(p);
+    u[2] = fc(p);
+    u[3] = fd(p);
+    u[4] = fe(p);
+    u[5] = ff(p);
+    u[6] = fg(p);
+    u[7] = fh(p);
+    let cur: i64 = u[w] as i64;
+    u[w] = (cur & cmask) | ((v & 0xFF) << sh);
+    return pack8(u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7]);
+}
+
+
+pub fn x82_put(x: X82, i: i64, v: i64) -> X82 {
+    if i < 32 {
+        let na = p8_put_byte(x.ab.a, i, v);
+        let ab = X64 { a: na, b: x.ab.b };
+        return X82 { ab: ab, c: x.c };
+    }
+    if i < 64 {
+        let nb = p8_put_byte(x.ab.b, i - 32, v);
+        let ab = X64 { a: x.ab.a, b: nb };
+        return X82 { ab: ab, c: x.c };
+    }
+    let nc = p8_put_byte(x.c, i - 64, v);
+    return X82 { ab: x.ab, c: nc };
+}
+
+
+
+pub fn x82_from_buf(buf: i64, off: i64) -> X82 {
+    let mut w: [u32; 24] = [0; 24];
+    let mut q: i64 = 0;
+    while q < 24 {
+        let o: i64 = off + q * 4;
+        w[q] = ((mem_get8(buf, o) << 24) | (mem_get8(buf, o + 1) << 16) | (mem_get8(buf, o + 2) << 8) | mem_get8(buf, o + 3)) & 0xFFFFFFFF;
+        q = q + 1;
+    }
+    let wa = pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+    let wb = pack8(w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
+    let wc = pack8(w[16], w[17], w[18], w[19], w[20], w[21], w[22], w[23]);
+    let ab = X64 { a: wa, b: wb };
+    return X82 { ab: ab, c: wc };
+}
+
+
+pub fn x82_word32(x: X82, off: i64) -> P8 {
+    let mut w: [u32; 8] = [0; 8];
+    let mut q: i64 = 0;
+    while q < 8 {
+        let o: i64 = off + q * 4;
+        w[q] = ((x82_byte(x, o) << 24) | (x82_byte(x, o + 1) << 16) | (x82_byte(x, o + 2) << 8) | x82_byte(x, o + 3)) & 0xFFFFFFFF;
+        q = q + 1;
+    }
+    return pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+}
+
+
+pub fn xkey_version(x: X82) -> i64 {
+    return (x82_byte(x, 0) << 24) | (x82_byte(x, 1) << 16) | (x82_byte(x, 2) << 8) | x82_byte(x, 3);
+}
+
+
+pub fn xkey_known_version(v: i64) -> i64 {
+    if v == XKEY_V_XPRV_MAIN {
+        return 1;
+    }
+    if v == XKEY_V_XPUB_MAIN {
+        return 1;
+    }
+    if v == XKEY_V_XPRV_TEST {
+        return 1;
+    }
+    if v == XKEY_V_XPUB_TEST {
+        return 1;
+    }
+    return 0;
+}
+
+
+pub fn xkey_is_private(x: X82) -> i64 {
+    let v = xkey_version(x);
+    if v == XKEY_V_XPRV_MAIN {
+        return 1;
+    }
+    if v == XKEY_V_XPRV_TEST {
+        return 1;
+    }
+    return 0;
+}
+
+
+
+
+pub fn sha256_78(x: X82) -> P8 {
+    let mut u: [u32; 16] = [0; 16];
+    let mut j: i64 = 0;
+    while j < 16 {
+        let o: i64 = j * 4;
+        u[j] = ((x82_byte(x, o) << 24) | (x82_byte(x, o + 1) << 16) | (x82_byte(x, o + 2) << 8) | x82_byte(x, o + 3)) & 0xFFFFFFFF;
+        j = j + 1;
+    }
+
+
+    let p0 = u[0];
+    let p1 = u[1];
+    let p2 = u[2];
+    let p3 = u[3];
+    let p4 = u[4];
+    let p5 = u[5];
+    let p6 = u[6];
+    let p7 = u[7];
+    let p8 = u[8];
+    let p9 = u[9];
+    let p10 = u[10];
+    let p11 = u[11];
+    let p12 = u[12];
+    let p13 = u[13];
+    let p14 = u[14];
+    let p15 = u[15];
+    let s1 = sha256_compress(S256_A, S256_B, S256_C, S256_D, S256_E, S256_F, S256_G, S256_H, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15);
+
+    let mut b: [i64; 64] = [0; 64];
+    let mut i: i64 = 0;
+    while i < 14 {
+        b[i] = x82_byte(x, 64 + i);
+        i = i + 1;
+    }
+    b[14] = 0x80;
+
+    b[62] = 0x02;
+    b[63] = 0x70;
+
+    let mut v: [u32; 16] = [0; 16];
+    let mut k: i64 = 0;
+    while k < 16 {
+        let o: i64 = k * 4;
+        v[k] = ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) & 0xFFFFFFFF;
+        k = k + 1;
+    }
+    let q0 = v[0];
+    let q1 = v[1];
+    let q2 = v[2];
+    let q3 = v[3];
+    let q4 = v[4];
+    let q5 = v[5];
+    let q6 = v[6];
+    let q7 = v[7];
+    let q8 = v[8];
+    let q9 = v[9];
+    let q10 = v[10];
+    let q11 = v[11];
+    let q12 = v[12];
+    let q13 = v[13];
+    let q14 = v[14];
+    let q15 = v[15];
+    return sha256_compress(fa(s1), fb(s1), fc(s1), fd(s1), fe(s1), ff(s1), fg(s1), fh(s1), q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15);
+}
+
+
+pub fn xkey_checksum(x: X82) -> i64 {
+    let d = sha256_digest32(sha256_78(x));
+    return (mz_byte(d, 0) << 24) | (mz_byte(d, 1) << 16) | (mz_byte(d, 2) << 8) | mz_byte(d, 3);
+}
+
+
+pub fn b58_chars_ok16(t: S16, len: i64) -> i64 {
+    let mut i: i64 = 0;
+    let mut bad: i64 = 0;
+    while i < len {
+        let v: i64 = b58_rev_of(s16_char(t, i));
+        if v < 0 {
+            bad = 1;
+        }
+        i = i + 1;
+    }
+    return bad;
+}
+
+
+
+
+pub fn b58_decode82(t: S16, len: i64) -> X82 {
+    let mut num: [i64; 96] = [0; 96];
+    let mut b: [i64; 96] = [0; 96];
+    let mut nbytes: i64 = 1;
+
+
+    let mut zeros: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        if zeros < len {
+            if s16_char(t, zeros) == B58_ONE {
+                zeros = zeros + 1;
+            } else {
+                go = 0;
+            }
+        } else {
+            go = 0;
+        }
+    }
+
+
+    let mut i: i64 = zeros;
+    while i < len {
+        let v: i64 = b58_rev_of(s16_char(t, i));
+        if v < 0 {
+            i = len;
+        } else {
+            let mut carry: i64 = v;
+            let mut j: i64 = 0;
+            while j < nbytes {
+                let s: i64 = num[j] * 58 + carry;
+                num[j] = s & 0xFF;
+                carry = s >> 8;
+                j = j + 1;
+            }
+            while carry > 0 {
+                num[nbytes] = carry & 0xFF;
+                carry = carry >> 8;
+                nbytes = nbytes + 1;
+            }
+            i = i + 1;
+        }
+    }
+
+
+    let mut k: i64 = 0;
+    while k < 82 {
+        if k >= zeros {
+            let off: i64 = k - zeros;
+            if off < nbytes {
+                b[k] = num[nbytes - 1 - off];
+            }
+        }
+        k = k + 1;
+    }
+
+
+    let mut w: [u32; 24] = [0; 24];
+    let mut q: i64 = 0;
+    while q < 24 {
+        let o: i64 = q * 4;
+        w[q] = ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) & 0xFFFFFFFF;
+        q = q + 1;
+    }
+    let wa = pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+    let wb = pack8(w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
+    let wc = pack8(w[16], w[17], w[18], w[19], w[20], w[21], w[22], w[23]);
+    let ab = X64 { a: wa, b: wb };
+    return X82 { ab: ab, c: wc };
+}
+
+
+
+
+
+
+
+pub fn xkey_point_ok(xw: P8, odd: i64) -> i64 {
+    if fe_is_zero(fe_sub(fe_add(xw, fe_zero()), xw)) != 1 {
+        return 0;
+    }
+    let x3 = fe_mul(fe_sqr(xw), xw);
+    let rad = fe_add(x3, pack8(0, 0, 0, 0, 0, 0, 0, 7));
+    let p = pt_decompress(xw, odd);
+    if fe_is_zero(fe_sub(fe_sqr(pt_y(p)), rad)) != 1 {
+        return 0;
+    }
+    return 1;
+}
+
+
+pub fn xkey_valid(t: S16, len: i64) -> i64 {
+    if len < XKEY_LEN_MIN {
+        return 2;
+    }
+    if len > XKEY_LEN_MAX {
+        return 2;
+    }
+    if b58_chars_ok16(t, len) != 0 {
+        return 1;
+    }
+    let d = b58_decode82(t, len);
+    let ist: i64 = (x82_byte(d, 78) << 24) | (x82_byte(d, 79) << 16) | (x82_byte(d, 80) << 8) | x82_byte(d, 81);
+    if xkey_checksum(d) != ist {
+        return 3;
+    }
+    if xkey_known_version(xkey_version(d)) != 1 {
+        return 4;
+    }
+    if xkey_is_private(d) == 1 {
+        if x82_byte(d, 45) != 0 {
+            return 5;
+        }
+        if n_is_valid(x82_word32(d, 46)) != 1 {
+            return 5;
+        }
+    } else {
+        let pfx: i64 = x82_byte(d, 45);
+        if pfx != 2 {
+            if pfx != 3 {
+                return 6;
+            }
+        }
+        if xkey_point_ok(x82_word32(d, 46), pfx - 2) != 1 {
+            return 6;
+        }
+    }
+
+    if x82_byte(d, 4) == 0 {
+        if x82_byte(d, 5) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 6) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 7) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 8) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 9) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 10) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 11) != 0 {
+            return 7;
+        }
+        if x82_byte(d, 12) != 0 {
+            return 7;
+        }
+    }
+    return 0;
+}
+
+
+
+
+
+pub fn xkey_fingerprint(pfx: i64, x: P8) -> i64 {
+    let h = hash160_pubkey33(pfx, x);
+    return (mz_byte(h, 0) << 24) | (mz_byte(h, 1) << 16) | (mz_byte(h, 2) << 8) | mz_byte(h, 3);
+}
+
+
+pub fn xkey_fp_read(x: X82) -> i64 {
+    return (x82_byte(x, 5) << 24) | (x82_byte(x, 6) << 16) | (x82_byte(x, 7) << 8) | x82_byte(x, 8);
+}
+
+
+pub fn xkey_fp_write(x: X82, fp: i64) -> X82 {
+    let x1 = x82_put(x, 5, (fp >> 24) & 0xFF);
+    let x2 = x82_put(x1, 6, (fp >> 16) & 0xFF);
+    let x3 = x82_put(x2, 7, (fp >> 8) & 0xFF);
+    return x82_put(x3, 8, fp & 0xFF);
+}
+
+
+
+
+pub fn xkey_decode(t: S16, len: i64) -> X82 {
+    return b58_decode82(t, len);
+}
+
+pub fn xkey_version_text(t: S16, len: i64) -> i64 {
+    return xkey_version(b58_decode82(t, len));
+}
+
+pub fn xkey_depth(t: S16, len: i64) -> i64 {
+    return x82_byte(b58_decode82(t, len), 4);
+}
+
+pub fn xkey_key_prefix(t: S16, len: i64) -> i64 {
+    return x82_byte(b58_decode82(t, len), 45);
+}
+
+pub fn xkey_key_x(t: S16, len: i64) -> P8 {
+    return x82_word32(b58_decode82(t, len), 46);
+}
+
+pub fn xkey_chain_w0(t: S16, len: i64) -> i64 {
+    let d = b58_decode82(t, len);
+    return (x82_byte(d, 13) << 24) | (x82_byte(d, 14) << 16) | (x82_byte(d, 15) << 8) | x82_byte(d, 16);
+}
+
+pub fn xkey_chain_w1(t: S16, len: i64) -> i64 {
+    let d = b58_decode82(t, len);
+    return (x82_byte(d, 17) << 24) | (x82_byte(d, 18) << 16) | (x82_byte(d, 19) << 8) | x82_byte(d, 20);
+}
+
+pub fn xkey_checksum_bytes(t: S16, len: i64) -> i64 {
+    let d = b58_decode82(t, len);
+    return (x82_byte(d, 78) << 24) | (x82_byte(d, 79) << 16) | (x82_byte(d, 80) << 8) | x82_byte(d, 81);
+}
+
+
+pub fn xkey_checksum_calc(t: S16, len: i64) -> i64 {
+    return xkey_checksum(b58_decode82(t, len));
+}

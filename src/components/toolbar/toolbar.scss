@@ -1,0 +1,114 @@
+toolbar {
+  display: block;
+}
+
+.toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  // Inside the flipper menu the three tools are rows, not icons in a line.
+  &--menu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.1rem;
+    width: 100%;
+
+    // Both drop-downs have to fill the row: their panel hangs off the host at left: 100%, and a
+    // host that shrinks to its content would put the panel in the middle of the menu.
+    .dropside {
+      display: block;
+      width: 100%;
+    }
+
+    /* **The state lives in the glyph, not in the row.** Both switches read as on/off:
+       when the safe state is on (secrets masked, window locked), the **icon** carries the
+       accent (`eye-off` / `video-off`); when it is off, it fades (`eye` / `video`). The text stays
+       calm in both cases. Before, the global `.dropside-row[aria-pressed=true]` coloured the whole
+       row amber — including label and value, which looked like a link and made the rows
+       restless among each other.
+       Three classes in the selector (0,3,0) beat the global rule (0,2,0) regardless of the
+       order in the bundle (#27). */
+    .dropside-row[aria-pressed='true'] {
+      color: var(--text);
+
+      lucide {
+        color: var(--primary-ink);
+
+        /* **Optical compensation, not a different stroke width.** `stroke-width` is the same on all
+           icons (1,5 px, same `viewBox`, measured 13,2–13,5 px stroke at 200 px rendering);
+           but on the paper tone the accent has only ~4:1 contrast against the ~11:1 of body text
+           and therefore looks thinner. 15 % more stroke restores the weight. */
+        svg {
+          stroke-width: calc(var(--toolbar-icon-stroke, 1.5) * 1.15);
+        }
+      }
+    }
+
+    /* Only the rows with a state: `Theme` and `Language` have no `aria-pressed` and therefore
+       stay fully opaque. */
+    .dropside-row[aria-pressed='false'] {
+      color: var(--text);
+
+      lucide {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  &__sep {
+    width: 1px;
+    height: 1.25rem;
+    background-color: currentColor;
+    opacity: 0.28;
+    flex: 0 0 auto;
+  }
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    max-height: none;
+
+    &[aria-pressed='true'] {
+      // Pressed is the *safe* state in both cases — secrets masked, window hidden from capture.
+      // Same reading as the menu rows: the **icon** takes the theme accent (`--primary-ink`, not
+      // `--link`: in burned paper that is the amber, never #007bff), the text stays calm.
+      color: var(--text);
+
+      lucide {
+        color: var(--primary-ink);
+
+        // Same optical compensation as the menu rows: the accent is lower contrast, not thinner.
+        svg {
+          stroke-width: calc(var(--toolbar-icon-stroke, 1.5) * 1.15);
+        }
+      }
+    }
+
+    &[aria-pressed='false'] {
+      color: var(--text);
+
+      lucide {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  // Same box for the icon buttons the two drop-downs bring along. Size and stroke come from
+  // variables so a host (the title bar) can shrink the whole row in one place — a plain
+  // `lucide svg` rule would tie with the component rules and lose by stylesheet order.
+  lucide svg {
+    width: var(--toolbar-icon-size, 1.25rem);
+    height: var(--toolbar-icon-size, 1.25rem);
+    stroke-width: var(--toolbar-icon-stroke, 1.5);
+  }
+}

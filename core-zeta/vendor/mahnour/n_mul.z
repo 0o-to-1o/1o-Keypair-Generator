@@ -1,0 +1,438 @@
+
+
+
+
+
+
+
+
+
+
+pub fn n_mul(a: P8, b: P8) -> P8 {
+    let M: i64 = 0xFFFFFFFF;
+
+
+    let x0: i64 = fh(a) as i64;
+    let x1: i64 = fg(a) as i64;
+    let x2: i64 = ff(a) as i64;
+    let x3: i64 = fe(a) as i64;
+    let x4: i64 = fd(a) as i64;
+    let x5: i64 = fc(a) as i64;
+    let x6: i64 = fb(a) as i64;
+    let x7: i64 = fa(a) as i64;
+    let y0: i64 = fh(b) as i64;
+    let y1: i64 = fg(b) as i64;
+    let y2: i64 = ff(b) as i64;
+    let y3: i64 = fe(b) as i64;
+    let y4: i64 = fd(b) as i64;
+    let y5: i64 = fc(b) as i64;
+    let y6: i64 = fb(b) as i64;
+    let y7: i64 = fa(b) as i64;
+
+
+    let mut t0: i64 = 0;
+    let mut t1: i64 = 0;
+    let mut t2: i64 = 0;
+    let mut t3: i64 = 0;
+    let mut t4: i64 = 0;
+    let mut t5: i64 = 0;
+    let mut t6: i64 = 0;
+    let mut t7: i64 = 0;
+    let mut t8: i64 = 0;
+    let mut t9: i64 = 0;
+    let mut t10: i64 = 0;
+    let mut t11: i64 = 0;
+    let mut t12: i64 = 0;
+    let mut t13: i64 = 0;
+    let mut t14: i64 = 0;
+    let mut t15: i64 = 0;
+    let mut acc: i64 = 0;
+    let mut cy: i64 = 0;
+
+    cy = 0;
+    acc = x0 * y0 + t0 + cy; t0 = acc & M; cy = acc >> 32;
+    acc = x0 * y1 + t1 + cy; t1 = acc & M; cy = acc >> 32;
+    acc = x0 * y2 + t2 + cy; t2 = acc & M; cy = acc >> 32;
+    acc = x0 * y3 + t3 + cy; t3 = acc & M; cy = acc >> 32;
+    acc = x0 * y4 + t4 + cy; t4 = acc & M; cy = acc >> 32;
+    acc = x0 * y5 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x0 * y6 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x0 * y7 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x1 * y0 + t1 + cy; t1 = acc & M; cy = acc >> 32;
+    acc = x1 * y1 + t2 + cy; t2 = acc & M; cy = acc >> 32;
+    acc = x1 * y2 + t3 + cy; t3 = acc & M; cy = acc >> 32;
+    acc = x1 * y3 + t4 + cy; t4 = acc & M; cy = acc >> 32;
+    acc = x1 * y4 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x1 * y5 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x1 * y6 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x1 * y7 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x2 * y0 + t2 + cy; t2 = acc & M; cy = acc >> 32;
+    acc = x2 * y1 + t3 + cy; t3 = acc & M; cy = acc >> 32;
+    acc = x2 * y2 + t4 + cy; t4 = acc & M; cy = acc >> 32;
+    acc = x2 * y3 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x2 * y4 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x2 * y5 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x2 * y6 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x2 * y7 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x3 * y0 + t3 + cy; t3 = acc & M; cy = acc >> 32;
+    acc = x3 * y1 + t4 + cy; t4 = acc & M; cy = acc >> 32;
+    acc = x3 * y2 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x3 * y3 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x3 * y4 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x3 * y5 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x3 * y6 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = x3 * y7 + t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x4 * y0 + t4 + cy; t4 = acc & M; cy = acc >> 32;
+    acc = x4 * y1 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x4 * y2 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x4 * y3 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x4 * y4 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x4 * y5 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = x4 * y6 + t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = x4 * y7 + t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x5 * y0 + t5 + cy; t5 = acc & M; cy = acc >> 32;
+    acc = x5 * y1 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x5 * y2 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x5 * y3 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x5 * y4 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = x5 * y5 + t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = x5 * y6 + t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = x5 * y7 + t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x6 * y0 + t6 + cy; t6 = acc & M; cy = acc >> 32;
+    acc = x6 * y1 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x6 * y2 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x6 * y3 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = x6 * y4 + t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = x6 * y5 + t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = x6 * y6 + t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = x6 * y7 + t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = x7 * y0 + t7 + cy; t7 = acc & M; cy = acc >> 32;
+    acc = x7 * y1 + t8 + cy; t8 = acc & M; cy = acc >> 32;
+    acc = x7 * y2 + t9 + cy; t9 = acc & M; cy = acc >> 32;
+    acc = x7 * y3 + t10 + cy; t10 = acc & M; cy = acc >> 32;
+    acc = x7 * y4 + t11 + cy; t11 = acc & M; cy = acc >> 32;
+    acc = x7 * y5 + t12 + cy; t12 = acc & M; cy = acc >> 32;
+    acc = x7 * y6 + t13 + cy; t13 = acc & M; cy = acc >> 32;
+    acc = x7 * y7 + t14 + cy; t14 = acc & M; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & M; cy = acc >> 32;
+
+
+
+    let r0: i64 = 0x2FC9BEBF;
+    let r1: i64 = 0x402DA173;
+    let r2: i64 = 0x50B75FC4;
+    let r3: i64 = 0x45512319;
+    let r4: i64 = 0x00000001;
+
+    let mut u0: i64 = t0;
+    let mut u1: i64 = t1;
+    let mut u2: i64 = t2;
+    let mut u3: i64 = t3;
+    let mut u4: i64 = t4;
+    let mut u5: i64 = t5;
+    let mut u6: i64 = t6;
+    let mut u7: i64 = t7;
+    let mut u8: i64 = 0;
+    let mut u9: i64 = 0;
+    let mut u10: i64 = 0;
+    let mut u11: i64 = 0;
+    let mut u12: i64 = 0;
+
+    cy = 0;
+    acc = t8 * r0 + u0 + cy; u0 = acc & M; cy = acc >> 32;
+    acc = t8 * r1 + u1 + cy; u1 = acc & M; cy = acc >> 32;
+    acc = t8 * r2 + u2 + cy; u2 = acc & M; cy = acc >> 32;
+    acc = t8 * r3 + u3 + cy; u3 = acc & M; cy = acc >> 32;
+    acc = t8 * r4 + u4 + cy; u4 = acc & M; cy = acc >> 32;
+    acc = u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t9 * r0 + u1 + cy; u1 = acc & M; cy = acc >> 32;
+    acc = t9 * r1 + u2 + cy; u2 = acc & M; cy = acc >> 32;
+    acc = t9 * r2 + u3 + cy; u3 = acc & M; cy = acc >> 32;
+    acc = t9 * r3 + u4 + cy; u4 = acc & M; cy = acc >> 32;
+    acc = t9 * r4 + u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t10 * r0 + u2 + cy; u2 = acc & M; cy = acc >> 32;
+    acc = t10 * r1 + u3 + cy; u3 = acc & M; cy = acc >> 32;
+    acc = t10 * r2 + u4 + cy; u4 = acc & M; cy = acc >> 32;
+    acc = t10 * r3 + u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = t10 * r4 + u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t11 * r0 + u3 + cy; u3 = acc & M; cy = acc >> 32;
+    acc = t11 * r1 + u4 + cy; u4 = acc & M; cy = acc >> 32;
+    acc = t11 * r2 + u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = t11 * r3 + u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = t11 * r4 + u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t12 * r0 + u4 + cy; u4 = acc & M; cy = acc >> 32;
+    acc = t12 * r1 + u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = t12 * r2 + u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = t12 * r3 + u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = t12 * r4 + u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t13 * r0 + u5 + cy; u5 = acc & M; cy = acc >> 32;
+    acc = t13 * r1 + u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = t13 * r2 + u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = t13 * r3 + u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = t13 * r4 + u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t14 * r0 + u6 + cy; u6 = acc & M; cy = acc >> 32;
+    acc = t14 * r1 + u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = t14 * r2 + u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = t14 * r3 + u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = t14 * r4 + u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = t15 * r0 + u7 + cy; u7 = acc & M; cy = acc >> 32;
+    acc = t15 * r1 + u8 + cy; u8 = acc & M; cy = acc >> 32;
+    acc = t15 * r2 + u9 + cy; u9 = acc & M; cy = acc >> 32;
+    acc = t15 * r3 + u10 + cy; u10 = acc & M; cy = acc >> 32;
+    acc = t15 * r4 + u11 + cy; u11 = acc & M; cy = acc >> 32;
+    acc = u12 + cy; u12 = acc & M; cy = acc >> 32;
+
+
+    let mut v0: i64 = u0;
+    let mut v1: i64 = u1;
+    let mut v2: i64 = u2;
+    let mut v3: i64 = u3;
+    let mut v4: i64 = u4;
+    let mut v5: i64 = u5;
+    let mut v6: i64 = u6;
+    let mut v7: i64 = u7;
+    let mut v8: i64 = 0;
+    let mut v9: i64 = 0;
+
+    cy = 0;
+    acc = u8 * r0 + v0 + cy; v0 = acc & M; cy = acc >> 32;
+    acc = u8 * r1 + v1 + cy; v1 = acc & M; cy = acc >> 32;
+    acc = u8 * r2 + v2 + cy; v2 = acc & M; cy = acc >> 32;
+    acc = u8 * r3 + v3 + cy; v3 = acc & M; cy = acc >> 32;
+    acc = u8 * r4 + v4 + cy; v4 = acc & M; cy = acc >> 32;
+    acc = v5 + cy; v5 = acc & M; cy = acc >> 32;
+    acc = v6 + cy; v6 = acc & M; cy = acc >> 32;
+    acc = v7 + cy; v7 = acc & M; cy = acc >> 32;
+    acc = v8 + cy; v8 = acc & M; cy = acc >> 32;
+    acc = v9 + cy; v9 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = u9 * r0 + v1 + cy; v1 = acc & M; cy = acc >> 32;
+    acc = u9 * r1 + v2 + cy; v2 = acc & M; cy = acc >> 32;
+    acc = u9 * r2 + v3 + cy; v3 = acc & M; cy = acc >> 32;
+    acc = u9 * r3 + v4 + cy; v4 = acc & M; cy = acc >> 32;
+    acc = u9 * r4 + v5 + cy; v5 = acc & M; cy = acc >> 32;
+    acc = v6 + cy; v6 = acc & M; cy = acc >> 32;
+    acc = v7 + cy; v7 = acc & M; cy = acc >> 32;
+    acc = v8 + cy; v8 = acc & M; cy = acc >> 32;
+    acc = v9 + cy; v9 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = u10 * r0 + v2 + cy; v2 = acc & M; cy = acc >> 32;
+    acc = u10 * r1 + v3 + cy; v3 = acc & M; cy = acc >> 32;
+    acc = u10 * r2 + v4 + cy; v4 = acc & M; cy = acc >> 32;
+    acc = u10 * r3 + v5 + cy; v5 = acc & M; cy = acc >> 32;
+    acc = u10 * r4 + v6 + cy; v6 = acc & M; cy = acc >> 32;
+    acc = v7 + cy; v7 = acc & M; cy = acc >> 32;
+    acc = v8 + cy; v8 = acc & M; cy = acc >> 32;
+    acc = v9 + cy; v9 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = u11 * r0 + v3 + cy; v3 = acc & M; cy = acc >> 32;
+    acc = u11 * r1 + v4 + cy; v4 = acc & M; cy = acc >> 32;
+    acc = u11 * r2 + v5 + cy; v5 = acc & M; cy = acc >> 32;
+    acc = u11 * r3 + v6 + cy; v6 = acc & M; cy = acc >> 32;
+    acc = u11 * r4 + v7 + cy; v7 = acc & M; cy = acc >> 32;
+    acc = v8 + cy; v8 = acc & M; cy = acc >> 32;
+    acc = v9 + cy; v9 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = u12 * r0 + v4 + cy; v4 = acc & M; cy = acc >> 32;
+    acc = u12 * r1 + v5 + cy; v5 = acc & M; cy = acc >> 32;
+    acc = u12 * r2 + v6 + cy; v6 = acc & M; cy = acc >> 32;
+    acc = u12 * r3 + v7 + cy; v7 = acc & M; cy = acc >> 32;
+    acc = u12 * r4 + v8 + cy; v8 = acc & M; cy = acc >> 32;
+    acc = v9 + cy; v9 = acc & M; cy = acc >> 32;
+
+
+    let mut w0: i64 = v0;
+    let mut w1: i64 = v1;
+    let mut w2: i64 = v2;
+    let mut w3: i64 = v3;
+    let mut w4: i64 = v4;
+    let mut w5: i64 = v5;
+    let mut w6: i64 = v6;
+    let mut w7: i64 = v7;
+    let mut w8: i64 = 0;
+
+    cy = 0;
+    acc = v8 * r0 + w0 + cy; w0 = acc & M; cy = acc >> 32;
+    acc = v8 * r1 + w1 + cy; w1 = acc & M; cy = acc >> 32;
+    acc = v8 * r2 + w2 + cy; w2 = acc & M; cy = acc >> 32;
+    acc = v8 * r3 + w3 + cy; w3 = acc & M; cy = acc >> 32;
+    acc = v8 * r4 + w4 + cy; w4 = acc & M; cy = acc >> 32;
+    acc = w5 + cy; w5 = acc & M; cy = acc >> 32;
+    acc = w6 + cy; w6 = acc & M; cy = acc >> 32;
+    acc = w7 + cy; w7 = acc & M; cy = acc >> 32;
+    acc = w8 + cy; w8 = acc & M; cy = acc >> 32;
+
+    cy = 0;
+    acc = v9 * r0 + w1 + cy; w1 = acc & M; cy = acc >> 32;
+    acc = v9 * r1 + w2 + cy; w2 = acc & M; cy = acc >> 32;
+    acc = v9 * r2 + w3 + cy; w3 = acc & M; cy = acc >> 32;
+    acc = v9 * r3 + w4 + cy; w4 = acc & M; cy = acc >> 32;
+    acc = v9 * r4 + w5 + cy; w5 = acc & M; cy = acc >> 32;
+    acc = w6 + cy; w6 = acc & M; cy = acc >> 32;
+    acc = w7 + cy; w7 = acc & M; cy = acc >> 32;
+    acc = w8 + cy; w8 = acc & M; cy = acc >> 32;
+
+
+
+
+
+
+    let n0: i64 = 0xD0364141;
+    let n1: i64 = 0xBFD25E8C;
+    let n2: i64 = 0xAF48A03B;
+    let n3: i64 = 0xBAAEDCE6;
+    let n4: i64 = 0xFFFFFFFE;
+    let n5: i64 = 0xFFFFFFFF;
+    let n6: i64 = 0xFFFFFFFF;
+    let n7: i64 = 0xFFFFFFFF;
+
+    acc = w0 - n0;
+    let mut d0: i64 = acc;
+    let mut bw: i64 = 0;
+    if acc < 0 { d0 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w1 - n1 - bw;
+    let mut d1: i64 = acc;
+    if acc < 0 { d1 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w2 - n2 - bw;
+    let mut d2: i64 = acc;
+    if acc < 0 { d2 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w3 - n3 - bw;
+    let mut d3: i64 = acc;
+    if acc < 0 { d3 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w4 - n4 - bw;
+    let mut d4: i64 = acc;
+    if acc < 0 { d4 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w5 - n5 - bw;
+    let mut d5: i64 = acc;
+    if acc < 0 { d5 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w6 - n6 - bw;
+    let mut d6: i64 = acc;
+    if acc < 0 { d6 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+    acc = w7 - n7 - bw;
+    let mut d7: i64 = acc;
+    if acc < 0 { d7 = acc + 0x100000000; bw = 1; }
+    if acc >= 0 { bw = 0; }
+
+    let d8: i64 = w8 - bw;
+    if d8 >= 0 {
+        w0 = d0;
+        w1 = d1;
+        w2 = d2;
+        w3 = d3;
+        w4 = d4;
+        w5 = d5;
+        w6 = d6;
+        w7 = d7;
+        w8 = d8;
+    }
+
+    return pack8(w7, w6, w5, w4, w3, w2, w1, w0);
+}

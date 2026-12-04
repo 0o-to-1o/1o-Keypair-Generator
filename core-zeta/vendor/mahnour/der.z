@@ -1,0 +1,141 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn p8_from_buf(buf: i64, off: i64) -> P8 {
+    let w0: i64 = (mem_get8(buf, off) << 24) | (mem_get8(buf, off + 1) << 16) | (mem_get8(buf, off + 2) << 8) | mem_get8(buf, off + 3);
+    let w1: i64 = (mem_get8(buf, off + 4) << 24) | (mem_get8(buf, off + 5) << 16) | (mem_get8(buf, off + 6) << 8) | mem_get8(buf, off + 7);
+    let w2: i64 = (mem_get8(buf, off + 8) << 24) | (mem_get8(buf, off + 9) << 16) | (mem_get8(buf, off + 10) << 8) | mem_get8(buf, off + 11);
+    let w3: i64 = (mem_get8(buf, off + 12) << 24) | (mem_get8(buf, off + 13) << 16) | (mem_get8(buf, off + 14) << 8) | mem_get8(buf, off + 15);
+    let w4: i64 = (mem_get8(buf, off + 16) << 24) | (mem_get8(buf, off + 17) << 16) | (mem_get8(buf, off + 18) << 8) | mem_get8(buf, off + 19);
+    let w5: i64 = (mem_get8(buf, off + 20) << 24) | (mem_get8(buf, off + 21) << 16) | (mem_get8(buf, off + 22) << 8) | mem_get8(buf, off + 23);
+    let w6: i64 = (mem_get8(buf, off + 24) << 24) | (mem_get8(buf, off + 25) << 16) | (mem_get8(buf, off + 26) << 8) | mem_get8(buf, off + 27);
+    let w7: i64 = (mem_get8(buf, off + 28) << 24) | (mem_get8(buf, off + 29) << 16) | (mem_get8(buf, off + 30) << 8) | mem_get8(buf, off + 31);
+    return pack8(w0, w1, w2, w3, w4, w5, w6, w7);
+}
+
+
+pub fn der_int_ok(buf: i64, off: i64, len: i64) -> i64 {
+    if len < 1 {
+        return 0;
+    }
+    if len > 33 {
+        return 0;
+    }
+    let first: i64 = mem_get8(buf, off);
+    if (first & 0x80) != 0 {
+        return 0;
+    }
+    if len == 1 {
+        return 1;
+    }
+    let second: i64 = mem_get8(buf, off + 1);
+    if first == 0 {
+
+        if len == 33 {
+            return 1;
+        }
+
+        if (second & 0x80) == 0 {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+
+pub fn der_to_rs(der: i64, der_len: i64, rs: i64) -> i64 {
+
+    if der_len < 8 {
+        return 1;
+    }
+    if der_len > 72 {
+        return 1;
+    }
+    if mem_get8(der, 0) != 0x30 {
+        return 1;
+    }
+
+    if mem_get8(der, 1) != der_len - 2 {
+        return 1;
+    }
+    if mem_get8(der, 2) != 0x02 {
+        return 1;
+    }
+    let lr: i64 = mem_get8(der, 3);
+    if der_int_ok(der, 4, lr) != 1 {
+        return 1;
+    }
+    let s_tag: i64 = 4 + lr;
+    if s_tag + 2 > der_len {
+        return 1;
+    }
+    if mem_get8(der, s_tag) != 0x02 {
+        return 1;
+    }
+    let ls: i64 = mem_get8(der, s_tag + 1);
+    if der_int_ok(der, s_tag + 2, ls) != 1 {
+        return 1;
+    }
+    if s_tag + 2 + ls != der_len {
+        return 1;
+    }
+
+
+    let mut i: i64 = 0;
+    while i < 64 {
+        mem_set8(rs, i, 0);
+        i = i + 1;
+    }
+    let r_sig: i64 = der_skip_zero(der, 4, lr);
+    let s_sig: i64 = der_skip_zero(der, s_tag + 2, ls);
+    if r_sig > 32 {
+        return 1;
+    }
+    if s_sig > 32 {
+        return 1;
+    }
+    i = 0;
+    while i < r_sig {
+        mem_set8(rs, 32 - r_sig + i, mem_get8(der, 4 + lr - r_sig + i));
+        i = i + 1;
+    }
+    i = 0;
+    while i < s_sig {
+        mem_set8(rs, 64 - s_sig + i, mem_get8(der, s_tag + 2 + ls - s_sig + i));
+        i = i + 1;
+    }
+    return 0;
+}
+
+
+pub fn der_skip_zero(buf: i64, off: i64, len: i64) -> i64 {
+    if len > 1 {
+        if mem_get8(buf, off) == 0 {
+            return len - 1;
+        }
+    }
+    return len;
+}

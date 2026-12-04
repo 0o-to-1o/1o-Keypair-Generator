@@ -1,0 +1,26 @@
+name: Feature request
+description: Something the generator should do, or should stop doing.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remember what this app is for: it derives keys and shows them. It is **not a wallet** — no
+        signing, no broadcasting, no network, no storage. Requests that turn it into one will be
+        declined, because that is a different product with a different threat model.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task, not the button. "I want to check a range of addresses against an explorer export" beats "add a button".
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you expect the app to do?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you use today instead?
+      description: If a script or another tool already solves it, that is useful context.

@@ -1,0 +1,393 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn sha256d_buf(buf: i64, len: i64) -> P8 {
+    let tmp: i64 = runtime_malloc(32);
+    n_to32(sha256_bytes(buf, len), tmp, 0);
+    return sha256_bytes(tmp, 32);
+}
+
+pub fn sha256d_into(buf: i64, len: i64, dst: i64, off: i64) -> i64 {
+    n_to32(sha256d_buf(buf, len), dst, off);
+    return 32;
+}
+
+pub fn buf_copy(dst: i64, doff: i64, src: i64, soff: i64, n: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < n {
+        mem_set8(dst, doff + i, mem_get8(src, soff + i));
+        i = i + 1;
+    }
+    return n;
+}
+
+pub fn rd_u32le(buf: i64, off: i64) -> i64 {
+    return mem_get8(buf, off)
+        + mem_get8(buf, off + 1) * 0x100
+        + mem_get8(buf, off + 2) * 0x10000
+        + mem_get8(buf, off + 3) * 0x1000000;
+}
+
+
+pub fn rd_u64le(buf: i64, off: i64) -> i64 {
+    return rd_u32le(buf, off) + rd_u32le(buf, off + 4) * 0x100000000;
+}
+
+pub fn wr_u32le(v: i64, buf: i64, off: i64) -> i64 {
+    let mut x: i64 = v;
+    let mut i: i64 = 0;
+    while i < 4 {
+        mem_set8(buf, off + i, x & 0xFF);
+        x = (x - (x & 0xFF)) / 0x100;
+        i = i + 1;
+    }
+    return 4;
+}
+
+pub fn wr_u64le(v: i64, buf: i64, off: i64) -> i64 {
+    let mut x: i64 = v;
+    let mut i: i64 = 0;
+    while i < 8 {
+        mem_set8(buf, off + i, x & 0xFF);
+        x = (x - (x & 0xFF)) / 0x100;
+        i = i + 1;
+    }
+    return 8;
+}
+
+pub fn rd_varint_size(buf: i64, off: i64) -> i64 {
+    let f: i64 = mem_get8(buf, off);
+    if f < 0xFD {
+        return 1;
+    }
+    if f == 0xFD {
+        return 3;
+    }
+    if f == 0xFE {
+        return 5;
+    }
+    return 9;
+}
+
+pub fn rd_varint_val(buf: i64, off: i64) -> i64 {
+    let f: i64 = mem_get8(buf, off);
+    if f < 0xFD {
+        return f;
+    }
+    if f == 0xFD {
+        return mem_get8(buf, off + 1) + mem_get8(buf, off + 2) * 0x100;
+    }
+    if f == 0xFE {
+        return rd_u32le(buf, off + 1);
+    }
+    return rd_u64le(buf, off + 1);
+}
+
+
+pub fn wr_varint(n: i64, buf: i64, off: i64) -> i64 {
+    if n < 0xFD {
+        mem_set8(buf, off, n);
+        return 1;
+    }
+    mem_set8(buf, off, 0xFD);
+    mem_set8(buf, off + 1, n & 0xFF);
+    mem_set8(buf, off + 2, (n - (n & 0xFF)) / 0x100);
+    return 3;
+}
+
+
+
+
+
+
+
+pub fn sighash_forkid(tx: i64, txlen: i64, index: i64, scode: i64, sclen: i64, amount: i64, htype: i64, out32: i64) -> i64 {
+    let n_in: i64 = rd_varint_val(tx, 4);
+    if n_in < 1 {
+        return 1;
+    }
+    if index < 0 {
+        return 2;
+    }
+    if index >= n_in {
+        return 3;
+    }
+    let pv: i64 = runtime_malloc(36 * n_in + 8);
+    let sq: i64 = runtime_malloc(4 * n_in + 8);
+    let mut off: i64 = 4 + rd_varint_size(tx, 4);
+    let mut i: i64 = 0;
+    let mut my_prev: i64 = 0;
+    let mut my_seq: i64 = 0;
+    while i < n_in {
+        buf_copy(pv, i * 36, tx, off, 36);
+        if i == index {
+            my_prev = i * 36;
+        }
+        off = off + 36;
+        let slen: i64 = rd_varint_val(tx, off);
+        off = off + rd_varint_size(tx, off) + slen;
+        buf_copy(sq, i * 4, tx, off, 4);
+        if i == index {
+            my_seq = rd_u32le(tx, off);
+        }
+        off = off + 4;
+        i = i + 1;
+    }
+
+    let n_out: i64 = rd_varint_val(tx, off);
+    off = off + rd_varint_size(tx, off);
+    let outs: i64 = runtime_malloc(txlen + 8);
+    let out_start: i64 = off;
+    i = 0;
+    while i < n_out {
+        let vlen: i64 = rd_varint_val(tx, off + 8);
+        off = off + 8 + rd_varint_size(tx, off + 8) + vlen;
+        i = i + 1;
+    }
+    let out_len: i64 = off - out_start;
+    buf_copy(outs, 0, tx, out_start, out_len);
+
+    let locktime_off: i64 = off;
+
+    let pre: i64 = runtime_malloc(4 + 32 + 32 + 36 + 3 + sclen + 8 + 4 + 32 + 4 + 4 + 8);
+    let mut p: i64 = 0;
+    p = p + buf_copy(pre, p, tx, 0, 4);
+    p = p + sha256d_into(pv, 36 * n_in, pre, p);
+    p = p + sha256d_into(sq, 4 * n_in, pre, p);
+    p = p + buf_copy(pre, p, pv, my_prev, 36);
+    p = p + wr_varint(sclen, pre, p);
+    p = p + buf_copy(pre, p, scode, 0, sclen);
+    p = p + wr_u64le(amount, pre, p);
+    p = p + wr_u32le(my_seq, pre, p);
+    p = p + sha256d_into(outs, out_len, pre, p);
+    p = p + buf_copy(pre, p, tx, locktime_off, 4);
+    p = p + wr_u32le(htype, pre, p);
+    n_to32(sha256d_buf(pre, p), out32, 0);
+    return 0;
+}
+
+
+
+
+
+
+pub fn der_first_sig(buf: i64, off: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < 32 {
+        if mem_get8(buf, off + i) != 0 {
+            return i;
+        }
+        i = i + 1;
+    }
+    return 31;
+}
+
+pub fn der_int_len(buf: i64, off: i64) -> i64 {
+    let i: i64 = der_first_sig(buf, off);
+    let mut len: i64 = 32 - i;
+    if mem_get8(buf, off + i) >= 0x80 {
+        len = len + 1;
+    }
+    return len;
+}
+
+pub fn der_int_write(buf: i64, off: i64, out: i64, ooff: i64, len: i64) -> i64 {
+    let i: i64 = der_first_sig(buf, off);
+    let need: i64 = 32 - i;
+    let pad: i64 = len - need;
+    let mut p: i64 = 0;
+    while p < pad {
+        mem_set8(out, ooff + p, 0);
+        p = p + 1;
+    }
+    p = 0;
+    while p < need {
+        mem_set8(out, ooff + pad + p, mem_get8(buf, off + i + p));
+        p = p + 1;
+    }
+    return len;
+}
+
+
+pub fn der_sig(rs: i64, out: i64) -> i64 {
+    let rlen: i64 = der_int_len(rs, 0);
+    let slen: i64 = der_int_len(rs, 32);
+    mem_set8(out, 0, 0x30);
+    mem_set8(out, 1, 4 + rlen + slen);
+    mem_set8(out, 2, 0x02);
+    mem_set8(out, 3, rlen);
+    der_int_write(rs, 0, out, 4, rlen);
+    mem_set8(out, 4 + rlen, 0x02);
+    mem_set8(out, 5 + rlen, slen);
+    der_int_write(rs, 32, out, 6 + rlen, slen);
+    return 6 + rlen + slen;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn n_to20(p: P8, buf: i64, off: i64) -> i64 {
+    let tmp: i64 = runtime_malloc(32);
+    n_to32(p, tmp, 0);
+    return buf_copy(buf, off, tmp, 0, 20);
+}
+
+
+pub fn p2pkh_scriptcode(priv: P8, out25: i64) -> i64 {
+    let q: Pt = ecdh_pubkey(priv);
+    let par: i64 = (fh(pt_y(q)) as i64) & 1;
+    let h: P8 = hash160_pubkey33(2 + par, pt_x(q));
+    mem_set8(out25, 0, 0x76);
+    mem_set8(out25, 1, 0xA9);
+    mem_set8(out25, 2, 0x14);
+    n_to20(h, out25, 3);
+    mem_set8(out25, 23, 0x88);
+    mem_set8(out25, 24, 0xAC);
+    return 25;
+}
+
+
+pub fn rd_u32be(buf: i64, off: i64) -> i64 {
+    return mem_get8(buf, off) * 0x1000000
+        + mem_get8(buf, off + 1) * 0x10000
+        + mem_get8(buf, off + 2) * 0x100
+        + mem_get8(buf, off + 3);
+}
+
+pub fn p8_from32(buf: i64) -> P8 {
+    return pack8(
+        rd_u32be(buf, 0), rd_u32be(buf, 4), rd_u32be(buf, 8), rd_u32be(buf, 12),
+        rd_u32be(buf, 16), rd_u32be(buf, 20), rd_u32be(buf, 24), rd_u32be(buf, 28),
+    );
+}
+
+
+
+
+
+
+
+
+pub fn script_sig_p2pkh(zbuf: i64, priv: P8, hash_type: i64, out: i64) -> i64 {
+    let rs: i64 = runtime_malloc(64);
+    let der: i64 = runtime_malloc(80);
+    let pk: i64 = runtime_malloc(40);
+    if ecdsa_sign_rs(p8_from32(zbuf), priv, rs) != 0 {
+        return -1;
+    }
+    let dlen: i64 = der_sig(rs, der);
+    mem_set8(der, dlen, hash_type & 0xFF);
+    let q: Pt = ecdh_pubkey(priv);
+    pubkey33_bytes(pk, q);
+    let mut o: i64 = 0;
+    o = o + wr_varint(dlen + 1, out, o);
+    o = o + buf_copy(out, o, der, 0, dlen + 1);
+    o = o + wr_varint(33, out, o);
+    o = o + buf_copy(out, o, pk, 0, 33);
+    return o;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn tx_sign_p2pkh(tx: i64, txlen: i64, index: i64, amount: i64, priv: P8, out: i64, cap: i64) -> i64 {
+    let n_in: i64 = rd_varint_val(tx, 4);
+    if n_in < 1 {
+        return -3;
+    }
+    if index < 0 {
+        return -3;
+    }
+    if index >= n_in {
+        return -3;
+    }
+
+
+
+    let mut off: i64 = 4 + rd_varint_size(tx, 4);
+    let mut i: i64 = 0;
+    let mut ss_at: i64 = 0;
+    let mut ss_len: i64 = 0;
+    let mut ss_vsize: i64 = 0;
+    while i < n_in {
+        off = off + 36;
+        let sl: i64 = rd_varint_val(tx, off);
+        let vs: i64 = rd_varint_size(tx, off);
+        if i == index {
+            ss_vsize = vs;
+            ss_at = off + vs;
+            ss_len = sl;
+        }
+        off = off + vs + sl + 4;
+        i = i + 1;
+    }
+
+    let scode: i64 = runtime_malloc(32);
+    let sclen: i64 = p2pkh_scriptcode(priv, scode);
+    let z: i64 = runtime_malloc(32);
+    if sighash_forkid(tx, txlen, index, scode, sclen, amount, 0x41, z) != 0 {
+        return -3;
+    }
+
+
+    let body: i64 = runtime_malloc(128);
+    let blen: i64 = script_sig_p2pkh(z, priv, 0x41, body);
+    if blen < 0 {
+        return -1;
+    }
+    let ss: i64 = runtime_malloc(136);
+    let mut o: i64 = 0;
+    o = o + wr_varint(blen, ss, 0);
+    o = o + buf_copy(ss, o, body, 0, blen);
+    let ss_new: i64 = o;
+
+    let head: i64 = ss_at - ss_vsize;
+    let tail: i64 = txlen - (ss_at + ss_len);
+    let newlen: i64 = head + ss_new + tail;
+    if newlen > cap {
+        return -2;
+    }
+    o = 0;
+    o = o + buf_copy(out, o, tx, 0, head);
+    o = o + buf_copy(out, o, ss, 0, ss_new);
+    o = o + buf_copy(out, o, tx, ss_at + ss_len, tail);
+    return newlen;
+}

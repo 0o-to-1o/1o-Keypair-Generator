@@ -1,0 +1,7 @@
+{
+  "network": {
+    "label": "Network",
+    "mainnet": "Mainnet",
+    "testnet": "Testnet"
+  }
+}

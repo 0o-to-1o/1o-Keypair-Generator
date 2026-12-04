@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#bf0a30"/>
+  <path fill="#FFF" d="M0 36.92h640v36.93H0zM0 110.77h640v36.92H0zM0 184.62h640v36.92H0zM0 258.46h640v36.92H0zM0 332.31h640v36.92H0zM0 406.15h640v36.92H0z"/>
+  <rect width="256" height="258.46" fill="#00205B"/>
+  <g transform="translate(128,129.23)">
+    <path id="s" fill="#FFF" transform="matrix(0.015,0,0,0.015,0,-87)" d="M 0,-1000 L 223.4,-307.4 L 951.1,-309.0 L 361.4,117.4 L 587.8,809.0 L 0,380 L -587.8,809.0 L -361.4,117.4 L -951.1,-309.0 L -223.4,-307.4 Z"/>
+    <use href="#s" transform="rotate(27.692)"/>
+    <use href="#s" transform="rotate(55.385)"/>
+    <use href="#s" transform="rotate(83.077)"/>
+    <use href="#s" transform="rotate(110.769)"/>
+    <use href="#s" transform="rotate(138.462)"/>
+    <use href="#s" transform="rotate(166.154)"/>
+    <use href="#s" transform="rotate(193.846)"/>
+    <use href="#s" transform="rotate(221.538)"/>
+    <use href="#s" transform="rotate(249.231)"/>
+    <use href="#s" transform="rotate(276.923)"/>
+    <use href="#s" transform="rotate(304.615)"/>
+    <use href="#s" transform="rotate(332.308)"/>
+  </g>
+</svg>

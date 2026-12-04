@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [test, main]
+  pull_request:
+
+# Tests only: read the repository. `build-test.yml` requests `contents: write` for the release.
+permissions:
+  contents: read
+
+# The crypto job is the one that matters: it needs nothing but a Rust toolchain.
+jobs:
+  crypto:
+    name: crypto core (BIP-39 / BIP-32 vectors)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo test -p keypair-generator-core -- --nocapture
+      - run: cargo fmt --all -- --check
+
+  frontend:
+    name: frontend (types + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Minimum is 26.12.1 (security release 21.10.2026, see `engines`).
+          node-version: 26.12.1
+      - run: npm install --no-audit --no-fund
+      - run: npm run check:types
+      - run: npm run check:wordlist
+      - run: npm run build

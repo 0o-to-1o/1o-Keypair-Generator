@@ -1,0 +1,25 @@
+<template>
+  <import from="src/components/title-bar/title-bar"></import>
+
+  <!-- The window's toast: the screen-capture switch lives in the toolbar, which every shell renders
+       somewhere else — the confirmation belongs to the window, not to a page. -->
+  <p if.bind="toast" class="message message--ok" role="status">${toast}</p>
+
+  <!-- Frameless window (decorations: false): the app draws its own bar, with the brand flipper
+       in it. Android keeps the system chrome, and a plain browser has no window API, so both
+       render the flipper in the page header instead. -->
+  <title-bar
+    if.bind="isDesktopShell"
+    revealed.bind="revealed"
+    on-toggle-reveal.bind="toggleReveal"
+    page.bind="page"
+    network.bind="network"
+    on-network-change.bind="chooseNetwork"
+  ></title-bar>
+
+  <!-- The shell is the frame: `.app` carries width, padding and scrolling. Inside are the two
+       pages — generator and documentation — and only ever one of them. -->
+  <div class="app">
+    <au-compose component.bind="pageComponent" model.bind="pageModel"></au-compose>
+  </div>
+</template>

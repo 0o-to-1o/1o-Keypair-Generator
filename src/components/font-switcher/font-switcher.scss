@@ -1,0 +1,65 @@
+.font-switcher {
+  display: block;
+  width: 100%;
+
+  &__panel {
+    flex-direction: column;
+    align-items: stretch;
+    top: 0;
+    left: 100%;
+    transform: none;
+    width: max-content;
+    min-width: 8rem;
+    height: auto;
+    min-height: 0;
+    margin-left: 0.35rem;
+    padding: 0.35rem;
+    gap: 0.15rem;
+    border: 1px solid var(--menu-border);
+    border-radius: 6px;
+    background-color: var(--menu-background);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--menu-text);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    max-height: none;
+
+    &:hover:not(:disabled) {
+      background-color: var(--menu-hover);
+    }
+
+    &.is-active {
+      font-weight: 700;
+      background-color: color-mix(in srgb, var(--menu-text) 18%, transparent);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+  }
+
+  &__name {
+    flex: 1 1 auto;
+  }
+
+  &__error {
+    max-width: 12rem;
+    padding: 0.35rem 0.6rem;
+    color: var(--danger);
+    font-size: 0.75rem;
+    white-space: normal;
+  }
+}

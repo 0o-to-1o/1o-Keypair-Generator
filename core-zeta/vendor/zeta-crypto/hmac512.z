@@ -1,0 +1,143 @@
+
+
+
+
+pub const IV_A: i64 = 0x6a09e667f3bcc908;
+pub const IV_B: i64 = 0xbb67ae8584caa73b;
+pub const IV_C: i64 = 0x3c6ef372fe94f82b;
+pub const IV_D: i64 = 0xa54ff53a5f1d36f1;
+pub const IV_E: i64 = 0x510e527fade682d1;
+pub const IV_F: i64 = 0x9b05688c2b3e6c1f;
+pub const IV_G: i64 = 0x1f83d9abfb41bd6b;
+pub const IV_H: i64 = 0x5be0cd19137e2179;
+
+pub fn hmac512_32_37(k0: i64, k1: i64, k2: i64, k3: i64, m0: i64, m1: i64, m2: i64, m3: i64, m4: i64) -> Q8 {
+    let kb: [i64; 4] = [k0, k1, k2, k3];
+    let mb: [i64; 5] = [m0, m1, m2, m3, m4];
+
+
+
+
+
+    let mut ib: [u8; 256] = [0; 256];
+    let mut i: i64 = 0;
+    while i < 128 {
+        ib[i] = 0x36;
+        i = i + 1;
+    }
+    i = 0;
+    while i < 32 {
+        ib[i] = (((kb[i / 8] >> (56 - (i % 8) * 8)) & 0xFF) ^ 0x36) as u8;
+        i = i + 1;
+    }
+    i = 0;
+    while i < 37 {
+        ib[128 + i] = ((mb[i / 8] >> (56 - (i % 8) * 8)) & 0xFF) as u8;
+        i = i + 1;
+    }
+    ib[165] = 0x80;
+    ib[254] = 0x05;
+    ib[255] = 0x28;
+
+    let mut st = pack8q(IV_A, IV_B, IV_C, IV_D, IV_E, IV_F, IV_G, IV_H);
+    let mut b: i64 = 0;
+    while b < 2 {
+        let mut bw: [i64; 16] = [0; 16];
+        let mut k: i64 = 0;
+        while k < 16 {
+            let o: i64 = b * 128 + k * 8;
+            bw[k] = (ib[o] << 56) | (ib[o + 1] << 48) | (ib[o + 2] << 40) | (ib[o + 3] << 32) | (ib[o + 4] << 24) | (ib[o + 5] << 16) | (ib[o + 6] << 8) | ib[o + 7];
+            k = k + 1;
+        }
+        let t0 = bw[0];
+        let t1 = bw[1];
+        let t2 = bw[2];
+        let t3 = bw[3];
+        let t4 = bw[4];
+        let t5 = bw[5];
+        let t6 = bw[6];
+        let t7 = bw[7];
+        let t8 = bw[8];
+        let t9 = bw[9];
+        let t10 = bw[10];
+        let t11 = bw[11];
+        let t12 = bw[12];
+        let t13 = bw[13];
+        let t14 = bw[14];
+        let t15 = bw[15];
+        let sa = qa(st);
+        let sb = qb(st);
+        let sc = qc(st);
+        let sd = qd(st);
+        let se = qe(st);
+        let sf = qf(st);
+        let sg = qg(st);
+        let sh = qh(st);
+        st = sha512_compress(sa, sb, sc, sd, se, sf, sg, sh, t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15);
+        b = b + 1;
+    }
+
+
+    let db: [i64; 8] = [qa(st), qb(st), qc(st), qd(st), qe(st), qf(st), qg(st), qh(st)];
+
+
+    let mut ob: [u8; 256] = [0; 256];
+    i = 0;
+    while i < 128 {
+        ob[i] = 0x5C;
+        i = i + 1;
+    }
+    i = 0;
+    while i < 32 {
+        ob[i] = (((kb[i / 8] >> (56 - (i % 8) * 8)) & 0xFF) ^ 0x5C) as u8;
+        i = i + 1;
+    }
+    i = 0;
+    while i < 64 {
+        ob[128 + i] = ((db[i / 8] >> (56 - (i % 8) * 8)) & 0xFF) as u8;
+        i = i + 1;
+    }
+    ob[192] = 0x80;
+    ob[254] = 0x06;
+    ob[255] = 0x00;
+
+    let mut st2 = pack8q(IV_A, IV_B, IV_C, IV_D, IV_E, IV_F, IV_G, IV_H);
+    b = 0;
+    while b < 2 {
+        let mut cw: [i64; 16] = [0; 16];
+        let mut k: i64 = 0;
+        while k < 16 {
+            let o: i64 = b * 128 + k * 8;
+            cw[k] = (ob[o] << 56) | (ob[o + 1] << 48) | (ob[o + 2] << 40) | (ob[o + 3] << 32) | (ob[o + 4] << 24) | (ob[o + 5] << 16) | (ob[o + 6] << 8) | ob[o + 7];
+            k = k + 1;
+        }
+        let u0 = cw[0];
+        let u1 = cw[1];
+        let u2 = cw[2];
+        let u3 = cw[3];
+        let u4 = cw[4];
+        let u5 = cw[5];
+        let u6 = cw[6];
+        let u7 = cw[7];
+        let u8 = cw[8];
+        let u9 = cw[9];
+        let u10 = cw[10];
+        let u11 = cw[11];
+        let u12 = cw[12];
+        let u13 = cw[13];
+        let u14 = cw[14];
+        let u15 = cw[15];
+        let ta = qa(st2);
+        let tb = qb(st2);
+        let tc = qc(st2);
+        let td = qd(st2);
+        let te = qe(st2);
+        let tf = qf(st2);
+        let tg = qg(st2);
+        let th = qh(st2);
+        st2 = sha512_compress(ta, tb, tc, td, te, tf, tg, th, u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15);
+        b = b + 1;
+    }
+
+    return st2;
+}

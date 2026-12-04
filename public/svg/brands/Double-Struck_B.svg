@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  𝔹 — the mark of the keypair generator. Do not edit by hand.
+
+  The outline is the 𝔹 (U+1D539, MATHEMATICAL DOUBLE-STRUCK CAPITAL B) of **Cambria Math**
+  (Microsoft), glyph `u1D539` — the letter a reader actually sees, not a reconstruction.
+  Provenance and licence notes: `THIRD-PARTY.md`.
+
+  (No double hyphen may appear in this comment: XML forbids it inside comments, and a mask image
+  with an invalid one is dropped silently — the mark then simply does not render.)
+
+  Normalised on the **Lucide design grid** like its neighbours (`Double-Struck_O.svg`,
+  `Double-Stuck_1.gimp.svg`): 24er raster, ink height exactly 20, i.e. y 2..22, bounding box centred
+  on x 12 — ink x 2.7985..21.2015.
+
+  Source glyph: em 2048, ink x 121..1377, y 0..1365;
+  the path below is that outline mapped onto the grid (scale 0.0147, y flipped).
+-->
+<svg
+   fill="currentColor"
+   version="1.1"
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   shape-rendering="geometricPrecision"
+   xmlns="http://www.w3.org/2000/svg">
+  <path fill="currentColor" d="M 17.8315,11.5531 Q 19.4432,12.1392 20.3223,13.3919 Q 21.2015,14.6447 21.2015,16.3297 Q 21.2015,17.7802 20.696,18.8425 Q 20.1905,19.9048 19.1868,20.6227 Q 18.1832,21.3407 16.8205,21.6703 Q 15.4579,22 13.3187,22 H 2.7985 V 21.2821 Q 3.5165,21.1209 3.8681,20.8718 Q 4.2198,20.6227 4.3663,20.1538 Q 4.5128,19.685 4.5128,18.5714 V 5.4432 Q 4.5128,4.315 4.3663,3.8535 Q 4.2198,3.3919 3.8901,3.1355 Q 3.5604,2.8791 2.7985,2.7179 V 2 H 13.8901 Q 15.3993,2 16.3956,2.1392 Q 17.3919,2.2784 18.1612,2.5788 Q 18.9304,2.8791 19.4066,3.2454 Q 19.8828,3.6117 20.2344,4.1465 Q 20.5861,4.6813 20.7839,5.3626 Q 20.9817,6.044 20.9817,6.8059 Q 20.9817,8.5055 20.2125,9.6337 Q 19.4432,10.7619 17.8315,11.4212 Z M 13.8608,11.5824 Q 15.2967,12.1099 16.1026,13.3919 Q 16.9084,14.674 16.9084,16.315 Q 16.9084,17.663 16.4762,18.674 Q 16.044,19.685 15.0916,20.4908 L 15.1941,20.6374 Q 17.2747,20.3443 18.3663,19.2454 Q 19.4579,18.1465 19.4579,16.3443 Q 19.4579,14.4982 18.337,13.348 Q 17.2161,12.1978 14.9451,11.6703 V 11.2308 Q 17.2894,10.6886 18.3077,9.6557 Q 19.326,8.6227 19.326,6.8498 Q 19.326,5.0623 18.0952,4.1245 Q 16.8645,3.1868 14.4322,3.1136 L 14.359,3.2308 Q 15.1795,3.641 15.6703,4.1026 Q 16.1612,4.5641 16.4615,5.2747 Q 16.7619,5.9853 16.7619,6.9817 Q 16.7619,8.4615 16.0513,9.5385 Q 15.3407,10.6154 13.8608,11.3773 Z M 6.1392,20.7106 H 8.6007 V 3.2894 H 6.1392 Z M 11.1502,10.8352 Q 12.6593,10.8352 13.5018,10.2564 Q 14.3443,9.6777 14.7253,8.8938 Q 15.1062,8.1099 15.1062,6.967 Q 15.1062,5.1941 14.1978,4.3516 Q 13.2894,3.5092 11.3407,3.5092 H 10.2271 V 10.8352 Z M 10.2271,20.4762 L 11.3407,20.4908 H 11.4725 Q 13.4652,20.4908 14.3883,19.5018 Q 15.3114,18.5128 15.3114,16.3883 Q 15.3114,14.4103 14.2784,13.4066 Q 13.2454,12.4029 11.2381,12.4029 H 10.2271 Z" />
+</svg>

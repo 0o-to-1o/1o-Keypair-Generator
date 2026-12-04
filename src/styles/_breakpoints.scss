@@ -1,0 +1,145 @@
+// Lars' collected all breakpoints because some of the elements seem not to be align to others
+
+// Paul's Defintions
+// desktop and above: section#home { max-width: min(80rem, calc(100vw - 20rem)); }
+// tablet horizontal: @media only screen and (min-width: 55rem) and (max-width: 65rem)
+// tablet vertical / mobile horizontal: @media only screen and (min-width: 40rem) and (max-width: 55rem)
+// mobile vertical: @media only screen and (max-width: 40rem)
+
+// 0o.com - Default Breakpoints
+$breakpoint-xs: 0; // Extra small screens (phones, up to 575px)
+$breakpoint-sm: 576px; // Small screens (tablets, 576px and up)
+$breakpoint-md: 768px; // Medium screens (tablets, 768px and up)
+$breakpoint-lg: 1024px; // Large screens (desktops, 1024px and up)
+$breakpoint-xl: 1200px; // Extra large screens (larger desktops, 1200px and up)
+$breakpoint-small: 36rem;
+$breakpoint-medium: 48rem;
+$breakpoint-large: 62rem;
+$breakpoint-xlarge: 75rem;
+$title-bar-height: 2rem;
+
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == xs {
+    // For 'xs', we use max-width to target screens up to the breakpoint
+    @media (max-width: #{$breakpoint-sm - 1}) {
+      @content;
+    }
+  } @else if $breakpoint == sm {
+    @media (min-width: #{$breakpoint-sm}) {
+      @content;
+    }
+  } @else if $breakpoint == md {
+    @media (min-width: #{$breakpoint-md}) {
+      @content;
+    }
+  } @else if $breakpoint == lg {
+    @media (min-width: #{$breakpoint-lg}) {
+      @content;
+    }
+  } @else if $breakpoint == xl {
+    @media (min-width: #{$breakpoint-xl}) {
+      @content;
+    }
+  }
+}
+
+///// MoBenke
+$max_desktop_width: 80rem;
+$max_tablet_width: 65rem;
+$tablet_breakpoint: 60rem;
+$min_tablet_width: 55rem; //We talking about horizontal tablet
+$max_phone_width: 40rem; //40rem are 640px
+
+// min-width of the LeftSideBar
+$breakpoint_88: 5.5rem;
+$leftside_min: 5.5rem;
+
+// max-width of the LeftSideBar
+$breakpoint_320: 20rem;
+$leftside_max: 20rem;
+
+//  Mobile Breakpoint
+$breakpoint_480: 30rem;
+$breakpoint_560: 35rem;
+$mobile_breakpoint: 30rem;
+
+//  Tablet vertical / Phone horizontal ?
+$breakpoint_640: 40rem;
+
+// GeoGuessr Breakpoint 1
+$breakpoint_680: 42.5rem;
+
+//  Tablet Horizontal
+$tablet_breakpoint: 65rem;
+$breakpoint_880: 55rem;
+
+// GeoGuessr Breakpoint 2
+$breakpoint_1024: 64rem;
+
+//  Desktop Breakpoint ?
+$breakpoint_1040: 65rem;
+$desktop_breakpoint: 65rem;
+
+// GeoGuessr Breakpoint 3
+$breakpoint_1200: 75rem;
+
+/* Responsive utility classes (Tailwind-like) — globally available.
+   Usage examples in templates: `class="sm:hidden"` or `class="max-sm:hidden"`.
+   - `max-sm:*` applies *below* $breakpoint-sm (mobile)
+   - `sm:*` applies *at/above* $breakpoint-sm (tablet/desktop)
+*/
+@media not all and (min-width: $breakpoint-sm) {
+  .max-sm\:hidden {
+    display: none !important;
+  }
+  .max-sm\:block {
+    display: block !important;
+  }
+  .max-sm\:flex {
+    display: flex !important;
+  }
+  /* add more max-sm utilities here as needed */
+}
+
+@media (min-width: $breakpoint-sm) {
+  .sm\:hidden {
+    display: none !important;
+  }
+  .sm\:block {
+    display: block !important;
+  }
+  .sm\:flex {
+    display: flex !important;
+  }
+  /* add more sm utilities here as needed */
+}
+
+// also provide an `md` set with extra specificity - the global build emits
+// md:hidden but without `!important`, so we reinforce it here in case other
+// rules try to override the display value.
+@media (min-width: $breakpoint-md) {
+  .md\:hidden {
+    display: none !important;
+  }
+}
+
+// custom utilities for screens below the `md` breakpoint
+// the global build doesn’t generate these, so we define the ones we use
+@media (max-width: #{$breakpoint-md}) {
+  .max-md\:flex-col {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* visibility helpers */
+  .max-md\:hidden {
+    display: none !important;
+  }
+  .max-md\:block {
+    display: block !important;
+  }
+  .max-md\:inline {
+    display: inline !important;
+  }
+  /* add more max-md utilities here as needed */
+}

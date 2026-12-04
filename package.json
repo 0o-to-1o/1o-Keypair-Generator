@@ -1,0 +1,78 @@
+{
+  "name": "1o-keypair-generator",
+  "version": "0.6.3",
+  "type": "module",
+  "description": "Offline Bitcoin SV keypair generator — BIP-39 / BIP-32, desktop (portable .exe) and Android (APK)",
+  "license": "MIT",
+  "author": "0o contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0o-to-1o/1o-Keypair-Generator.git"
+  },
+  "homepage": "https://test.0o-to-1o.pro/#/challenge",
+  "bugs": {
+    "url": "https://github.com/0o-to-1o/1o-Keypair-Generator/issues"
+  },
+  "keywords": [
+    "bitcoin-sv",
+    "bsv",
+    "bip39",
+    "bip32",
+    "brc42",
+    "keypair-generator",
+    "offline",
+    "tauri"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "keypair:dev": "node scripts/start-channel.mjs dev",
+    "keypair:test": "node scripts/start-channel.mjs test",
+    "keypair:stable": "node scripts/start-channel.mjs stable",
+    "keypair:prod": "node scripts/start-channel.mjs prod",
+    "build": "vite build",
+    "build:web": "node scripts/build-wasm.mjs && vite build",
+    "wasm:build": "node scripts/build-wasm.mjs",
+    "preview": "vite preview --port 8095",
+    "check:types": "tsc --noEmit",
+    "check:wasm": "node tests/check-wasm-parity.mjs",
+    "check:wordlist": "node tests/check-wordlist.mjs",
+    "clean:prod": "node scripts/clean-prod.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:portable": "node scripts/build-portable.mjs",
+    "desktop:portable:signed": "node scripts/build-portable.mjs --sign",
+    "desktop:installer": "node scripts/build-installer.mjs",
+    "desktop:installer:signed": "node scripts/build-installer.mjs --sign",
+    "sign:windows": "node scripts/sign-windows.mjs",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "node scripts/android-build.mjs",
+    "test": "cargo test -p keypair-generator-core",
+    "test:rust": "cargo test --workspace",
+    "test:zeta": "node core-zeta/compare/run.mjs",
+    "test:zeta:nobuild": "node core-zeta/compare/run.mjs --no-build",
+    "lint:rust": "cargo fmt --all -- --check",
+    "format": "cargo fmt --all && prettier --write .",
+    "format:check": "cargo fmt --all -- --check && prettier --check ."
+  },
+  "dependencies": {
+    "@aurelia/i18n": "^2.0.0-rc.2",
+    "@tauri-apps/api": "~2.13.0",
+    "aurelia": "^2.0.0-rc.2",
+    "lucide": "^1"
+  },
+  "devDependencies": {
+    "@aurelia/vite-plugin": "^2.0.0-rc.2",
+    "@tauri-apps/cli": "~2.13.0",
+    "@types/node": "^26.6",
+    "prettier": "^3",
+    "sass": "^1",
+    "typescript": "^7",
+    "vite": "^8"
+  },
+  "engines": {
+    "node": ">=26.12.1"
+  }
+}

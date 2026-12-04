@@ -1,0 +1,56 @@
+
+
+
+
+
+
+
+
+
+
+pub fn dig_w0(d: P8) -> i64 {
+    return ((fa(d) as i64) << 32) | (fb(d) as i64);
+}
+
+pub fn dig_w1(d: P8) -> i64 {
+    return ((fc(d) as i64) << 32) | (fd(d) as i64);
+}
+
+pub fn dig_w2(d: P8) -> i64 {
+    return ((fe(d) as i64) << 32) | (ff(d) as i64);
+}
+
+pub fn dig_w3(d: P8) -> i64 {
+    return ((fg(d) as i64) << 32) | (fh(d) as i64);
+}
+
+
+
+
+
+
+
+
+
+
+pub fn bswap32(v: u32) -> u32 {
+    return ((v & 0xFF) << 24) | (((v >> 8) & 0xFF) << 16) | (((v >> 16) & 0xFF) << 8) | ((v >> 24) & 0xFF);
+}
+
+
+
+pub fn hash160_of_sha256(d: P8) -> P8 {
+    let r = ripemd160_32(dig_w0(d), dig_w1(d), dig_w2(d), dig_w3(d));
+    return pack8(bswap32(fa(r)), bswap32(fb(r)), bswap32(fc(r)), bswap32(fd(r)), bswap32(fe(r)), 0, 0, 0);
+}
+
+
+
+pub fn hash160_pubkey33(pfx: i64, x: P8) -> P8 {
+    return hash160_of_sha256(sha256_pubkey33(pfx, x));
+}
+
+
+pub fn hash160_ist(h: P8, soll: i64) -> i64 {
+    return text_eq(hex_text_n(h, 40), soll);
+}

@@ -1,0 +1,5 @@
+*.sh text eol=lf
+*.z text eol=lf
+**/order.txt text eol=lf
+*.ll text eol=lf
+*.c text eol=lf

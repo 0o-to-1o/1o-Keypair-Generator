@@ -1,0 +1,80 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn root_from_seed(
+    s0: i64,
+    s1: i64,
+    s2: i64,
+    s3: i64,
+    s4: i64,
+    s5: i64,
+    s6: i64,
+    s7: i64,
+    slen: i64,
+) -> Q8 {
+
+
+
+    let k0: i64 = 0x426974636F696E20;
+    let k1: i64 = 0x7365656400000000;
+    let st = hmac512_states(k0, k1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    return hmac512_1block(st.a, st.b, s0, s1, s2, s3, s4, s5, s6, s7, slen);
+}
+
+
+
+
+
+pub fn root_key(il_ir: Q8) -> P8 {
+    return pack4(qa(il_ir), qb(il_ir), qc(il_ir), qd(il_ir));
+}
+
+
+pub fn root_pubkey(il_ir: Q8) -> Pt {
+
+
+
+    return pj_to_affine(pt_mul_g_tbl(root_key(il_ir)));
+}
+
+
+pub fn root_chaincode_0(il_ir: Q8) -> i64 {
+    return qe(il_ir);
+}
+
+pub fn root_chaincode_1(il_ir: Q8) -> i64 {
+    return qf(il_ir);
+}
+
+pub fn root_chaincode_2(il_ir: Q8) -> i64 {
+    return qg(il_ir);
+}
+
+pub fn root_chaincode_3(il_ir: Q8) -> i64 {
+    return qh(il_ir);
+}

@@ -1,0 +1,136 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const BIP32_HARDENED: i64 = 0x80000000
+
+
+pub fn derive_child(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> Pt {
+    return ckdpub_child(cc0, cc1, cc2, cc3, q, idx);
+}
+
+
+pub fn derive_child_ir(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> Q8 {
+    return ckdpub_child_ir(cc0, cc1, cc2, cc3, q, idx);
+}
+
+
+
+
+
+pub fn point_from_ir(ir: Q8, q: Pt) -> Pt {
+    let il = pack8(hi32(qa(ir)), lo32(qa(ir)), hi32(qb(ir)), lo32(qb(ir)), hi32(qc(ir)), lo32(qc(ir)), hi32(qd(ir)), lo32(qd(ir)));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    return pj_to_affine(pj_add_mixed_f(pt_mul_g_tbl(il), q));
+}
+
+
+pub fn child_chain_word(ir: Q8, k: i64) -> i64 {
+    if k == 0 {
+        return qe(ir);
+    }
+    if k == 1 {
+        return qf(ir);
+    }
+    if k == 2 {
+        return qg(ir);
+    }
+    return qh(ir);
+}
+
+
+
+
+
+pub fn public_key33_hash160(q: Pt) -> P8 {
+    return hash160_pubkey33(pt_prefix(q), pt_x(q));
+}
+
+pub fn public_key_address(q: Pt, net: i64) -> S8 {
+    return encode_p2pkh_address(public_key33_hash160(q), net);
+}
+
+pub fn public_key_scripthash_hex(q: Pt) -> S8 {
+    return scripthash_hex(public_key33_hash160(q));
+}
+
+
+pub fn child_address(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64, net: i64) -> S8 {
+    return public_key_address(derive_child(cc0, cc1, cc2, cc3, q, idx), net);
+}
+
+pub fn child_scripthash_hex(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> S8 {
+    return public_key_scripthash_hex(derive_child(cc0, cc1, cc2, cc3, q, idx));
+}
+
+
+
+
+
+
+
+
+pub fn branch_point(mcc0: i64, mcc1: i64, mcc2: i64, mcc3: i64, mq: Pt, typ: i64) -> Pt {
+    return derive_child(mcc0, mcc1, mcc2, mcc3, mq, typ);
+}
+
+
+pub fn branch_child_address(mcc0: i64, mcc1: i64, mcc2: i64, mcc3: i64, mq: Pt, typ: i64, idx: i64, net: i64) -> S8 {
+    let ir = derive_child_ir(mcc0, mcc1, mcc2, mcc3, mq, typ);
+    let bq = point_from_ir(ir, mq);
+    let c0 = child_chain_word(ir, 0);
+    let c1 = child_chain_word(ir, 1);
+    let c2 = child_chain_word(ir, 2);
+    let c3 = child_chain_word(ir, 3);
+    return child_address(c0, c1, c2, c3, bq, idx, net);
+}
+
+pub fn branch_child_scripthash_hex(mcc0: i64, mcc1: i64, mcc2: i64, mcc3: i64, mq: Pt, typ: i64, idx: i64) -> S8 {
+    let ir = derive_child_ir(mcc0, mcc1, mcc2, mcc3, mq, typ);
+    let bq = point_from_ir(ir, mq);
+    let c0 = child_chain_word(ir, 0);
+    let c1 = child_chain_word(ir, 1);
+    let c2 = child_chain_word(ir, 2);
+    let c3 = child_chain_word(ir, 3);
+    return child_scripthash_hex(c0, c1, c2, c3, bq, idx);
+}
+
+
+
+
+
+
+
+

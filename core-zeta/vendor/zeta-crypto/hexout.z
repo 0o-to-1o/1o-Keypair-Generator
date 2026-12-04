@@ -1,0 +1,66 @@
+
+
+
+
+
+
+
+
+
+
+
+
+extern fn runtime_malloc(n: i64) -> i64;
+extern fn snprintf(buf: i64, n: i64, fmt: i64, v: i64) -> i64;
+extern fn strcmp(a: i64, b: i64) -> i64;
+
+
+
+
+
+
+extern fn mem_get(base: i64, index: i64) -> i64;
+extern fn mem_set(base: i64, index: i64, value: i64) -> i64;
+
+
+pub fn hex256_in(buf: i64, p: P8) -> i64 {
+    snprintf(buf, 9, "%08x", fa(p) as i64);
+    snprintf(buf + 8, 9, "%08x", fb(p) as i64);
+    snprintf(buf + 16, 9, "%08x", fc(p) as i64);
+    snprintf(buf + 24, 9, "%08x", fd(p) as i64);
+    snprintf(buf + 32, 9, "%08x", fe(p) as i64);
+    snprintf(buf + 40, 9, "%08x", ff(p) as i64);
+    snprintf(buf + 48, 9, "%08x", fg(p) as i64);
+    snprintf(buf + 56, 9, "%08x", fh(p) as i64);
+    return 0;
+}
+
+
+
+pub fn hex160_print(p: P8) -> i64 {
+    let buf = runtime_malloc(64);
+    snprintf(buf, 9, "%08x", fa(p) as i64);
+    snprintf(buf + 8, 9, "%08x", fb(p) as i64);
+    snprintf(buf + 16, 9, "%08x", fc(p) as i64);
+    snprintf(buf + 24, 9, "%08x", fd(p) as i64);
+    snprintf(buf + 32, 9, "%08x", fe(p) as i64);
+    snprintf(buf + 40, 2, "%c", 10);
+    print_str(buf);
+    return 0;
+}
+
+
+pub fn hex160_in(buf: i64, p: P8) -> i64 {
+    snprintf(buf, 9, "%08x", fa(p) as i64);
+    snprintf(buf + 8, 9, "%08x", fb(p) as i64);
+    snprintf(buf + 16, 9, "%08x", fc(p) as i64);
+    snprintf(buf + 24, 9, "%08x", fd(p) as i64);
+    snprintf(buf + 32, 9, "%08x", fe(p) as i64);
+    return 0;
+}
+
+pub fn hex160_ist(p: P8, soll: i64) -> i64 {
+    let buf = runtime_malloc(48);
+    hex160_in(buf, p);
+    return strcmp(buf, soll);
+}

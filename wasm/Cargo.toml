@@ -1,0 +1,16 @@
+[package]
+name = "keypair-generator-wasm"
+version = "0.6.3"
+edition = "2024"
+rust-version = "1.90"
+description = "Browser build of the offline keypair generator — the same core API as WebAssembly"
+license = "MIT"
+repository = "https://github.com/0o-to-1o/1o-Keypair-Generator"
+
+[lib]
+# `cdylib` is the .wasm module, `rlib` keeps it testable with `cargo test`.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+keypair-generator-core = { path = "../core-rust", features = ["wasm"] }
+wasm-bindgen = "0.2"

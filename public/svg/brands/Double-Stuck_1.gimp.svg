@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Normalisiert auf das **Lucide-Designgrid**: 24er-Raster mit 2 Einheiten Rand, also Tinten-
+  höhe exakt 20 Einheiten (20/24 der Box) und Zentrum (12,12). Brand- und Lucide-Icons stehen
+  in derselben Zeile (Brandflipper, Title-Bar) und müssen bei **gleicher Boxgröße** optisch
+  zusammenpassen; ein randloses Artboard wirkte dort deutlich größer als die Lucide-Zeichen.
+
+  Vorlage: Artboard 330.55 x 330.55 (Tinte bei x 18.7..244.5 ⇒ 10.4 % links der Mitte).
+  Gemessene Tinte: x 0.000011..225.804439, y 0.000002..330.550569 (Höhe 330.550568).
+  Der Transform unten bildet die Tinte auf x 5.17..18.83, y 2.00..22.00 ab (Breite 13.66, Höhe 20).
+  **Optische Mitte:** die Tinte ist damit bbox-zentriert, aber die "1" ist asymmetrisch — der schwere
+  Stamm steht rechts, der dünne Aufstrich links. Gemessener Flächenschwerpunkt: x 14.46, y 11.13
+  (statt 12/12), also 2.46 Einheiten zu weit rechts und 0.87 zu hoch; neben einem runden "0" und den
+  Lucide-Icons wirkt sie dadurch schief. Der Transform ist deshalb horizontal um −2.46 versetzt,
+  sodass der **Schwerpunkt** bei x = 12 liegt — vertikal bleibt die Tinte bei y 2..22 (bbox), sonst
+  hängt die Ziffer tiefer als die Nachbarn (genau diese Lehre steht in AGENTS #25).
+-->
+<svg
+   fill="currentColor"
+   version="1.1"
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(2.708838 2) scale(0.060505)">
+    <path fill="currentColor" d="m 145.53438,209.71395 -0.254,-120.836609 -53.115879,43.586609 c -29.21373,23.97264 -56.52964,46.41242 -60.70202,49.86619 l -7.58614,6.27958 L 11.938171,174.33014 1.0751466e-5,160.05056 2.1401907,157.9135 C 7.9646607,152.09755 189.32919,4.2298468 193.01323,2.2934508 c 5.82362,-3.06100002 17.20666,-3.05739202 23.96055,0.0076 9.12003,4.138771 8.27167,-12.5439548 8.56863,168.4995092 l 0.26202,159.75 h -8.51202 -8.51203 v -146.5 c 0,-80.575 -0.24398,-146.499999 -0.54217,-146.499999 -0.29819,0 -6.82319,5.20656 -14.5,11.57013 l -13.95783,11.57012 V 195.62069 330.55056 h -16.996 -16.996 z" />
+  </g>
+</svg>

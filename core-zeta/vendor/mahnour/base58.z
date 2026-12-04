@@ -1,0 +1,150 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const B58_ALPHA: [i64; 58] = [
+    49, 50, 51, 52, 53, 54, 55, 56, 57,
+    65, 66, 67, 68, 69, 70, 71, 72, 74, 75,
+    76, 77, 78, 80, 81, 82, 83, 84, 85, 86,
+    87, 88, 89, 90,
+    97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+    107, 109, 110, 111, 112, 113, 114, 115, 116,
+    117, 118, 119, 120, 121, 122
+]
+
+pub const B58_ONE: i64 = 49
+pub const B58_MAX_ROUNDS: i64 = 45
+
+
+pub fn b58_byte(i: i64, w0: i64, w1: i64, w2: i64, w3: i64) -> i64 {
+    if i < 8 {
+        return (w0 >> (56 - 8 * i)) & 0xFF;
+    }
+    if i < 16 {
+        return (w1 >> (56 - 8 * (i - 8))) & 0xFF;
+    }
+    if i < 24 {
+        return (w2 >> (56 - 8 * (i - 16))) & 0xFF;
+    }
+    return (w3 >> (56 - 8 * (i - 24))) & 0xFF;
+}
+
+
+
+
+
+
+
+
+pub fn b58_encode(w0: i64, w1: i64, w2: i64, w3: i64, n: i64) -> S8 {
+    let mut num: [i64; 32] = [0; 32];
+    let mut out: [i64; 48] = [0; 48];
+
+
+
+
+
+
+    let alpha: [i64; 58] = [
+        49, 50, 51, 52, 53, 54, 55, 56, 57,
+        65, 66, 67, 68, 69, 70, 71, 72, 74, 75,
+        76, 77, 78, 80, 81, 82, 83, 84, 85, 86,
+        87, 88, 89, 90,
+        97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+        107, 109, 110, 111, 112, 113, 114, 115, 116,
+        117, 118, 119, 120, 121, 122
+    ];
+
+
+    let mut i: i64 = 0;
+    while i < n {
+        num[i] = b58_byte(i, w0, w1, w2, w3);
+        i = i + 1;
+    }
+
+
+    let mut zeros: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        if zeros < n {
+            let byte: i64 = b58_byte(zeros, w0, w1, w2, w3);
+            if byte == 0 {
+                zeros = zeros + 1;
+            } else {
+                go = 0;
+            }
+        } else {
+            go = 0;
+        }
+    }
+
+
+
+    let mut out_len: i64 = 0;
+    let mut fertig: i64 = 0;
+    if zeros == n {
+        fertig = 1;
+    }
+    let mut runde: i64 = 0;
+    while runde < B58_MAX_ROUNDS {
+        if fertig == 0 {
+            let mut rem: i64 = 0;
+            let mut null: i64 = 1;
+            let mut j: i64 = 0;
+            while j < n {
+                let t: i64 = rem * 256 + num[j];
+                num[j] = t / 58;
+                if num[j] != 0 {
+                    null = 0;
+                }
+                rem = t % 58;
+                j = j + 1;
+            }
+            out[out_len] = alpha[rem];
+            out_len = out_len + 1;
+            if null == 1 {
+                fertig = 1;
+            }
+        }
+        runde = runde + 1;
+    }
+
+
+    let mut c: [i64; 76] = [0; 76];
+    let mut len: i64 = 0;
+    let mut z: i64 = 0;
+    while z < zeros {
+        c[len] = B58_ONE;
+        len = len + 1;
+        z = z + 1;
+    }
+    let mut t2: i64 = out_len;
+    while t2 > 0 {
+        c[len] = out[t2 - 1];
+        len = len + 1;
+        t2 = t2 - 1;
+    }
+    return s8(s9(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]), s9(c[9], c[10], c[11], c[12], c[13], c[14], c[15], c[16], c[17]), s9(c[18], c[19], c[20], c[21], c[22], c[23], c[24], c[25], c[26]), s9(c[27], c[28], c[29], c[30], c[31], c[32], c[33], c[34], c[35]), s9(c[36], c[37], c[38], c[39], c[40], c[41], c[42], c[43], c[44]), s9(c[45], c[46], c[47], c[48], c[49], c[50], c[51], c[52], c[53]), s9(c[54], c[55], c[56], c[57], c[58], c[59], c[60], c[61], c[62]), s9(c[63], c[64], c[65], c[66], c[67], c[68], c[69], c[70], c[71]));
+}

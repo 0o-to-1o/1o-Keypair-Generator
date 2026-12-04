@@ -1,0 +1,53 @@
+// Scrollbars — the design of the source app (`0o-frontend/src/styles/styles.scss`):
+// a transparent track with a rounded thumb, so the bar sits in the surface instead of next to it.
+//
+//   * { scrollbar-width: thin; scrollbar-color: #313131 transparent; }
+//   *::-webkit-scrollbar { width: 10px; height: 10px }
+//   *::-webkit-scrollbar-track { background: transparent }
+//   *::-webkit-scrollbar-thumb { background-color: #313131; border-radius: 6px }
+//   *::-webkit-scrollbar-thumb:hover { background-color: #555 }
+//
+// Three deliberate differences:
+//
+//  * **8 px instead of 10 px** — a slim lane; the content is what should catch the eye, not the bar.
+//    This is why the two engine families are split: since Chromium 121 a `scrollbar-width` on the
+//    same element **wins** over `::-webkit-scrollbar { width }` and resolves to the engine's 10 px
+//    (measured), so Chromium/WebKit get only the pseudo-elements.
+//  * **The thumb takes the theme's border colour** (`--scrollbar-thumb`) instead of a fixed
+//    `#313131`: the same ink as a card frame, so it works on all five themes — on `black`/`dark` a
+//    `#313131` thumb would be invisible.
+//  * **No `scroll-behavior: smooth !important`** — 0o forces it globally, which turns every
+//    `scrollTo` into a race (for the "jump to section" links as much as for tests).
+
+// Firefox: the standard properties are the only lever it has (`::-webkit-*` is ignored).
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+// Chromium / WebKit (WebView2, WebKitGTK): exact control over the lane.
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  // Half the lane, so the thumb is a clean pill at 8 px instead of a rounded rectangle.
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+// The corner between two scrollbars (a scrollable list inside the page) stays empty, as in 0o.
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -1,0 +1,23 @@
+{
+  "toolbar": {
+    "theme": "Theme",
+    "language": "Language",
+    "font": "Font",
+    "fontLoadFailed": "Geist could not be loaded.",
+    "hide": "Mask secrets",
+    "masked": "Secrets masked — click to reveal",
+    "unmasked": "Secrets visible — click to mask",
+    "brand": "Show the tools",
+    "site": "Open 0o-to-1o.pro in the browser",
+    "studio": "Open 1o Studio",
+    "documentation": "Documentation",
+    "capture": "Screen recording",
+    "stateOn": "On",
+    "stateOff": "Off",
+    "captureProtected": "Screen recording blocked — click to allow",
+    "captureOpen": "Screen recording allowed — click to block",
+    "captureProtectedNotice": "Screen recording is now off — the window is hidden from capture. Saved.",
+    "captureOpenNotice": "Screen recording is now on — the window can be captured. Saved.",
+    "captureFailed": "The screen-capture switch did not answer — the window state is unchanged."
+  }
+}

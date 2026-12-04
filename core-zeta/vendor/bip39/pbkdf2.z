@@ -1,0 +1,291 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub struct Q16 {
+    a: Q8,
+    b: Q8,
+}
+
+
+
+pub fn hmac512_xor_block_state(z0: i64, z1: i64, z2: i64, z3: i64, z4: i64, z5: i64, z6: i64, z7: i64, z8: i64, z9: i64, z10: i64, z11: i64, z12: i64, z13: i64, z14: i64, z15: i64, mode: i64) -> Q8 {
+    let kx: [i64; 16] = [z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15];
+    let mut b: [u8; 128] = [0; 128];
+    let mut i: i64 = 0;
+    while i < 128 {
+        let wb: i64 = (kx[i / 8] >> (56 - 8 * (i % 8))) & 0xFF;
+        b[i] = (wb ^ mode) as u8;
+        i = i + 1;
+    }
+
+
+
+    let mut m: [i64; 16] = [0; 16];
+    i = 0;
+    while i < 16 {
+        let o: i64 = i * 8;
+        m[i] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
+        i = i + 1;
+    }
+    let t0 = m[0];
+    let t1 = m[1];
+    let t2 = m[2];
+    let t3 = m[3];
+    let t4 = m[4];
+    let t5 = m[5];
+    let t6 = m[6];
+    let t7 = m[7];
+    let t8 = m[8];
+    let t9 = m[9];
+    let t10 = m[10];
+    let t11 = m[11];
+    let t12 = m[12];
+    let t13 = m[13];
+    let t14 = m[14];
+    let t15 = m[15];
+    return sha512_compress(IV_A, IV_B, IV_C, IV_D, IV_E, IV_F, IV_G, IV_H, t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15);
+}
+
+
+
+pub fn hmac512_states(k0: i64, k1: i64, k2: i64, k3: i64, k4: i64, k5: i64, k6: i64, k7: i64, k8: i64, k9: i64, k10: i64, k11: i64, k12: i64, k13: i64, k14: i64, k15: i64) -> Q16 {
+    return Q16 { a: hmac512_xor_block_state(k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, 0x36), b: hmac512_xor_block_state(k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, 0x5C) };
+}
+
+
+
+
+
+
+pub fn hmac512_1block(st_in: Q8, st_out: Q8, m0: i64, m1: i64, m2: i64, m3: i64, m4: i64, m5: i64, m6: i64, m7: i64, mlen: i64) -> Q8 {
+    let mb: [i64; 8] = [m0, m1, m2, m3, m4, m5, m6, m7];
+
+
+    let mut b: [u8; 128] = [0; 128];
+    let mut i: i64 = 0;
+    while i < mlen {
+        b[i] = ((mb[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+        i = i + 1;
+    }
+    b[mlen] = 0x80;
+
+    let bl: i64 = (128 + mlen) * 8;
+    b[120] = (bl >> 56) & 0xFF;
+    b[121] = (bl >> 48) & 0xFF;
+    b[122] = (bl >> 40) & 0xFF;
+    b[123] = (bl >> 32) & 0xFF;
+    b[124] = (bl >> 24) & 0xFF;
+    b[125] = (bl >> 16) & 0xFF;
+    b[126] = (bl >> 8) & 0xFF;
+    b[127] = bl & 0xFF;
+
+    let mut w: [i64; 16] = [0; 16];
+    i = 0;
+    while i < 16 {
+        let o: i64 = i * 8;
+        w[i] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
+        i = i + 1;
+    }
+    let v0 = w[0];
+    let v1 = w[1];
+    let v2 = w[2];
+    let v3 = w[3];
+    let v4 = w[4];
+    let v5 = w[5];
+    let v6 = w[6];
+    let v7 = w[7];
+    let v8 = w[8];
+    let v9 = w[9];
+    let v10 = w[10];
+    let v11 = w[11];
+    let v12 = w[12];
+    let v13 = w[13];
+    let v14 = w[14];
+    let v15 = w[15];
+    let ia = qa(st_in);
+    let ib = qb(st_in);
+    let ic = qc(st_in);
+    let id = qd(st_in);
+    let ie = qe(st_in);
+    let if8 = qf(st_in);
+    let ig = qg(st_in);
+    let ih = qh(st_in);
+    let inner = sha512_compress(ia, ib, ic, id, ie, if8, ig, ih, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
+
+
+    let db: [i64; 8] = [qa(inner), qb(inner), qc(inner), qd(inner), qe(inner), qf(inner), qg(inner), qh(inner)];
+    let mut ob: [u8; 128] = [0; 128];
+    i = 0;
+    while i < 64 {
+        ob[i] = ((db[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+        i = i + 1;
+    }
+    ob[64] = 0x80;
+    ob[126] = 0x06;
+    ob[127] = 0x00;
+    let mut ow: [i64; 16] = [0; 16];
+    i = 0;
+    while i < 16 {
+        let o: i64 = i * 8;
+        ow[i] = (ob[o] << 56) | (ob[o + 1] << 48) | (ob[o + 2] << 40) | (ob[o + 3] << 32) | (ob[o + 4] << 24) | (ob[o + 5] << 16) | (ob[o + 6] << 8) | ob[o + 7];
+        i = i + 1;
+    }
+    let u0 = ow[0];
+    let u1 = ow[1];
+    let u2 = ow[2];
+    let u3 = ow[3];
+    let u4 = ow[4];
+    let u5 = ow[5];
+    let u6 = ow[6];
+    let u7 = ow[7];
+    let u8 = ow[8];
+    let u9 = ow[9];
+    let u10 = ow[10];
+    let u11 = ow[11];
+    let u12 = ow[12];
+    let u13 = ow[13];
+    let u14 = ow[14];
+    let u15 = ow[15];
+    let oa = qa(st_out);
+    let ob2 = qb(st_out);
+    let oc = qc(st_out);
+    let od = qd(st_out);
+    let oe = qe(st_out);
+    let of8 = qf(st_out);
+    let og = qg(st_out);
+    let oh = qh(st_out);
+    return sha512_compress(oa, ob2, oc, od, oe, of8, og, oh, u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn hmac512_round64(st_in: Q8, st_out: Q8, buf_a: i64, buf_b: i64, m0: i64, m1: i64, m2: i64, m3: i64, m4: i64, m5: i64, m6: i64, m7: i64) -> i64 {
+
+    sha512_compress_to(
+        buf_a,
+        qa(st_in), qb(st_in), qc(st_in), qd(st_in), qe(st_in), qf(st_in), qg(st_in), qh(st_in),
+        m0, m1, m2, m3, m4, m5, m6, m7,
+        0x8000000000000000, 0, 0, 0, 0, 0, 0, 0x0000000000000600,
+    );
+
+    return sha512_compress_to(
+        buf_b,
+        qa(st_out), qb(st_out), qc(st_out), qd(st_out), qe(st_out), qf(st_out), qg(st_out), qh(st_out),
+        mem_get(buf_a, 0), mem_get(buf_a, 1), mem_get(buf_a, 2), mem_get(buf_a, 3),
+        mem_get(buf_a, 4), mem_get(buf_a, 5), mem_get(buf_a, 6), mem_get(buf_a, 7),
+        0x8000000000000000, 0, 0, 0, 0, 0, 0, 0x0000000000000600,
+    );
+}
+
+
+
+
+pub fn pbkdf2_sha512_64(st_in: Q8, st_out: Q8, s0: i64, s1: i64, s2: i64, s3: i64, s4: i64, s5: i64, s6: i64, s7: i64, slen: i64, runden: i64) -> Q8 {
+    let sb: [i64; 8] = [s0, s1, s2, s3, s4, s5, s6, s7];
+    let mut b: [u8; 72] = [0; 72];
+    let mut i: i64 = 0;
+    while i < slen {
+        b[i] = ((sb[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+        i = i + 1;
+    }
+    b[slen + 3] = 0x01;
+    let mut m: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        m[i] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
+        i = i + 1;
+    }
+    let p0 = m[0];
+    let p1 = m[1];
+    let p2 = m[2];
+    let p3 = m[3];
+    let p4 = m[4];
+    let p5 = m[5];
+    let p6 = m[6];
+    let p7 = m[7];
+
+
+    let mut u = hmac512_1block(st_in, st_out, p0, p1, p2, p3, p4, p5, p6, p7, slen + 4);
+    let mut t0: i64 = qa(u);
+    let mut t1: i64 = qb(u);
+    let mut t2: i64 = qc(u);
+    let mut t3: i64 = qd(u);
+    let mut t4: i64 = qe(u);
+    let mut t5: i64 = qf(u);
+    let mut t6: i64 = qg(u);
+    let mut t7: i64 = qh(u);
+
+
+
+
+    let buf_a: i64 = runtime_malloc(64);
+    let buf_b: i64 = runtime_malloc(64);
+
+    let mut u0: i64 = qa(u);
+    let mut u1: i64 = qb(u);
+    let mut u2: i64 = qc(u);
+    let mut u3: i64 = qd(u);
+    let mut u4: i64 = qe(u);
+    let mut u5: i64 = qf(u);
+    let mut u6: i64 = qg(u);
+    let mut u7: i64 = qh(u);
+
+    let mut r: i64 = 2;
+    while r <= runden {
+        hmac512_round64(st_in, st_out, buf_a, buf_b, u0, u1, u2, u3, u4, u5, u6, u7);
+        u0 = mem_get(buf_b, 0);
+        u1 = mem_get(buf_b, 1);
+        u2 = mem_get(buf_b, 2);
+        u3 = mem_get(buf_b, 3);
+        u4 = mem_get(buf_b, 4);
+        u5 = mem_get(buf_b, 5);
+        u6 = mem_get(buf_b, 6);
+        u7 = mem_get(buf_b, 7);
+        t0 = t0 ^ u0;
+        t1 = t1 ^ u1;
+        t2 = t2 ^ u2;
+        t3 = t3 ^ u3;
+        t4 = t4 ^ u4;
+        t5 = t5 ^ u5;
+        t6 = t6 ^ u6;
+        t7 = t7 ^ u7;
+        r = r + 1;
+    }
+    return pack8q(t0, t1, t2, t3, t4, t5, t6, t7);
+}

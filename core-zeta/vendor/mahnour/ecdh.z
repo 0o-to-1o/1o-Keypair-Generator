@@ -1,0 +1,47 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn ecdh_priv(k0: i64, k1: i64, k2: i64, k3: i64) -> P8 {
+    return pack4(k0, k1, k2, k3);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn ecdh_pubkey(priv: P8) -> Pt {
+    return pj_to_affine(pt_mul_g_tbl(priv));
+}
+
+
+pub fn ecdh_point(priv: P8, pk: Pt) -> Pt {
+    return pj_to_affine(pj_mul(priv, pk));
+}
+
+
+pub fn ecdh_shared33(priv: P8, pk: Pt) -> S8 {
+    return pubkey33_text(ecdh_point(priv, pk));
+}

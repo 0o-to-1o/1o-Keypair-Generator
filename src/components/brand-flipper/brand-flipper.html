@@ -1,0 +1,114 @@
+<import from="src/components/toolbar/toolbar"></import>
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<section class.bind="hostClass">
+  <button
+    type="button"
+    id="brand-flipper-mark"
+    class="brand-flipper__mark"
+    aria-expanded.bind="flipped"
+    i18n="[title]toolbar.brand;[aria-label]toolbar.brand"
+    click.trigger="toggle()"
+    mousedown.trigger:stop
+  >
+    <!-- The mark of the app by default, the lens only while hovered (or with the row open), so the
+         trigger reads as a control exactly then. Both sit in one grid cell, so swapping them never
+         moves the button. The lens still turns 70° on toggle. -->
+    <span class="brand-flipper__logo icon-brand-b" aria-hidden="true"></span>
+    <lucide class="brand-flipper__glyph" icon="lens" size="24"></lucide>
+  </button>
+
+  <div if.bind="flipped" class="brand-flipper__row">
+    <!-- First row, centred: the three brands — this app, the website, the desktop app. The two
+         links leave through the OS (0o = website, 1o = the desktop app's `bitcoin://` handler);
+         𝔹 is the page you are on. -->
+    <div class="brand-flipper__brands">
+      <!-- 𝔹 = this app, 𝔻 = its documentation: both are pages of the program, not external targets,
+         so they are buttons that ask the shell to switch. The two brand marks next to them leave
+         the app through the OS (0o = website, 1o = the desktop app's `bitcoin://` handler) — that
+         is why they stay links. -->
+      <button
+        type="button"
+        id="brand-flipper-app"
+        class.bind="page === 'generator' ? 'brand-flipper__app is-active' : 'brand-flipper__app'"
+        aria-pressed.bind="page === 'generator'"
+        i18n="[title]app.name;[aria-label]app.name"
+        click.trigger="openGenerator()"
+      >
+        <span class="icon-brand-b brand-flipper__brand" aria-hidden="true"></span>
+      </button>
+
+      <a
+        id="brand-flipper-site"
+        class="brand-flipper__brand-link"
+        href="https://0o-to-1o.pro/"
+        target="_blank"
+        rel="noreferrer noopener"
+        i18n="[title]toolbar.site;[aria-label]toolbar.site"
+        click.trigger="openTarget('site', $event)"
+      >
+        <span class="icon-brand-o brand-flipper__brand" aria-hidden="true"></span>
+      </a>
+
+      <a
+        id="brand-flipper-studio"
+        class="brand-flipper__brand-link"
+        href="bitcoin://"
+        target="_blank"
+        rel="noreferrer noopener"
+        i18n="[title]toolbar.studio;[aria-label]toolbar.studio"
+        click.trigger="openTarget('studio', $event)"
+      >
+        <span class="icon-brand-one brand-flipper__brand" aria-hidden="true"></span>
+      </a>
+    </div>
+
+    <span class="brand-flipper__sep" aria-hidden="true"></span>
+
+    <!-- The documentation of this app: a page inside the window, like 𝔹. -->
+    <button
+      type="button"
+      id="brand-flipper-docs"
+      class.bind="page === 'docs' ? 'dropside-row brand-flipper__item is-active' : 'dropside-row brand-flipper__item'"
+      aria-pressed.bind="page === 'docs'"
+      i18n="[title]toolbar.documentation;[aria-label]toolbar.documentation"
+      click.trigger="openDocs()"
+    >
+      <lucide icon="book-open-text" size="16"></lucide>
+      <span class="dropside-row__label" i18n="toolbar.documentation"></span>
+    </button>
+
+    <span class="brand-flipper__sep" aria-hidden="true"></span>
+
+    <toolbar menu.bind="true" revealed.bind="revealed" on-toggle-reveal.bind="onToggleReveal"></toolbar>
+
+    <!-- At the very bottom, under its own divider: the network choice applies to everything above
+         it, it is not a tool row. The divider is the same 1-px stroke as above — **no** „=" motif
+         any more: three lines in one menu, one of which looks different, reads as a mistake. -->
+    <template if.bind="network">
+      <span class="brand-flipper__sep" aria-hidden="true"></span>
+
+      <div class="brand-flipper__network">
+        <span class="dropside-row__label" i18n="network.label"></span>
+        <div class="segmented segmented--small" role="group" i18n="[aria-label]network.label">
+          <button
+            type="button"
+            id="kg-flipper-mainnet"
+            class.bind="network === 'mainnet' ? 'seg-btn is-active' : 'seg-btn'"
+            aria-pressed.bind="network === 'mainnet'"
+            click.trigger="chooseNetwork('mainnet')"
+            i18n="network.mainnet"
+          ></button>
+          <button
+            type="button"
+            id="kg-flipper-testnet"
+            class.bind="network === 'testnet' ? 'seg-btn is-active' : 'seg-btn'"
+            aria-pressed.bind="network === 'testnet'"
+            click.trigger="chooseNetwork('testnet')"
+            i18n="network.testnet"
+          ></button>
+        </div>
+      </div>
+    </template>
+  </div>
+</section>

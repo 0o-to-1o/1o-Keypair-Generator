@@ -1,0 +1,78 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "1o Keypair Generator",
+  "identifier": "pro.bitcointobitcoin.keypair",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:8094",
+    "beforeBuildCommand": "node scripts/build-frontend.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "1o Keypair Generator",
+        "width": 1180,
+        "height": 840,
+        "minWidth": 360,
+        "minHeight": 560,
+        "resizable": true,
+        "center": true,
+        "decorations": false,
+        "contentProtected": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "bitcoin-keypair-generator"
+        ]
+      },
+      "mobile": [
+        {
+          "scheme": [
+            "bitcoin-keypair-generator"
+          ],
+          "appLink": false
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Offline BIP-39/BIP-32 keypair generator",
+    "longDescription": "Generates a BIP-39 seed phrase and derives BIP-32 keys for Bitcoin SV. Runs entirely offline: no network, no telemetry, no stored seed. Exports the 0o.card-backup v1 JSON format.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "template": "windows/installer-template.nsi",
+        "sidebarImage": "windows/sidebar.bmp",
+        "headerImage": "windows/header.bmp",
+        "languages": [
+          "English",
+          "German",
+          "French",
+          "Spanish"
+        ],
+        "displayLanguageSelector": true
+      }
+    },
+    "android": {
+      "minSdkVersion": 24
+    }
+  }
+}

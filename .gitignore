@@ -1,0 +1,46 @@
+# Lockfiles stay out of the repo (house rule of the 0o projects).
+package-lock.json
+Cargo.lock
+
+# Node / Vite
+node_modules/
+dist/
+dist-portable/
+dist-android/
+dist-bundles/
+dist-downloads/
+.vite/
+
+# Published builds belong in a GitHub Release, never in the repository
+# (`scripts/publish-downloads.mjs --release <tag>`).
+public/downloads/
+
+# The WebAssembly module is built, not committed (`npm run wasm:build`)
+public/wasm/
+
+# Rust / Tauri
+target/
+src-tauri/target/
+/core-zeta/build/
+/core-zeta/toolchain/*.so
+/core-zeta/toolchain/*.o
+# `gen/` is generated. The Android activity carries a security decision (FLAG_SECURE), and an ignore
+# rule cannot re-include a file inside an ignored directory — so `scripts/android-build.mjs` writes
+# that guard into the generated activity on every build instead of tracking the file.
+src-tauri/gen/
+src-tauri/WixTools/
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log
+
+# Local scratch space (never committed)
+tmp/
+
+# Host secrets of THIS project (release keystore + its password, Windows certificate): never committed.
+# The keystore is the app's Android identity — losing it ends the ability to publish updates.
+tmp-secret/

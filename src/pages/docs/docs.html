@@ -1,0 +1,59 @@
+<template>
+  <import from="src/components/brand-flipper/brand-flipper"></import>
+  <import from="src/components/themed-icons/lucide/lucide"></import>
+
+  <header class="docs-header">
+    <div class="docs-header__brand">
+      <brand-flipper
+        if.bind="!isDesktopShell"
+        revealed.bind="revealed"
+        on-toggle-reveal.bind="onToggleReveal"
+        page.bind="'docs'"
+      ></brand-flipper>
+      <div class="docs-header__text">
+        <h1 class="docs-header__title"><lucide icon="book-open-text" size="20"></lucide> ${bundle.title}</h1>
+        <p class="docs-header__intro">${bundle.intro}</p>
+      </div>
+    </div>
+
+    <button type="button" id="kg-docs-back" class="docs-back" click.trigger="back()">
+      <span class="docs-back__chevron" aria-hidden="true">
+        <lucide icon="chevron-right" size="14"></lucide>
+      </span>
+      <span>${bundle.backLabel}</span>
+    </button>
+  </header>
+
+  <div class="docs-layout">
+    <!-- Jump links: a sticky column on wide screens, a row above the text on narrow ones. -->
+    <aside class="docs-side">
+      <span class="docs-side__label">${bundle.tocLabel}</span>
+      <nav class="docs-toc" aria-label="${bundle.title}">
+        <a class="docs-toc__link" repeat.for="step of steps" href="#kg-doc-${step.id}">${step.summary}</a>
+      </nav>
+    </aside>
+
+    <article class="docs-body">
+      <section class="docs-step" repeat.for="step of steps" id="kg-doc-${step.id}">
+        <!-- The anchor is the heading itself: the # appears on hover, the click jumps
+             (the same gesture as in the 0o docs templates). The character sits in its own span
+             so it does not end up in the heading's read-aloud text. -->
+        <h2 class="docs-step__title">
+          <a class="docs-step__anchor" href="#kg-doc-${step.id}"
+            ><span class="docs-step__hash" aria-hidden="true">#</span>${step.summary}</a
+          >
+        </h2>
+
+        <section class="docs-step__section" repeat.for="section of step.sections">
+          <h3 class="docs-step__heading">${section.heading}</h3>
+          <p class="docs-step__text" repeat.for="paragraph of section.paragraphs">
+            <span repeat.for="part of docParts(paragraph)" class.bind="part.code ? 'docs-code' : 'docs-plain'">${part.value}</span>
+          </p>
+          <ul class="docs-step__list" if.bind="section.bullets">
+            <li repeat.for="bullet of section.bullets">${bullet}</li>
+          </ul>
+        </section>
+      </section>
+    </article>
+  </div>
+</template>

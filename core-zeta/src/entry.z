@@ -1,0 +1,37 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn main() -> i64 {
+
+    return 1;
+}
+
+
+
+
+
+
+
+
+
+fn mz_derive_pubkey(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, out33: i64) -> i64 {
+
+    return 1;
+}

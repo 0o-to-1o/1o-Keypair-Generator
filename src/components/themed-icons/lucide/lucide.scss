@@ -1,0 +1,14 @@
+.lucide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex: 0 0 auto;
+  // An icon is a square, not a glyph: without this it hangs on the text baseline and sits a
+  // pixel or two high inside a centred box.
+  vertical-align: middle;
+
+  svg {
+    display: block;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "toolbar": {
+    "theme": "Tema",
+    "language": "Idioma",
+    "font": "Fuente",
+    "fontLoadFailed": "No se pudo cargar Geist.",
+    "hide": "Ocultar los secretos",
+    "masked": "Secretos ocultos — haz clic para mostrarlos",
+    "unmasked": "Secretos visibles — haz clic para ocultarlos",
+    "brand": "Mostrar las herramientas",
+    "site": "Abrir 0o-to-1o.pro en el navegador",
+    "studio": "Abrir 1o Studio",
+    "documentation": "Documentación",
+    "capture": "Grabación de pantalla",
+    "stateOn": "Activado",
+    "stateOff": "Desactivado",
+    "captureProtected": "Grabación de pantalla bloqueada — haz clic para permitir",
+    "captureOpen": "Grabación de pantalla permitida — haz clic para bloquear",
+    "captureProtectedNotice": "La grabación de pantalla está ahora desactivada — la ventana queda oculta a la captura. Guardado.",
+    "captureOpenNotice": "La grabación de pantalla está ahora activada — la ventana se puede capturar. Guardado.",
+    "captureFailed": "El conmutador de captura de pantalla no respondió — el estado de la ventana no cambia."
+  }
+}

@@ -1,0 +1,116 @@
+
+
+
+
+
+
+
+
+pub fn fe_norm(l7: u32, l6: u32, l5: u32, l4: u32, l3: u32, l2: u32, l1: u32, l0: u32) -> P8 {
+    let mut a0: u32 = l0;
+    let mut a1: u32 = l1;
+    let mut a2: u32 = l2;
+    let mut a3: u32 = l3;
+    let mut a4: u32 = l4;
+    let mut a5: u32 = l5;
+    let mut a6: u32 = l6;
+    let mut a7: u32 = l7;
+    let mut b: i64 = 0;
+    let mut d0: i64 = 0;
+    let mut d1: i64 = 0;
+    let mut d2: i64 = 0;
+    let mut d3: i64 = 0;
+    let mut d4: i64 = 0;
+    let mut d5: i64 = 0;
+    let mut d6: i64 = 0;
+    let mut d7: i64 = 0;
+
+
+    b = 0;
+    d0 = (a0 as i64) - 0xFFFFFC2F - b;
+    if d0 < 0 { d0 = (d0 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d0 = d0 & 0xFFFFFFFF; b = 0; }
+    d1 = (a1 as i64) - 0xFFFFFFFE - b;
+    if d1 < 0 { d1 = (d1 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d1 = d1 & 0xFFFFFFFF; b = 0; }
+    d2 = (a2 as i64) - 0xFFFFFFFF - b;
+    if d2 < 0 { d2 = (d2 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d2 = d2 & 0xFFFFFFFF; b = 0; }
+    d3 = (a3 as i64) - 0xFFFFFFFF - b;
+    if d3 < 0 { d3 = (d3 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d3 = d3 & 0xFFFFFFFF; b = 0; }
+    d4 = (a4 as i64) - 0xFFFFFFFF - b;
+    if d4 < 0 { d4 = (d4 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d4 = d4 & 0xFFFFFFFF; b = 0; }
+    d5 = (a5 as i64) - 0xFFFFFFFF - b;
+    if d5 < 0 { d5 = (d5 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d5 = d5 & 0xFFFFFFFF; b = 0; }
+    d6 = (a6 as i64) - 0xFFFFFFFF - b;
+    if d6 < 0 { d6 = (d6 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d6 = d6 & 0xFFFFFFFF; b = 0; }
+    d7 = (a7 as i64) - 0xFFFFFFFF - b;
+    if d7 < 0 { d7 = (d7 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d7 = d7 & 0xFFFFFFFF; b = 0; }
+    if b == 0 {
+        a0 = d0 as u32;
+        a1 = d1 as u32;
+        a2 = d2 as u32;
+        a3 = d3 as u32;
+        a4 = d4 as u32;
+        a5 = d5 as u32;
+        a6 = d6 as u32;
+        a7 = d7 as u32;
+    }
+
+
+    b = 0;
+    d0 = (a0 as i64) - 0xFFFFFC2F - b;
+    if d0 < 0 { d0 = (d0 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d0 = d0 & 0xFFFFFFFF; b = 0; }
+    d1 = (a1 as i64) - 0xFFFFFFFE - b;
+    if d1 < 0 { d1 = (d1 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d1 = d1 & 0xFFFFFFFF; b = 0; }
+    d2 = (a2 as i64) - 0xFFFFFFFF - b;
+    if d2 < 0 { d2 = (d2 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d2 = d2 & 0xFFFFFFFF; b = 0; }
+    d3 = (a3 as i64) - 0xFFFFFFFF - b;
+    if d3 < 0 { d3 = (d3 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d3 = d3 & 0xFFFFFFFF; b = 0; }
+    d4 = (a4 as i64) - 0xFFFFFFFF - b;
+    if d4 < 0 { d4 = (d4 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d4 = d4 & 0xFFFFFFFF; b = 0; }
+    d5 = (a5 as i64) - 0xFFFFFFFF - b;
+    if d5 < 0 { d5 = (d5 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d5 = d5 & 0xFFFFFFFF; b = 0; }
+    d6 = (a6 as i64) - 0xFFFFFFFF - b;
+    if d6 < 0 { d6 = (d6 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d6 = d6 & 0xFFFFFFFF; b = 0; }
+    d7 = (a7 as i64) - 0xFFFFFFFF - b;
+    if d7 < 0 { d7 = (d7 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d7 = d7 & 0xFFFFFFFF; b = 0; }
+    if b == 0 {
+        a0 = d0 as u32;
+        a1 = d1 as u32;
+        a2 = d2 as u32;
+        a3 = d3 as u32;
+        a4 = d4 as u32;
+        a5 = d5 as u32;
+        a6 = d6 as u32;
+        a7 = d7 as u32;
+    }
+
+
+    b = 0;
+    d0 = (a0 as i64) - 0xFFFFFC2F - b;
+    if d0 < 0 { d0 = (d0 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d0 = d0 & 0xFFFFFFFF; b = 0; }
+    d1 = (a1 as i64) - 0xFFFFFFFE - b;
+    if d1 < 0 { d1 = (d1 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d1 = d1 & 0xFFFFFFFF; b = 0; }
+    d2 = (a2 as i64) - 0xFFFFFFFF - b;
+    if d2 < 0 { d2 = (d2 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d2 = d2 & 0xFFFFFFFF; b = 0; }
+    d3 = (a3 as i64) - 0xFFFFFFFF - b;
+    if d3 < 0 { d3 = (d3 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d3 = d3 & 0xFFFFFFFF; b = 0; }
+    d4 = (a4 as i64) - 0xFFFFFFFF - b;
+    if d4 < 0 { d4 = (d4 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d4 = d4 & 0xFFFFFFFF; b = 0; }
+    d5 = (a5 as i64) - 0xFFFFFFFF - b;
+    if d5 < 0 { d5 = (d5 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d5 = d5 & 0xFFFFFFFF; b = 0; }
+    d6 = (a6 as i64) - 0xFFFFFFFF - b;
+    if d6 < 0 { d6 = (d6 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d6 = d6 & 0xFFFFFFFF; b = 0; }
+    d7 = (a7 as i64) - 0xFFFFFFFF - b;
+    if d7 < 0 { d7 = (d7 + 4294967296) & 0xFFFFFFFF; b = 1; } else { d7 = d7 & 0xFFFFFFFF; b = 0; }
+    if b == 0 {
+        a0 = d0 as u32;
+        a1 = d1 as u32;
+        a2 = d2 as u32;
+        a3 = d3 as u32;
+        a4 = d4 as u32;
+        a5 = d5 as u32;
+        a6 = d6 as u32;
+        a7 = d7 as u32;
+    }
+
+    return pack8(a7, a6, a5, a4, a3, a2, a1, a0);
+}

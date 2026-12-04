@@ -1,0 +1,23 @@
+{
+  "toolbar": {
+    "theme": "Thème",
+    "language": "Langue",
+    "font": "Police",
+    "fontLoadFailed": "Geist n'a pas pu être chargé.",
+    "hide": "Masquer les secrets",
+    "masked": "Secrets masqués — cliquer pour afficher",
+    "unmasked": "Secrets visibles — cliquer pour masquer",
+    "brand": "Afficher les outils",
+    "site": "Ouvrir 0o-to-1o.pro dans le navigateur",
+    "studio": "Ouvrir 1o Studio",
+    "documentation": "Documentation",
+    "capture": "Enregistrement d'écran",
+    "stateOn": "Activé",
+    "stateOff": "Désactivé",
+    "captureProtected": "Enregistrement d'écran bloqué — cliquer pour autoriser",
+    "captureOpen": "Enregistrement d'écran autorisé — cliquer pour bloquer",
+    "captureProtectedNotice": "L'enregistrement d'écran est désormais désactivé — la fenêtre est soustraite à la capture. Enregistré.",
+    "captureOpenNotice": "L'enregistrement d'écran est désormais activé — la fenêtre peut être capturée. Enregistré.",
+    "captureFailed": "Le commutateur de capture d'écran n'a pas répondu — l'état de la fenêtre est inchangé."
+  }
+}

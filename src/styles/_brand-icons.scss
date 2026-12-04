@@ -1,0 +1,56 @@
+// Brand icons using CSS mask for theme-aware coloring
+// These icons will automatically adapt to the active theme's --theme-img-color
+
+.icon-brand-x,
+.icon-brand-b,
+.icon-brand-o,
+.icon-brand-one,
+.icon-brand-equals-90 {
+  display: inline-block;
+  /* Prefer theme var but also expose currentColor for inline SVG fallbacks */
+  color: var(--theme-img-color, currentColor);
+  background-color: var(--theme-img-color, currentColor);
+  /* allow consumers to control size via --icon-size (supports px, rem, %, etc.) */
+  width: var(--icon-size, 1em);
+  height: var(--icon-size, 1em);
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  vertical-align: middle;
+}
+
+/* Inline SVG hover behavior is handled elsewhere; prefer masked spans for brand icons.
+   Ensure button hover changes the masked icon background color for consistent look */
+.button-text:hover .icon-brand-x,
+.button-text:focus .icon-brand-x {
+  background-color: var(--button_secondary_text);
+  color: var(--button_secondary_text);
+}
+.icon-brand-x {
+  mask-image: url('/svg/brands/Double-Struck_X.svg');
+}
+
+// 𝔹 — the mark of this app, the same one the download card carries.
+.icon-brand-b {
+  aspect-ratio: 1 / 1;
+  mask-image: url('/svg/brands/Double-Struck_B.svg');
+}
+
+.icon-brand-o {
+  aspect-ratio: 1 / 1;
+  mask-image: url('/svg/brands/Double-Struck_O.svg');
+}
+
+.icon-brand-one {
+  aspect-ratio: 1 / 1;
+  mask-image: url('/svg/brands/Double-Stuck_1.gimp.svg');
+}
+
+// The "=" of the 1o mark, turned 90° (two vertical bars, 8 : 4 thick, 6 apart). Used as a divider
+// — it belongs to the same family as the three marks, so it separates without introducing a new
+// shape. Copied from `0o-frontend/public/svg/brands/Equals_1o_90.svg`; the file carries the exact
+// geometry (24er raster, both lines 19.2 long).
+.icon-brand-equals-90 {
+  aspect-ratio: 1 / 1;
+  mask-image: url('/svg/brands/Equals_1o_90.svg');
+}

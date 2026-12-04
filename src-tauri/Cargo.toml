@@ -1,0 +1,53 @@
+[package]
+name = "keypair-generator"
+version = "0.6.3"
+description = "Offline Bitcoin SV keypair generator (BIP-39 / BIP-32) — desktop and Android"
+authors = ["-NИЖKY~"]
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+
+# `staticlib`/`cdylib` are what Tauri's mobile entry points link against; `rlib` keeps
+# `cargo test` working for the shell crate itself.
+[lib]
+name = "keypair_generator_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Minor-pinned, and so is `@tauri-apps/cli` in `package.json`: the CLI refuses to bundle when the
+# npm package and this crate are not on the same major.minor. Cargo resolves with `rust-version`
+# (1.92) in mind and stays on the newest minor it allows — so both sides move together, never one.
+tauri = { version = "~2.13", features = [] }
+# Native "save as" dialog. The file is written by us, not by the fs plugin, so the app
+# needs no filesystem scope at all — only the path the user picked in the dialog.
+tauri-plugin-dialog = "2"
+# Opening the two brand links in the OS handler (default browser / `bitcoin://`). Only the
+# free `open_url` function is used — the plugin's IPC commands (and their scope) are never
+# exposed to the web layer; the allowlist is `commands::open_brand_target`.
+tauri-plugin-opener = "2"
+# Receive-only: registers `bitcoin-keypair-generator://` (installer + `register_all()` in
+# `lib.rs`) so the app can be launched from outside. No outbound deep link.
+tauri-plugin-deep-link = "2"
+serde = { version = "1", features = ["derive"] }
+# Not optional: `tauri::generate_context!()` expands to code that expects `serde_json::` in the
+# crate (`error[E0433]: could not find serde_json in the list of imported crates`).
+serde_json = "1"
+# Local-time file name for the save dialog.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+keypair-generator-core = { path = "../core-rust" }
+
+# Desktop only: on Android/iOS the crate is **empty** (`#![cfg(not(any(target_os = "android",
+# target_os = "ios")))]`) and there is no `init` there. Hence target-specific — otherwise
+# every Android build breaks (measured on 2026-11-10 against 0.2.3).
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# One instance per user: a second start (e.g. via `bitcoin-keypair-generator://` or
+# double-clicking the .exe) brings the running window to the front instead of opening a second one.
+tauri-plugin-single-instance = "2"
+
+# The language the Windows installer was run in (`installer_language.rs`). Only that one value is
+# read — nothing else in the registry is touched, and only on Windows.
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
