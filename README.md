@@ -40,8 +40,9 @@ desktop builds also need the Tauri system dependencies.
 Desktop binaries for the test channel are built by CI, not by hand: a push to `test` (the merge of
 `dev`) runs `.github/workflows/build-test.yml` and publishes Windows x64 and Linux x64 — portable
 and installer — as the pre-release `test-v<version>`. The version comes from `package.json`; bump it
-before merging. Signing uses the `SIGNING_CERT` / `SIGNING_CERT_PASSWORD` secrets; without them the
-build is unsigned and the manifest says so. Linux arm64 is opt-in (repository variable
+before merging. `.github/workflows/ci.shell.yml` separately compiles the Linux Tauri shell only
+when that version changes. Signing uses the `SIGNING_CERT` / `SIGNING_CERT_PASSWORD` secrets;
+without them the build is unsigned and the manifest says so. Linux arm64 is opt-in (repository variable
 `KEYGEN_ARM64=true`) because GitHub-hosted arm64 runners are not free for private repositories.
 Android stays local: the APKs need the release keystore.
 
