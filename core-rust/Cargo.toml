@@ -1,0 +1,45 @@
+[package]
+name = "keypair-generator-core"
+authors = ["-NИЖKY~"]
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Offline BIP-39 / BIP-32 keypair generation — no I/O, no network, no storage"
+license = "MIT"
+repository = "https://github.com/0o-to-1o/1o-Keypair-Generator"
+keywords = ["bitcoin-sv", "bip39", "bip32", "keypair", "offline"]
+categories = ["cryptography"]
+
+[features]
+default = []
+# Browser build: the OS CSPRNG becomes `crypto.getRandomValues` via `wasm-bindgen`.
+# getrandom 0.4 selects that backend from the feature alone — the old
+# `RUSTFLAGS='--cfg getrandom_backend="wasm_js"'` is no longer needed (see `wasm/`).
+wasm = ["getrandom/wasm_js"]
+
+[dependencies]
+# No wallet framework, no networking crate: `secp256k1` (the C bindings the BSV ecosystem
+# uses), the hashes, and a base58 codec. That keeps this crate WASM-friendly — see
+# `crates/wasm`.
+# No `rand` feature: the CSPRNG is `getrandom` (see `entropy.rs`), never a Rust RNG — and the
+# feature would put a second `getrandom` line into the WASM build.
+secp256k1 = "0.33"
+bsv58 = "0.1.1"
+sha2 = "0.11"
+ripemd = "0.2"
+hmac = "0.13"
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+unicode-normalization = "0.1"
+getrandom = "0.4"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+# `preserve_order` keeps the written backup in the documented order (schema, version, created,
+# network, format, …) instead of alphabetical — a human opens these files.
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+
+# `mlock`/`mmap`/`syscall` for `seal` — Linux and Android only. The browser build has no such
+# thing (and no `libc`), and on Windows a plain copy is used, so this stays a target dependency
+# rather than a feature.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

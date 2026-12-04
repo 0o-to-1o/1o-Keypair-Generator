@@ -1,0 +1,44 @@
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<div class="dropside theme-switcher" ref="root" mouseenter.trigger="onHoverEnter()" mouseleave.trigger="onHoverLeave()">
+  <button
+    type="button"
+    id="theme-switcher"
+    class.bind="menu ? 'dropside-row' : 'button-text theme-switcher__trigger'"
+    aria-haspopup="true"
+    aria-expanded.bind="isOpen"
+    aria-controls="theme-switcher-panel"
+    i18n="[title]toolbar.theme;[aria-label]toolbar.theme"
+    click.trigger="toggle()"
+  >
+    <lucide icon.bind="currentIcon"></lucide>
+    <span if.bind="menu" class="dropside-row__label" i18n="toolbar.theme"></span>
+    <span if.bind="menu" class="dropside-row__value">${labelFor(current)}</span>
+  </button>
+
+  <div
+    if.bind="isOpen"
+    id="theme-switcher-panel"
+    class.bind="menu ? 'dropside-content theme-switcher__panel theme-switcher__panel--row' : 'dropside-content theme-switcher__panel'"
+    role="menu"
+  >
+    <!-- Same shape as the 0o switcher: icon **and** name per entry, hover previews, click commits.
+         The committed entry is marked with a filled surface (no check icon, 2026-10-18) — the
+         surface is mixed from `--menu-text`, which is the opposite of the panel in every theme. -->
+    <button
+      type="button"
+      repeat.for="theme of themes"
+      class.bind="itemClass(theme)"
+      role="menuitemradio"
+      aria-checked.bind="theme === current"
+      title.bind="labelFor(theme)"
+      aria-label.bind="labelFor(theme)"
+      click.trigger="select(theme)"
+      mouseenter.trigger="preview(theme)"
+      mouseleave.trigger="endPreview()"
+    >
+      <lucide icon.bind="iconFor(theme)"></lucide>
+      <span class="theme-switcher__label">${labelFor(theme)}</span>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,54 @@
+name: Bug report
+description: Something derived, displayed or exported the wrong value, or the app failed to start.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste a real seed phrase, xprv, WIF or backup file.** Use a throwaway phrase you
+        generate for the report, and never a screenshot of a wallet you actually use.
+
+        If the problem is about derivation, entropy or export, treat it as security-relevant and read
+        [SECURITY.md](https://github.com/0o-to-1o/1o-Keypair-Generator/blob/main/SECURITY.md) first —
+        a private report is better than a public one.
+  - type: input
+    id: version
+    attributes:
+      label: Version and build
+      description: The version shown in the app, plus the file name (portable exe / APK / web build).
+      placeholder: 0.5.1 — 1o-keypair-generator-0.5.1-win32-x64-portable-test.exe
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows (portable .exe)
+        - Windows (installer)
+        - Linux
+        - Android
+        - Web build (browser)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: If a value is wrong, give the input and both outputs (expected / produced). A test phrase is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the generator
+        2. Paste the test phrase
+        3. Set the path to m/44'/0'/0'
+        4. Compare the address with vector …
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Console output, a screenshot of the error, the OS version — whatever helps. No real keys.

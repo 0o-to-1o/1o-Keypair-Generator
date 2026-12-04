@@ -1,0 +1,23 @@
+{
+  "toolbar": {
+    "theme": "Theme",
+    "language": "Language",
+    "font": "Font",
+    "fontLoadFailed": "Geist could not be loaded, good sir.",
+    "hide": "Mask the secrets",
+    "masked": "The secrets are masked — click to reveal them, good sir",
+    "unmasked": "The secrets are in plain sight — click to mask them, good sir",
+    "brand": "Show the tools",
+    "site": "Open 0o-to-1o.pro in the browser, good sir",
+    "studio": "Open 1o Studio",
+    "documentation": "Documentation",
+    "capture": "Screen recording",
+    "stateOn": "On",
+    "stateOff": "Off",
+    "captureProtected": "Screen recording blocked — click to allow it, good sir",
+    "captureOpen": "Screen recording allowed — click to block it, good sir",
+    "captureProtectedNotice": "Screen recording is now off — the window is hidden from capture, good sir. Saved.",
+    "captureOpenNotice": "Screen recording is now on — the window can be captured, good sir. Saved.",
+    "captureFailed": "The screen-capture switch kept its silence — the window state stands as it was."
+  }
+}

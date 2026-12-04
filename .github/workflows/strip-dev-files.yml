@@ -1,0 +1,63 @@
+name: strip-dev-files
+
+# `test` (and later `main`/`prod`) must not carry the maintainer-only files listed in
+# `dev-only-files.json`. A merge from `dev` brings them along, so this run removes exactly those
+# paths and commits the deletion on the branch.
+#
+# It is deliberately **not** part of `build-test.yml`: deleting files is branch hygiene, not a
+# build, and it must not make the 15-minute build wait. The push uses `GITHUB_TOKEN`, and GitHub
+# does not start workflows for such a push — so this never loops and never re-triggers the build.
+
+on:
+  push:
+    branches: [test, main, prod]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: strip-dev-files-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    name: remove dev-only files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: remove the paths listed in dev-only-files.json
+        run: |
+          set -euo pipefail
+          if [ ! -f dev-only-files.json ]; then
+            echo "::notice::no dev-only-files.json on this branch — nothing to do"
+            exit 0
+          fi
+
+          mapfile -t paths < <(node --input-type=module -e "
+            import fs from 'node:fs';
+            const list = JSON.parse(fs.readFileSync('dev-only-files.json', 'utf8')).excludeFromPublic ?? [];
+            for (const path of list) console.log(path);
+          ")
+
+          present=()
+          for path in "${paths[@]}"; do
+            if [ -e "$path" ]; then present+=("$path"); fi
+          done
+          if [ ${#present[@]} -eq 0 ]; then
+            echo "::notice::already clean — none of the listed paths exist"
+            exit 0
+          fi
+
+          git rm -r -q --ignore-unmatch -- "${present[@]}"
+          if git diff --cached --quiet; then
+            echo "::notice::nothing staged"
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Drop development-only files (${{ github.ref_name }})"
+          git push
+          echo "::notice::removed: ${present[*]}"

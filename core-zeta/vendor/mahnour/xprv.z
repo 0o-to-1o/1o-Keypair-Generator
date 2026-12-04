@@ -1,0 +1,222 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const XPRV_HARDENED: i64 = 0x80000000
+
+
+pub fn xprv_word8(buf: i64, off: i64) -> i64 {
+    return (mem_get8(buf, off) << 56)
+        | (mem_get8(buf, off + 1) << 48)
+        | (mem_get8(buf, off + 2) << 40)
+        | (mem_get8(buf, off + 3) << 32)
+        | (mem_get8(buf, off + 4) << 24)
+        | (mem_get8(buf, off + 5) << 16)
+        | (mem_get8(buf, off + 6) << 8)
+        | mem_get8(buf, off + 7);
+}
+
+
+pub fn xprv_put32(v: i64, buf: i64, off: i64) -> i64 {
+    mem_set8(buf, off, (v >> 24) & 0xFF);
+    mem_set8(buf, off + 1, (v >> 16) & 0xFF);
+    mem_set8(buf, off + 2, (v >> 8) & 0xFF);
+    mem_set8(buf, off + 3, v & 0xFF);
+    return 0;
+}
+
+
+
+
+
+pub fn xprv_put64(v: i64, buf: i64, off: i64) -> i64 {
+    xprv_put32((v >> 32) & 0xFFFFFFFF, buf, off);
+    xprv_put32(v & 0xFFFFFFFF, buf, off + 4);
+    return 0;
+}
+
+
+
+
+pub fn ckdpriv_child(cc0: i64, cc1: i64, cc2: i64, cc3: i64, priv: P8, idx: i64, out: i64) -> i64 {
+    if idx < 0 {
+        return 3;
+    }
+    if idx > 0xFFFFFFFF {
+        return 3;
+    }
+    let buf: i64 = runtime_malloc(40);
+    let mut i: i64 = 0;
+    while i < 40 {
+        mem_set8(buf, i, 0);
+        i = i + 1;
+    }
+    if idx >= XPRV_HARDENED {
+
+        n_to32(priv, buf, 1);
+        xprv_put32(idx, buf, 33);
+    } else {
+
+        let q: Pt = ecdh_pubkey(priv);
+        mem_set8(buf, 0, pt_prefix(q));
+        n_to32(pt_x(q), buf, 1);
+        xprv_put32(idx, buf, 33);
+    }
+    let m0: i64 = xprv_word8(buf, 0);
+    let m1: i64 = xprv_word8(buf, 8);
+    let m2: i64 = xprv_word8(buf, 16);
+    let m3: i64 = xprv_word8(buf, 24);
+    let m4: i64 = xprv_word8(buf, 32);
+    let h: Q8 = hmac512_32_37(cc0, cc1, cc2, cc3, m0, m1, m2, m3, m4);
+
+
+    let il: P8 = pack8(hi32(qa(h)), lo32(qa(h)), hi32(qb(h)), lo32(qb(h)), hi32(qc(h)), lo32(qc(h)), hi32(qd(h)), lo32(qd(h)));
+
+    if n_is_valid(il) != 1 {
+        return 1;
+    }
+    let child: P8 = scalar_add_mod_n(il, priv);
+    if n_is_zero(child) == 1 {
+        return 2;
+    }
+    n_to32(child, out, 0);
+
+    xprv_put64(qe(h) as i64, out, 32);
+    xprv_put64(qf(h) as i64, out, 40);
+    xprv_put64(qg(h) as i64, out, 48);
+    xprv_put64(qh(h) as i64, out, 56);
+    return 0;
+}
+
+
+
+
+
+pub fn b58_encode82(payload: i64, out_chars: i64) -> i64 {
+    let mut num: [i64; 96] = [0; 96];
+    let mut digs: [i64; 120] = [0; 120];
+    let mut i: i64 = 0;
+
+
+    while i < 82 {
+        num[i] = mem_get8(payload, 81 - i);
+        i = i + 1;
+    }
+
+    let mut zeros: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        if zeros < 82 {
+            if mem_get8(payload, zeros) == 0 {
+                zeros = zeros + 1;
+            } else {
+                go = 0;
+            }
+        } else {
+            go = 0;
+        }
+    }
+
+
+    let mut nd: i64 = 0;
+    let mut running: i64 = 1;
+    while running == 1 {
+        let mut nz: i64 = 0;
+        let mut j: i64 = 0;
+        while j < 82 {
+            if num[j] != 0 {
+                nz = 1;
+            }
+            j = j + 1;
+        }
+        if nz == 0 {
+            running = 0;
+        } else {
+            let mut rem: i64 = 0;
+            let mut k: i64 = 81;
+            while k >= 0 {
+                let cur: i64 = rem * 256 + num[k];
+                let q: i64 = cur / 58;
+                num[k] = q;
+                rem = cur - 58 * q;
+                k = k - 1;
+            }
+            digs[nd] = rem;
+            nd = nd + 1;
+        }
+    }
+
+
+
+
+    let mut pos: i64 = 0;
+    let mut z: i64 = 0;
+    while z < zeros {
+        mem_set8(out_chars, pos, B58_ONE);
+        pos = pos + 1;
+        z = z + 1;
+    }
+    let mut d: i64 = nd;
+    while d > 0 {
+        d = d - 1;
+        mem_set8(out_chars, pos, B58_ALPHA[digs[d]]);
+        pos = pos + 1;
+    }
+    return pos;
+}
+
+
+
+
+
+
+
+pub fn xprv_payload(version: i64, depth: i64, fp: i64, child: i64, cc0: i64, cc1: i64, cc2: i64, cc3: i64, priv: P8, out78: i64) -> i64 {
+    xprv_put32(version, out78, 0);
+    mem_set8(out78, 4, depth & 0xFF);
+    xprv_put32(fp, out78, 5);
+    xprv_put32(child, out78, 9);
+
+    xprv_put64(cc0, out78, 13);
+    xprv_put64(cc1, out78, 21);
+    xprv_put64(cc2, out78, 29);
+    xprv_put64(cc3, out78, 37);
+    mem_set8(out78, 45, 0);
+    n_to32(priv, out78, 46);
+    return 0;
+}
+
+
+pub fn xprv_with_checksum(payload78: i64, out82: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < 78 {
+        mem_set8(out82, i, mem_get8(payload78, i));
+        i = i + 1;
+    }
+    let x: X82 = x82_from_buf(out82, 0);
+    let sum: i64 = xkey_checksum(x);
+    xprv_put32(sum, out82, 78);
+    return 0;
+}
+
+
+
+pub fn xprv_serialize(version: i64, depth: i64, fp: i64, child: i64, cc0: i64, cc1: i64, cc2: i64, cc3: i64, priv: P8, scratch: i64, scratch82: i64, out_chars: i64) -> i64 {
+    xprv_payload(version, depth, fp, child, cc0, cc1, cc2, cc3, priv, scratch);
+    xprv_with_checksum(scratch, scratch82);
+    return b58_encode82(scratch82, out_chars);
+}

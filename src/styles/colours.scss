@@ -1,0 +1,226 @@
+// Shared colour layer — a trimmed port of `0o-frontend/src/styles/colours.scss`.
+//
+// `apply-theme(selector, $map)` merges the map over the full skeleton default set and
+// emits every entry as a CSS custom property, so a component may use any token even if
+// the active theme does not mention it (it then gets the neutral default).
+//
+// The five theme maps live in `themes.scss`.
+
+@use 'sass:color';
+@use 'sass:map';
+@use './themes/skeleton-template' as defaults;
+
+@mixin apply-theme($selector, $config: ()) {
+  $merged: map.merge(defaults.$skeleton-defaults, $config);
+
+  #{$selector} {
+    @each $k, $v in $merged {
+      --#{$k}: #{$v};
+    }
+
+    background-color: map.get($merged, background);
+    color: map.get($merged, text);
+
+    // The accent as **text/icon** has to stay legible against the theme background — `primary`
+    // alone is not everywhere (white: `#cccccc` on white, dark: `#272846` on `#1f1f1f`).
+    // Hence 45 % accent + 55 % text colour: same hue, but guaranteed legible. Surfaces and
+    // borders still take the raw `--primary` (that is where `--primary_text` sits on top).
+    // Computed in Sass, not `color-mix()`: this puts a hex in the CSS and the colour depends on no
+    // engine capability (the production minifier resolves `color-mix`, the dev server does not).
+    --primary-ink: #{color.mix(map.get($merged, primary), map.get($merged, text), 45%)};
+
+    // Scrollbar thumb (`_scrollbar.scss`): the theme's border colour — the same ink the frame of a
+    // card uses, so the bar belongs to the surface it scrolls. Hover pulls it a little toward the
+    // text colour; where border and text are the same value (burned paper, light) it stays put.
+    --scrollbar-thumb: #{map.get($merged, border)};
+    --scrollbar-thumb-hover: #{color.mix(map.get($merged, border), map.get($merged, text), 65%)};
+
+    // Colour of the masked brand marks (`.icon-brand-*`). Themes that need a
+    // different tone than the body text override it in their map.
+    --theme-img-color: #{map.get($merged, theme-img-color)};
+  }
+}
+
+:root {
+  // Backwards-compatible alias: 0o themes only define `--text` (hyphen).
+  --text_colour: var(--text, #111);
+  --danger: #e74c3c;
+}
+
+body {
+  background-color: var(--background, #fff);
+  color: var(--text, #111);
+}
+
+a {
+  color: var(--link, #007bff);
+}
+
+a:hover,
+a:active {
+  color: var(--link-hover, var(--link, #007bff));
+}
+
+// The house input look: a double rule instead of a soft 1px border.
+input,
+textarea {
+  color: var(--text);
+  background: transparent;
+  border: 4px double var(--border);
+  font: inherit;
+
+  &:active,
+  &:focus,
+  &.active,
+  &.selected {
+    border: 5px double var(--border);
+    box-shadow: 0 0 0 2px var(--border);
+  }
+
+  // Keep ::selection and ::-moz-selection as separate rules — browsers that do not
+  // understand one pseudo drop the whole comma list.
+  &::selection,
+  &::-moz-selection {
+    background-color: var(--selection-bg, rgba(3, 171, 205, 0.45));
+    color: var(--selection-color, var(--text));
+  }
+}
+
+select {
+  color: var(--text);
+  background: transparent;
+  border: 5px double var(--border);
+  font: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder-color);
+  opacity: 1;
+}
+
+button {
+  background-color: transparent;
+  color: var(--text);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.btn_primary {
+  background-color: var(--button_primary);
+  color: var(--button_primary_text);
+}
+
+.btn_secondary {
+  background-color: var(--button_secondary);
+  color: var(--button_secondary_text);
+}
+
+.button-text {
+  color: var(--button_primary_text);
+}
+
+// One hover for every flat button: the secondary surface.
+.button-text:hover,
+.btn_primary:hover {
+  background-color: var(--button_secondary);
+  color: var(--button_secondary_text);
+}
+
+.btn_secondary:hover {
+  background-color: var(--text);
+  color: var(--background);
+}
+
+// --- Drop-down (`.dropside`) -------------------------------------------------
+// Ported from `0o-frontend/src/styles/styles.scss`. The horizontal variant centres
+// itself over its trigger; a `.flex-column` panel is placed *below* the trigger
+// (see theme-switcher/languages SCSS), because centring a vertical list over the
+// trigger hides it.
+
+.dropside {
+  position: relative;
+  display: inline-block;
+}
+
+// A row inside a drop-down: glyph, label, and — where it makes sense — the current value. Theme,
+// language and the mask switch all need it, so it lives here instead of in one of the components.
+.dropside-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  max-height: none;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--menu-hover);
+  }
+
+  // A state, not a link: the muted accent instead of --link (which is blue in every theme).
+  &[aria-pressed='true'] {
+    color: var(--primary-ink);
+  }
+
+  &__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__value {
+    flex: 0 0 auto;
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+}
+
+.dropside-content {
+  display: flex;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background-color: var(--modal-background);
+  min-height: 40px;
+  padding: 0.25rem;
+  gap: 0.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+  align-items: center;
+  border-radius: 0.25rem;
+  height: 100%;
+}
+
+.dropside-item {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.dropside-item:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.dropside-item.active {
+  font-weight: 800;
+}

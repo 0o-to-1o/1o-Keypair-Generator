@@ -1,0 +1,257 @@
+
+
+
+
+
+
+
+
+pub fn fe_sqr(a: P8) -> P8 {
+
+    let x0: i64 = fh(a) as i64;
+    let x1: i64 = fg(a) as i64;
+    let x2: i64 = ff(a) as i64;
+    let x3: i64 = fe(a) as i64;
+    let x4: i64 = fd(a) as i64;
+    let x5: i64 = fc(a) as i64;
+    let x6: i64 = fb(a) as i64;
+    let x7: i64 = fa(a) as i64;
+
+
+
+
+    let mut t0: i64 = 0;
+    let mut t1: i64 = 0;
+    let mut t2: i64 = 0;
+    let mut t3: i64 = 0;
+    let mut t4: i64 = 0;
+    let mut t5: i64 = 0;
+    let mut t6: i64 = 0;
+    let mut t7: i64 = 0;
+    let mut t8: i64 = 0;
+    let mut t9: i64 = 0;
+    let mut t10: i64 = 0;
+    let mut t11: i64 = 0;
+    let mut t12: i64 = 0;
+    let mut t13: i64 = 0;
+    let mut t14: i64 = 0;
+    let mut t15: i64 = 0;
+    let mut t16: i64 = 0;
+    let mut acc: i64 = 0;
+    let mut cy: i64 = 0;
+    let mut top: i64 = 0;
+    let mut hc: i64 = 0;
+    let mut h: i64 = 0;
+    let mut pass: i64 = 0;
+    let mut pr: i64 = 0;
+
+
+    pr = x0 * x0; t0 = t0 + (pr & 0xFFFFFFFF); t1 = t1 + (pr >> 32);
+
+    pr = x0 * x1; t1 = t1 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t2 = t2 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x2; t2 = t2 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t3 = t3 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x3; t3 = t3 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t4 = t4 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x4; t4 = t4 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t5 = t5 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x5; t5 = t5 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t6 = t6 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x6; t6 = t6 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t7 = t7 + (pr >> 32) + (pr >> 32);
+
+    pr = x0 * x7; t7 = t7 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t8 = t8 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x1; t2 = t2 + (pr & 0xFFFFFFFF); t3 = t3 + (pr >> 32);
+
+    pr = x1 * x2; t3 = t3 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t4 = t4 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x3; t4 = t4 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t5 = t5 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x4; t5 = t5 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t6 = t6 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x5; t6 = t6 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t7 = t7 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x6; t7 = t7 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t8 = t8 + (pr >> 32) + (pr >> 32);
+
+    pr = x1 * x7; t8 = t8 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t9 = t9 + (pr >> 32) + (pr >> 32);
+
+    pr = x2 * x2; t4 = t4 + (pr & 0xFFFFFFFF); t5 = t5 + (pr >> 32);
+
+    pr = x2 * x3; t5 = t5 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t6 = t6 + (pr >> 32) + (pr >> 32);
+
+    pr = x2 * x4; t6 = t6 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t7 = t7 + (pr >> 32) + (pr >> 32);
+
+    pr = x2 * x5; t7 = t7 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t8 = t8 + (pr >> 32) + (pr >> 32);
+
+    pr = x2 * x6; t8 = t8 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t9 = t9 + (pr >> 32) + (pr >> 32);
+
+    pr = x2 * x7; t9 = t9 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t10 = t10 + (pr >> 32) + (pr >> 32);
+
+    pr = x3 * x3; t6 = t6 + (pr & 0xFFFFFFFF); t7 = t7 + (pr >> 32);
+
+    pr = x3 * x4; t7 = t7 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t8 = t8 + (pr >> 32) + (pr >> 32);
+
+    pr = x3 * x5; t8 = t8 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t9 = t9 + (pr >> 32) + (pr >> 32);
+
+    pr = x3 * x6; t9 = t9 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t10 = t10 + (pr >> 32) + (pr >> 32);
+
+    pr = x3 * x7; t10 = t10 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t11 = t11 + (pr >> 32) + (pr >> 32);
+
+    pr = x4 * x4; t8 = t8 + (pr & 0xFFFFFFFF); t9 = t9 + (pr >> 32);
+
+    pr = x4 * x5; t9 = t9 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t10 = t10 + (pr >> 32) + (pr >> 32);
+
+    pr = x4 * x6; t10 = t10 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t11 = t11 + (pr >> 32) + (pr >> 32);
+
+    pr = x4 * x7; t11 = t11 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t12 = t12 + (pr >> 32) + (pr >> 32);
+
+    pr = x5 * x5; t10 = t10 + (pr & 0xFFFFFFFF); t11 = t11 + (pr >> 32);
+
+    pr = x5 * x6; t11 = t11 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t12 = t12 + (pr >> 32) + (pr >> 32);
+
+    pr = x5 * x7; t12 = t12 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t13 = t13 + (pr >> 32) + (pr >> 32);
+
+    pr = x6 * x6; t12 = t12 + (pr & 0xFFFFFFFF); t13 = t13 + (pr >> 32);
+
+    pr = x6 * x7; t13 = t13 + (pr & 0xFFFFFFFF) + (pr & 0xFFFFFFFF); t14 = t14 + (pr >> 32) + (pr >> 32);
+
+    pr = x7 * x7; t14 = t14 + (pr & 0xFFFFFFFF); t15 = t15 + (pr >> 32);
+
+    cy = 0;
+    acc = t0 + cy; t0 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t1 + cy; t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t2 + cy; t2 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t3 + cy; t3 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t4 + cy; t4 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t5 + cy; t5 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t6 + cy; t6 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t7 + cy; t7 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t8 + cy; t8 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t9 + cy; t9 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t10 + cy; t10 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t11 + cy; t11 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t12 + cy; t12 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t13 + cy; t13 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t14 + cy; t14 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t15 + cy; t15 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    top = t16 + cy;
+
+
+    acc = t0 + top * 977; t0 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t1 + top + cy; t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t2 = t2 + cy;
+
+
+    let mut h0: i64 = t8;
+    let mut h1: i64 = t9;
+    let mut h2: i64 = t10;
+    let mut h3: i64 = t11;
+    let mut h4: i64 = t12;
+    let mut h5: i64 = t13;
+    let mut h6: i64 = t14;
+    let mut h7: i64 = t15;
+    t8 = 0;
+    t9 = 0;
+    t10 = 0;
+    t11 = 0;
+    t12 = 0;
+    t13 = 0;
+    t14 = 0;
+    t15 = 0;
+
+
+    hc = h0 * 977;
+    acc = t0 + (hc & 0xFFFFFFFF); t0 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t1 + (hc >> 32) + h0 + cy; t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t2 = t2 + cy;
+
+
+    hc = h1 * 977;
+    acc = t1 + (hc & 0xFFFFFFFF); t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t2 + (hc >> 32) + h1 + cy; t2 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t3 = t3 + cy;
+
+
+    hc = h2 * 977;
+    acc = t2 + (hc & 0xFFFFFFFF); t2 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t3 + (hc >> 32) + h2 + cy; t3 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t4 = t4 + cy;
+
+
+    hc = h3 * 977;
+    acc = t3 + (hc & 0xFFFFFFFF); t3 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t4 + (hc >> 32) + h3 + cy; t4 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t5 = t5 + cy;
+
+
+    hc = h4 * 977;
+    acc = t4 + (hc & 0xFFFFFFFF); t4 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t5 + (hc >> 32) + h4 + cy; t5 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t6 = t6 + cy;
+
+
+    hc = h5 * 977;
+    acc = t5 + (hc & 0xFFFFFFFF); t5 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t6 + (hc >> 32) + h5 + cy; t6 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t7 = t7 + cy;
+
+
+    hc = h6 * 977;
+    acc = t6 + (hc & 0xFFFFFFFF); t6 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t7 + (hc >> 32) + h6 + cy; t7 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t8 = t8 + cy;
+
+
+    hc = h7 * 977;
+    acc = t7 + (hc & 0xFFFFFFFF); t7 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t8 + (hc >> 32) + h7 + cy; t8 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t9 = t9 + cy;
+
+
+
+
+
+
+
+    h = t8; t8 = 0; hc = h * 977;
+    acc = t0 + (hc & 0xFFFFFFFF); t0 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t1 + (hc >> 32) + h + cy; t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t2 = t2 + cy;
+
+
+    h = t9; t9 = 0; hc = h * 977;
+    acc = t1 + (hc & 0xFFFFFFFF); t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t2 + (hc >> 32) + h + cy; t2 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    t3 = t3 + cy;
+
+
+    cy = 0;
+    acc = t0 + cy; t0 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t1 + cy; t1 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t2 + cy; t2 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t3 + cy; t3 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t4 + cy; t4 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t5 + cy; t5 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t6 + cy; t6 = acc & 0xFFFFFFFF; cy = acc >> 32;
+    acc = t7 + cy; t7 = acc & 0xFFFFFFFF; cy = acc >> 32;
+
+    pass = 0;
+    while pass < 8 {
+        if cy == 0 {
+            pass = 8;
+        } else {
+            hc = t0 + cy * 977; t0 = hc & 0xFFFFFFFF; h = hc >> 32;
+            hc = t1 + cy + h; t1 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t2 + cy; t2 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t3 + cy; t3 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t4 + cy; t4 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t5 + cy; t5 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t6 + cy; t6 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            hc = t7 + cy; t7 = hc & 0xFFFFFFFF; cy = hc >> 32;
+            pass = pass + 1;
+        }
+    }
+
+    return fe_norm(t7, t6, t5, t4, t3, t2, t1, t0);
+}

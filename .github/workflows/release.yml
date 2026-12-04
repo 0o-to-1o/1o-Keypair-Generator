@@ -1,0 +1,74 @@
+name: release
+
+# Run manually by a repository administrator after the release commit has reached main.
+# This workflow uploads build artifacts directly to GitHub Releases.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag for the merged main commit (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: windows portable (primary) + installer → release
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          # `engines` in package.json requires >=26.12.1; Node 22 would only warn and then run on
+          # an untested runtime.
+          node-version: 26.12.1
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # No lockfile in the repo (house rule), so `npm install` — `npm ci` would refuse to run.
+      - run: npm install --no-audit --no-fund
+
+      # Both builds run `beforeBuildCommand` (scripts/build-frontend.mjs) themselves, so the
+      # frontend is not built separately. Portable comes **first**: that single `.exe` is what we
+      # hand out (no install, no registry entry) — the NSIS installer is the convenience second.
+      - name: build the portable binary (no installer bundle)
+        run: node scripts/build-portable.mjs
+
+      - name: build the installer bundle
+        run: node scripts/build-installer.mjs
+
+      - name: Create or update the GitHub release
+        shell: pwsh
+        run: |
+          $assets = @(Get-ChildItem dist-portable, dist-bundles -File | ForEach-Object FullName)
+          if ($assets.Count -eq 0) {
+            throw 'No build artifacts were produced.'
+          }
+
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target main `
+              --title "1o Keypair Generator $env:TAG" `
+              --notes 'Release built from main.'
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not create release $env:TAG."
+            }
+          }
+
+          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY --clobber @assets
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not upload assets to release $env:TAG."
+          }

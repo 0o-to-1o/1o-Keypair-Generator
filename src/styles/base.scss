@@ -1,0 +1,115 @@
+// Global foundation: the five 0o themes, the skeleton utilities they were designed for, the
+// brand masks and the document reset. Loaded once from `main.ts`, before the app component.
+
+@use './fonts';
+@use './breakpoints' as *;
+@use './themes';
+@use './skeleton' as *;
+@use './brand-icons';
+@use './0o-to-1o' as equals;
+@use './scrollbar';
+@use './toast';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  // Column layout: the title bar (desktop only) keeps its height and the app area scrolls.
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family:
+    'Raleway',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  // A desktop window is not a web page: no rubber-banding overscroll.
+  overscroll-behavior: none;
+}
+
+html.kg-font-geist body {
+  font-family:
+    'Geist',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+p {
+  margin: 0;
+}
+
+code,
+.mono {
+  font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.92em;
+}
+
+// `a` inside a paragraph of prose should not drag the whole line down.
+a {
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  // Keyboard focus follows the theme accent, like every other "this is active" mark.
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

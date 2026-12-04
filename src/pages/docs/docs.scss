@@ -1,0 +1,247 @@
+// The documentation page — an article with a section list beside it, the same shape the 0o docs
+// templates use (`template-docs-1`/`-2`): one column of prose, a sticky list of anchors, headings
+// that show a `#` on hover and jump when clicked, and a rhythm that belongs to the page instead of
+// every section carrying its own spacing.
+//
+// Custom SCSS only for colour, type and the two-column grid; the shell's frame provides width,
+// padding and scrolling.
+
+@use '../../styles/breakpoints' as *;
+
+docs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// ── header ──────────────────────────────────────────────────────────────────
+
+.docs-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--separator);
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  &__text {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: 0.01em;
+
+    // The same open-book icon the flipper uses for this page — one symbol, one meaning.
+    lucide svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      stroke-width: 1.6;
+    }
+  }
+
+  // The lead: what the page is for, in one sentence.
+  &__intro {
+    margin-top: 0.3rem;
+    max-width: 64ch;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+}
+
+// The way back. It sits in the header, right of the title on a wide screen and below it on a
+// narrow one — the same button, just wrapped.
+.docs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &__chevron {
+    display: inline-flex;
+    transform: rotate(180deg);
+  }
+}
+
+// ── layout: list beside the article ─────────────────────────────────────────
+
+.docs-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+
+  @media (min-width: $breakpoint-large) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 3rem;
+  }
+}
+
+.docs-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+
+  // Sticky only where there is a column to stick in; on a phone the list is a row above the text.
+  @media (min-width: $breakpoint-large) {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+
+  &__label {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+  }
+}
+
+.docs-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  font-size: 0.78rem;
+
+  @media (min-width: $breakpoint-large) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    padding-left: 0.55rem;
+    border-left: 1px solid var(--separator);
+  }
+
+  &__link {
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 0.1rem 0;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+// ── the article ─────────────────────────────────────────────────────────────
+
+.docs-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 68ch;
+}
+
+.docs-step {
+  // An anchor target should not hide under the viewport edge after a jump.
+  scroll-margin-top: 1rem;
+
+  // The rhythm belongs here, not to every section: the gap between two steps is larger than the
+  // one inside a step, which is what makes the steps read as chapters.
+  & + & {
+    margin-top: 2.75rem;
+  }
+
+  &__title {
+    position: relative;
+    margin: 0 0 0.9rem;
+    // A sentence in capitals is hard to read: the page sets its own case, the small section labels
+    // below keep the uppercase of the app's card headings.
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  // The heading is the anchor; the `#` only shows on hover, so the text stays calm. It is a real
+  // element (aria-hidden), not a `::before`, so it never lands in the heading's accessible name.
+  &__anchor {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  &__hash {
+    position: absolute;
+    top: 0;
+    left: -1.35rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  &__title:hover &__hash,
+  &__anchor:focus-visible &__hash,
+  &:target &__hash {
+    opacity: 1;
+  }
+
+  &__section + &__section {
+    margin-top: 1.5rem;
+  }
+
+  &__heading {
+    margin: 0 0 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  &__text {
+    margin: 0 0 0.6rem;
+    font-size: 0.87rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0 0 0.6rem;
+    padding-left: 1.15rem;
+    font-size: 0.87rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+}
+
+// Identifiers inside running text (`m/0'/3'`, `crypto.getRandomValues`).
+.docs-code {
+  font-family: var(--app-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.94em;
+  padding: 0 0.15em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}

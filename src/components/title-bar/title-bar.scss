@@ -1,0 +1,85 @@
+// Root styles on the element selector (Aurelia wraps the component in its tag name); inside the
+// bar the BEM class of the same name carries everything.
+title-bar {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.5rem;
+  padding-left: 0.35rem;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--separator);
+  // The whole bar is a drag handle: text selection would fight the drag.
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    // Room for the compact flipper's row, which opens to the right of the mark.
+    position: relative;
+  }
+
+  &__title {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Placeholder for a future middle element (wordmark / own brand logo). No content, no border —
+  // it only holds the space between the flipper and the window buttons.
+  &__center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    flex: 0 0 auto;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.9rem;
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    // The global button rule caps at 38px and draws a double border — both wrong here.
+    max-height: none;
+    background: none;
+    color: var(--text);
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+
+    &--close:hover {
+      background-color: var(--danger);
+      color: var(--background);
+    }
+  }
+}

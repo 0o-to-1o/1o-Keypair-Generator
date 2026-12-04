@@ -1,0 +1,11 @@
+[package]
+name = "@0o/keypair_generator"
+version = "0.1.0"
+description = "Zeta parity sources for the 1o Keypair Generator"
+license = "MIT"
+authors = ["-NИЖKY~"]
+
+[fmt]
+style = "zeta-strict"
+
+[dependencies]

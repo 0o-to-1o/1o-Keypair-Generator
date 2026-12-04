@@ -1,0 +1,347 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const PL: [u32; 8] = [0xFFFFFC2F, 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF];
+
+
+
+
+
+
+pub fn fe_norm_ref(l7: u32, l6: u32, l5: u32, l4: u32, l3: u32, l2: u32, l1: u32, l0: u32) -> P8 {
+    let mut u: [u32; 8] = [0; 8];
+    u[0] = l0;
+    u[1] = l1;
+    u[2] = l2;
+    u[3] = l3;
+    u[4] = l4;
+    u[5] = l5;
+    u[6] = l6;
+    u[7] = l7;
+
+    let mut round: i64 = 0;
+    while round < 3 {
+        let mut tmp: [u32; 8] = [0; 8];
+        let mut borrow: i64 = 0;
+        let mut k: i64 = 0;
+        while k < 8 {
+            let d: i64 = (u[k] as i64) - (PL[k] as i64) - borrow;
+            if d < 0 {
+                tmp[k] = ((d + 4294967296) & 0xFFFFFFFF) as u32;
+                borrow = 1;
+            } else {
+                tmp[k] = (d & 0xFFFFFFFF) as u32;
+                borrow = 0;
+            }
+            k = k + 1;
+        }
+        if borrow == 0 {
+            k = 0;
+            while k < 8 {
+                u[k] = tmp[k];
+                k = k + 1;
+            }
+        }
+        round = round + 1;
+    }
+    return pack8(u[7], u[6], u[5], u[4], u[3], u[2], u[1], u[0]);
+}
+
+
+
+
+
+pub fn fe_add_ref(a: P8, b: P8) -> P8 {
+    let mut x: [u32; 8] = [0; 8];
+    let mut y: [u32; 8] = [0; 8];
+    x[0] = fh(a);
+    x[1] = fg(a);
+    x[2] = ff(a);
+    x[3] = fe(a);
+    x[4] = fd(a);
+    x[5] = fc(a);
+    x[6] = fb(a);
+    x[7] = fa(a);
+    y[0] = fh(b);
+    y[1] = fg(b);
+    y[2] = ff(b);
+    y[3] = fe(b);
+    y[4] = fd(b);
+    y[5] = fc(b);
+    y[6] = fb(b);
+    y[7] = fa(b);
+
+    let mut r: [u32; 8] = [0; 8];
+    let mut carry: i64 = 0;
+    let mut k: i64 = 0;
+    while k < 8 {
+        let s: i64 = (x[k] as i64) + (y[k] as i64) + carry;
+        r[k] = (s & 0xFFFFFFFF) as u32;
+        carry = (s >> 32) & 1;
+        k = k + 1;
+    }
+
+
+
+    let mut pass: i64 = 0;
+    while pass < 3 && carry != 0 {
+        let s0: i64 = (r[0] as i64) + 977;
+        r[0] = (s0 & 0xFFFFFFFF) as u32;
+        let mut cy: i64 = (s0 >> 32) & 1;
+        let s1: i64 = (r[1] as i64) + 1 + cy;
+        r[1] = (s1 & 0xFFFFFFFF) as u32;
+        cy = (s1 >> 32) & 1;
+        let mut k2: i64 = 2;
+        while k2 < 8 && cy != 0 {
+            let s2: i64 = (r[k2] as i64) + cy;
+            r[k2] = (s2 & 0xFFFFFFFF) as u32;
+            cy = (s2 >> 32) & 1;
+            k2 = k2 + 1;
+        }
+        carry = cy;
+        pass = pass + 1;
+    }
+
+    return fe_norm(r[7], r[6], r[5], r[4], r[3], r[2], r[1], r[0]);
+}
+
+
+
+pub fn fe_sub_ref(a: P8, b: P8) -> P8 {
+    let mut x: [u32; 8] = [0; 8];
+    let mut y: [u32; 8] = [0; 8];
+    x[0] = fh(a);
+    x[1] = fg(a);
+    x[2] = ff(a);
+    x[3] = fe(a);
+    x[4] = fd(a);
+    x[5] = fc(a);
+    x[6] = fb(a);
+    x[7] = fa(a);
+    y[0] = fh(b);
+    y[1] = fg(b);
+    y[2] = ff(b);
+    y[3] = fe(b);
+    y[4] = fd(b);
+    y[5] = fc(b);
+    y[6] = fb(b);
+    y[7] = fa(b);
+
+    let mut r: [u32; 8] = [0; 8];
+    let mut borrow: i64 = 0;
+    let mut k: i64 = 0;
+    while k < 8 {
+        let d: i64 = (x[k] as i64) - (y[k] as i64) - borrow;
+        if d < 0 {
+            r[k] = ((d + 4294967296) & 0xFFFFFFFF) as u32;
+            borrow = 1;
+        } else {
+            r[k] = (d & 0xFFFFFFFF) as u32;
+            borrow = 0;
+        }
+        k = k + 1;
+    }
+    if borrow == 1 {
+        let mut cy: i64 = 0;
+        k = 0;
+        while k < 8 {
+            let s: i64 = (r[k] as i64) + (PL[k] as i64) + cy;
+            r[k] = (s & 0xFFFFFFFF) as u32;
+            cy = (s >> 32) & 1;
+            k = k + 1;
+        }
+    }
+    return fe_norm(r[7], r[6], r[5], r[4], r[3], r[2], r[1], r[0]);
+}
+
+
+
+
+
+
+
+pub fn fe_mul_ref(a: P8, b: P8) -> P8 {
+    let mut x: [u32; 8] = [0; 8];
+    let mut y: [u32; 8] = [0; 8];
+    x[0] = fh(a);
+    x[1] = fg(a);
+    x[2] = ff(a);
+    x[3] = fe(a);
+    x[4] = fd(a);
+    x[5] = fc(a);
+    x[6] = fb(a);
+    x[7] = fa(a);
+    y[0] = fh(b);
+    y[1] = fg(b);
+    y[2] = ff(b);
+    y[3] = fe(b);
+    y[4] = fd(b);
+    y[5] = fc(b);
+    y[6] = fb(b);
+    y[7] = fa(b);
+
+
+    let mut t: [u32; 16] = [0; 16];
+    let mut i: i64 = 0;
+    while i < 8 {
+        let mut j: i64 = 0;
+        while j < 8 {
+            let pr: i64 = (x[i] as i64) * (y[j] as i64);
+            let lo: i64 = pr & 0xFFFFFFFF;
+            let hi: i64 = (pr >> 32) & 0xFFFFFFFF;
+            let p0: i64 = i + j;
+            let s1: i64 = (t[p0] as i64) + lo;
+            t[p0] = (s1 & 0xFFFFFFFF) as u32;
+            let mut cy: i64 = (s1 >> 32) & 1;
+            let p1: i64 = p0 + 1;
+            let s2: i64 = (t[p1] as i64) + hi + cy;
+            t[p1] = (s2 & 0xFFFFFFFF) as u32;
+            cy = (s2 >> 32) & 1;
+            let mut k: i64 = p1 + 1;
+            while k < 16 && cy != 0 {
+                let s3: i64 = (t[k] as i64) + cy;
+                t[k] = (s3 & 0xFFFFFFFF) as u32;
+                cy = (s3 >> 32) & 1;
+                k = k + 1;
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+
+
+
+    let mut u: [u32; 16] = [0; 16];
+    i = 0;
+    while i < 8 {
+        u[i] = t[i];
+        i = i + 1;
+    }
+    i = 0;
+    while i < 8 {
+        let h: i64 = t[8 + i] as i64;
+        let hc: i64 = h * 977;
+        let s1: i64 = (u[i] as i64) + (hc & 0xFFFFFFFF);
+        u[i] = (s1 & 0xFFFFFFFF) as u32;
+        let mut cy: i64 = s1 >> 32;
+        let s2: i64 = (u[i + 1] as i64) + (hc >> 32) + h + cy;
+        u[i + 1] = (s2 & 0xFFFFFFFF) as u32;
+        cy = s2 >> 32;
+        let mut k: i64 = i + 2;
+        while k < 16 && cy != 0 {
+            let s3: i64 = (u[k] as i64) + cy;
+            u[k] = (s3 & 0xFFFFFFFF) as u32;
+            cy = s3 >> 32;
+            k = k + 1;
+        }
+        i = i + 1;
+    }
+
+
+
+
+
+    let mut pass: i64 = 0;
+    while pass < 8 {
+        let mut any: i64 = 0;
+        let mut i2: i64 = 8;
+        while i2 < 16 {
+            let h: i64 = u[i2] as i64;
+            if h != 0 {
+                any = 1;
+                let hc: i64 = h * 977;
+                let pos: i64 = i2 - 8;
+                u[i2] = 0;
+                let s1: i64 = (u[pos] as i64) + (hc & 0xFFFFFFFF);
+                u[pos] = (s1 & 0xFFFFFFFF) as u32;
+                let mut cy: i64 = s1 >> 32;
+                let s2: i64 = (u[pos + 1] as i64) + (hc >> 32) + h + cy;
+                u[pos + 1] = (s2 & 0xFFFFFFFF) as u32;
+                cy = s2 >> 32;
+                let mut k: i64 = pos + 2;
+                while k < 16 && cy != 0 {
+                    let s3: i64 = (u[k] as i64) + cy;
+                    u[k] = (s3 & 0xFFFFFFFF) as u32;
+                    cy = s3 >> 32;
+                    k = k + 1;
+                }
+            }
+            i2 = i2 + 1;
+        }
+        if any == 0 {
+            pass = 8;
+        } else {
+            pass = pass + 1;
+        }
+    }
+
+    return fe_norm(u[7], u[6], u[5], u[4], u[3], u[2], u[1], u[0]);
+}
+
+
+
+pub fn fe_sqr_ref(a: P8) -> P8 {
+    return fe_mul(a, a);
+}
+
+
+pub const PM2: [u32; 8] = [0xFFFFFC2D, 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF];
+
+
+
+pub const PS4: [u32; 8] = [0xBFFFFF0C, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x3FFFFFFF];
+
+
+
+pub fn fe_sqrt(a: P8) -> P8 {
+    let mut r = a;
+    let mut i: i64 = 252;
+    while i >= 0 {
+        r = fe_sqr(r);
+        let w: i64 = i / 32;
+        let b: i64 = i % 32;
+        let bit: i64 = ((PS4[w] as i64) >> b) & 1;
+        if bit == 1 {
+            r = fe_mul(r, a);
+        }
+        i = i - 1;
+    }
+    return r;
+}
+
+
+
+
+
+
+
+pub fn fe_inv_ref(a: P8) -> P8 {
+    let mut r = a;
+    let mut i: i64 = 254;
+    while i >= 0 {
+        r = fe_sqr(r);
+        let w: i64 = i / 32;
+        let b: i64 = i % 32;
+        let bit: i64 = ((PM2[w] as i64) >> b) & 1;
+        if bit == 1 {
+            r = fe_mul(r, a);
+        }
+        i = i - 1;
+    }
+    return r;
+}

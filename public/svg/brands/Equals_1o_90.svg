@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Dieselbe „=" aus der 1o-Marke wie `Equals_1o.svg`, aber um 90° **im Uhrzeigersinn** gedreht —
+  genau das Bild, das die Design-Seite (`#/design/brand-slogan`, Zeile „SVG (Marke)") in der
+  90°-Zelle zeigt (`transform: rotate(90deg)` um die Mitte).
+
+  Warum eine eigene Datei statt einer Drehung am Verbraucher: das 24er-Raster bleibt erhalten, die
+  Datei ist allein verwendbar (Favicon, Poster, externe Ablage) und keine Kante wird vom Browser
+  gesampelt.
+
+  Rechnung: beide `rect` aus `Equals_1o.svg` um die Mitte (12, 12) im Uhrzeigersinn gedreht
+  ((x, y) → (12 − (y − 12), 12 + (x − 12))) — aus „oben/unten" wird „rechts/links":
+
+    Grid            24 × 24 (wie `Equals_1o.svg`)
+    Länge           beide Linien y 2.4 … 21.6  (19.2 — **gleich lang**)
+    Stärke rechts   2.4 Einheiten  (die ehemals obere, dickere Linie)
+    Stärke links    1.2 Einheiten  (Verhältnis 8 : 4 wie die px-Vorgabe)
+    Abstand         1.8 Einheiten  (Lücke zwischen den Linien, Verhältnis 6 wie die px-Vorgabe)
+    Tinte           x 9.3 … 14.7, Mitte 12
+    Ecken           0 — **scharf** (wie die Vorgabe; `rx` nur, wenn bewusst gerundet wird)
+-->
+<svg
+   fill="currentColor"
+   version="1.1"
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   shape-rendering="geometricPrecision"
+   xmlns="http://www.w3.org/2000/svg">
+  <rect x="9.3" y="2.4" width="1.2" height="19.2" />
+  <rect x="12.3" y="2.4" width="2.4" height="19.2" />
+</svg>

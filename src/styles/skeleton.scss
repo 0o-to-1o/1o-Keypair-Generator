@@ -1,0 +1,134 @@
+// Trimmed copy of `0o-frontend/src/styles/skeleton.scss`.
+//
+// 0o's original generates ~26 000 utility rules (spacing in 0.25 px steps, margins 0–600 px,
+// widths 0–100 %, …) and ships a 1.1 MB stylesheet. For a 300 kB standalone app that is dead
+// weight, so this file keeps **only**:
+//
+//   • the base element rules every component relies on (the double-rule button, `.button-text`),
+//   • a compact utility set on a 6-step scale — the same class names 0o uses, so markup written
+//     for 0o keeps working.
+//
+// Colour, typography and theme tokens come from `colours.scss` / `themes.scss` unchanged.
+
+// ── base elements ───────────────────────────────────────────────────────────
+
+button {
+  cursor: pointer;
+  border-radius: 6px;
+  max-height: 38px;
+  border: 4px double var(--border, rgba(0, 0, 0, 0.06));
+  transition: border-color 120ms ease;
+  color: var(--text, #141413);
+  font-family: inherit;
+}
+
+.button-text {
+  padding: 0.5rem 0.75rem !important;
+  font-size: 1rem;
+  font-weight: 800;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.square {
+  aspect-ratio: 1 / 1;
+}
+
+// ── utilities ───────────────────────────────────────────────────────────────
+
+.flex-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.center-x {
+  display: flex;
+  justify-content: center;
+}
+
+.center-y {
+  display: flex;
+  align-items: center;
+}
+
+.space-between {
+  justify-content: space-between;
+}
+
+.space-around {
+  justify-content: space-around;
+}
+
+// `space-evenly` was missing from the trimmed copy although 0o has it (skeleton.scss:571) — a
+// class name in the markup without a rule silently does nothing (`justify-content: normal`).
+.space-evenly {
+  justify-content: space-evenly;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.h-100 {
+  height: 100%;
+}
+
+.m-auto {
+  margin: auto;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+$space-steps: (
+  '0_25': 0.25rem,
+  '0_5': 0.5rem,
+  '0_75': 0.75rem,
+  '1': 1rem,
+  '1_5': 1.5rem,
+  '2': 2rem,
+);
+
+$spacing-properties: (
+  'm': margin,
+  'mt': margin-top,
+  'mb': margin-bottom,
+  'ml': margin-left,
+  'mr': margin-right,
+  'p': padding,
+  'pt': padding-top,
+  'pb': padding-bottom,
+  'pl': padding-left,
+  'pr': padding-right,
+  'gap': gap,
+);
+
+@each $name, $property in $spacing-properties {
+  @each $step, $value in $space-steps {
+    .#{$name}-#{$step} {
+      #{$property}: $value;
+    }
+  }
+}

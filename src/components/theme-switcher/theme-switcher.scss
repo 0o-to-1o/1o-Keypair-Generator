@@ -1,0 +1,86 @@
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    max-height: none;
+  }
+
+  // A vertical list is placed *below* the trigger: the default `.dropside-content` centres itself
+  // over the trigger (`top: 50%` + `translate(-50%, -50%)`), which would hide the trigger and drag
+  // the panel up across the page (AGENTS #31 in the 0o repo).
+  &__panel {
+    flex-direction: column;
+    top: 100%;
+    margin-top: 0.35rem;
+    transform: translateX(-50%);
+    height: auto;
+    min-height: 0;
+    min-width: 10.5rem;
+    padding: 0.35rem;
+    gap: 0.15rem;
+    border: 1px solid var(--menu-border);
+    background-color: var(--menu-background);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  // One row per theme: icon, name, and — for the committed one — a check at the right edge.
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--menu-text);
+    // A `<button>` keeps the UA font (13.3 px) unless told otherwise — `font: inherit` is what makes
+    // the label the same size as the trigger row (0o learned the same in its disclosure toggles).
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    max-height: none;
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+
+    &.is-active {
+      // The committed theme gets the filled surface (no check icon, 2026-10-18). `--menu-text`
+      // mixed over the panel is the opposite colour in every theme and stronger than `--menu-hover`.
+      // The label itself stays `--menu-text`: `--primary-ink` is a muted accent and made the chosen
+      // row read *weaker* than the others once the check was gone.
+      font-weight: 700;
+      color: var(--menu-text);
+      background-color: color-mix(in srgb, var(--menu-text) 18%, transparent);
+    }
+  }
+
+  &__label {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+// In the flipper's column menu the panel opens to the right of its row: below would cover the rows
+// underneath, and the menu is only as wide as a label. Two classes, so this wins over the base
+// panel rule whatever the stylesheet order is.
+.theme-switcher .theme-switcher__panel--row {
+  top: 0;
+  left: 100%;
+  margin-top: 0;
+  margin-left: 0.35rem;
+  transform: none;
+}

@@ -1,0 +1,205 @@
+
+
+
+
+
+
+
+
+
+
+pub struct P2 {
+    a: u32,
+    b: u32,
+}
+
+pub struct P4 {
+    a: P2,
+    b: P2,
+}
+
+
+pub struct P64 {
+    a: i64,
+    b: i64,
+}
+
+pub struct P8 {
+    a: P64,
+    b: P64,
+}
+
+
+pub fn join32(hi: u32, lo: u32) -> i64 {
+    let t: i64 = hi as i64;
+    let u: i64 = lo as i64;
+    let s: i64 = t << 32;
+    return s | u;
+}
+
+
+
+pub fn hi32(x: i64) -> u32 {
+    let t: i64 = x >> 32;
+    let w: u32 = t as u32;
+    return w;
+}
+
+pub fn lo32(x: i64) -> u32 {
+    let t: i64 = x & 0xFFFFFFFF;
+    let w: u32 = t as u32;
+    return w;
+}
+
+pub fn pack8(a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32) -> P8 {
+    return P8 { a: P64 { a: join32(a, b), b: join32(c, d) }, b: P64 { a: join32(e, f), b: join32(g, h) } };
+}
+
+
+
+
+
+
+
+pub fn pack4(a: i64, b: i64, c: i64, d: i64) -> P8 {
+    return P8 { a: P64 { a: a, b: b }, b: P64 { a: c, b: d } };
+}
+
+pub fn fa(p: P8) -> u32 {
+    return hi32(p.a.a);
+}
+
+pub fn fb(p: P8) -> u32 {
+    return lo32(p.a.a);
+}
+
+pub fn fc(p: P8) -> u32 {
+    return hi32(p.a.b);
+}
+
+pub fn fd(p: P8) -> u32 {
+    return lo32(p.a.b);
+}
+
+pub fn fe(p: P8) -> u32 {
+    return hi32(p.b.a);
+}
+
+pub fn ff(p: P8) -> u32 {
+    return lo32(p.b.a);
+}
+
+pub fn fg(p: P8) -> u32 {
+    return hi32(p.b.b);
+}
+
+pub fn fh(p: P8) -> u32 {
+    return lo32(p.b.b);
+}
+
+pub struct Q2 {
+    a: i64,
+    b: i64,
+}
+
+pub struct Q4 {
+    a: Q2,
+    b: Q2,
+}
+
+pub struct Q8 {
+    a: Q4,
+    b: Q4,
+}
+
+pub fn pack8q(a: i64, b: i64, c: i64, d: i64, e: i64, f: i64, g: i64, h: i64) -> Q8 {
+    return Q8 { a: Q4 { a: Q2 { a: a, b: b }, b: Q2 { a: c, b: d } }, b: Q4 { a: Q2 { a: e, b: f }, b: Q2 { a: g, b: h } } };
+}
+
+pub fn qa(p: Q8) -> i64 {
+    return p.a.a.a;
+}
+
+pub fn qb(p: Q8) -> i64 {
+    return p.a.a.b;
+}
+
+pub fn qc(p: Q8) -> i64 {
+    return p.a.b.a;
+}
+
+pub fn qd(p: Q8) -> i64 {
+    return p.a.b.b;
+}
+
+pub fn qe(p: Q8) -> i64 {
+    return p.b.a.a;
+}
+
+pub fn qf(p: Q8) -> i64 {
+    return p.b.a.b;
+}
+
+pub fn qg(p: Q8) -> i64 {
+    return p.b.b.a;
+}
+
+pub fn qh(p: Q8) -> i64 {
+    return p.b.b.b;
+}
+
+pub fn chk(p: P8, x0: u32, x1: u32, x2: u32, x3: u32, x4: u32, x5: u32, x6: u32, x7: u32) -> i64 {
+    if fa(p) != x0 {
+        return 0;
+    }
+    if fb(p) != x1 {
+        return 1;
+    }
+    if fc(p) != x2 {
+        return 2;
+    }
+    if fd(p) != x3 {
+        return 3;
+    }
+    if fe(p) != x4 {
+        return 4;
+    }
+    if ff(p) != x5 {
+        return 5;
+    }
+    if fg(p) != x6 {
+        return 6;
+    }
+    if fh(p) != x7 {
+        return 7;
+    }
+    return -1;
+}
+
+pub fn chkq(p: Q8, x0: i64, x1: i64, x2: i64, x3: i64, x4: i64, x5: i64, x6: i64, x7: i64) -> i64 {
+    if qa(p) != x0 {
+        return 0;
+    }
+    if qb(p) != x1 {
+        return 1;
+    }
+    if qc(p) != x2 {
+        return 2;
+    }
+    if qd(p) != x3 {
+        return 3;
+    }
+    if qe(p) != x4 {
+        return 4;
+    }
+    if qf(p) != x5 {
+        return 5;
+    }
+    if qg(p) != x6 {
+        return 6;
+    }
+    if qh(p) != x7 {
+        return 7;
+    }
+    return -1;
+}

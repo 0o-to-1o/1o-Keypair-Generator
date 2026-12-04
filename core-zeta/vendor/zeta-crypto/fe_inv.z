@@ -1,0 +1,802 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn fe_inv_fermat(a: P8) -> P8 {
+    let mut t: P8 = a;
+    let mut r: P8 = a;
+
+    t = a;
+    t = fe_sqr(t);
+    let x2 = fe_mul(t, a);
+
+    t = x2;
+    t = fe_sqr(t);
+    let x3 = fe_mul(t, a);
+
+    t = x3;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x6 = fe_mul(t, x3);
+
+    t = x6;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x9 = fe_mul(t, x3);
+
+    t = x9;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x11 = fe_mul(t, x2);
+
+    t = x11;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x22 = fe_mul(t, x11);
+
+    t = x22;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x44 = fe_mul(t, x22);
+
+    t = x44;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x88 = fe_mul(t, x44);
+
+    t = x88;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x176 = fe_mul(t, x88);
+
+    t = x176;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x220 = fe_mul(t, x44);
+
+    t = x220;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let x223 = fe_mul(t, x3);
+
+    t = x3;
+    t = fe_sqr(t);
+    let x15 = fe_mul(t, a);
+
+    t = x15;
+    t = fe_sqr(t);
+    let x45 = fe_mul(t, x15);
+
+    t = x22;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    let xr = fe_mul(t, x45);
+
+    t = x223;
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    t = fe_sqr(t);
+    r = fe_mul(t, xr);
+    return r;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn fe_inv(a: P8) -> P8 {
+
+    let mut u0: i64 = fh(a) as i64;
+    let mut u1: i64 = fg(a) as i64;
+    let mut u2: i64 = ff(a) as i64;
+    let mut u3: i64 = fe(a) as i64;
+    let mut u4: i64 = fd(a) as i64;
+    let mut u5: i64 = fc(a) as i64;
+    let mut u6: i64 = fb(a) as i64;
+    let mut u7: i64 = fa(a) as i64;
+    let mut v0: i64 = 0xFFFFFC2F;
+    let mut v1: i64 = 0xFFFFFFFE;
+    let mut v2: i64 = 0xFFFFFFFF;
+    let mut v3: i64 = 0xFFFFFFFF;
+    let mut v4: i64 = 0xFFFFFFFF;
+    let mut v5: i64 = 0xFFFFFFFF;
+    let mut v6: i64 = 0xFFFFFFFF;
+    let mut v7: i64 = 0xFFFFFFFF;
+
+    let mut p0: i64 = 1;
+    let mut p1: i64 = 0;
+    let mut p2: i64 = 0;
+    let mut p3: i64 = 0;
+    let mut p4: i64 = 0;
+    let mut p5: i64 = 0;
+    let mut p6: i64 = 0;
+    let mut p7: i64 = 0;
+    let mut q0: i64 = 0;
+    let mut q1: i64 = 0;
+    let mut q2: i64 = 0;
+    let mut q3: i64 = 0;
+    let mut q4: i64 = 0;
+    let mut q5: i64 = 0;
+    let mut q6: i64 = 0;
+    let mut q7: i64 = 0;
+    let mut done: i64 = 0;
+    let mut bad: i64 = 0;
+    let mut guard: i64 = 0;
+
+    while done == 0 {
+
+        let uz: i64 = u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7;
+        let vz: i64 = v0 | v1 | v2 | v3 | v4 | v5 | v6 | v7;
+        let uo: i64 = (u0 ^ 1) | u1 | u2 | u3 | u4 | u5 | u6 | u7;
+        let vo: i64 = (v0 ^ 1) | v1 | v2 | v3 | v4 | v5 | v6 | v7;
+        let uv: i64 = (u0 ^ v0) | (u1 ^ v1) | (u2 ^ v2) | (u3 ^ v3) | (u4 ^ v4) | (u5 ^ v5) | (u6 ^ v6) | (u7 ^ v7);
+        if uz == 0 {
+            bad = 1;
+            done = 1;
+        }
+        if vz == 0 {
+            bad = 1;
+            done = 1;
+        }
+        if uo == 0 {
+            done = 1;
+        }
+        if vo == 0 {
+            done = 1;
+        }
+
+        if uv == 0 {
+            bad = 1;
+            done = 1;
+        }
+
+        if done == 0 {
+
+            let mut eu1: i64 = u0 & 1;
+            let mut sc: i64 = 0;
+            while eu1 == 0 {
+                sc = sc + 1;
+                let su20: i64 = (u0 >> 1) + (u1 & 1) * 0x80000000;
+                let su21: i64 = (u1 >> 1) + (u2 & 1) * 0x80000000;
+                let su22: i64 = (u2 >> 1) + (u3 & 1) * 0x80000000;
+                let su23: i64 = (u3 >> 1) + (u4 & 1) * 0x80000000;
+                let su24: i64 = (u4 >> 1) + (u5 & 1) * 0x80000000;
+                let su25: i64 = (u5 >> 1) + (u6 & 1) * 0x80000000;
+                let su26: i64 = (u6 >> 1) + (u7 & 1) * 0x80000000;
+                let su27: i64 = u7 >> 1;
+                let h30: i64 = (p0 >> 1) + (p1 & 1) * 0x80000000;
+                let h31: i64 = (p1 >> 1) + (p2 & 1) * 0x80000000;
+                let h32: i64 = (p2 >> 1) + (p3 & 1) * 0x80000000;
+                let h33: i64 = (p3 >> 1) + (p4 & 1) * 0x80000000;
+                let h34: i64 = (p4 >> 1) + (p5 & 1) * 0x80000000;
+                let h35: i64 = (p5 >> 1) + (p6 & 1) * 0x80000000;
+                let h36: i64 = (p6 >> 1) + (p7 & 1) * 0x80000000;
+                let h37: i64 = p7 >> 1;
+                let s50: i64 = h30 + 0x7ffffe18;
+                let n140: i64 = s50 & 0xFFFFFFFF;
+                let s51: i64 = h31 + 0xffffffff + (s50 >> 32);
+                let n141: i64 = s51 & 0xFFFFFFFF;
+                let s52: i64 = h32 + 0xffffffff + (s51 >> 32);
+                let n142: i64 = s52 & 0xFFFFFFFF;
+                let s53: i64 = h33 + 0xffffffff + (s52 >> 32);
+                let n143: i64 = s53 & 0xFFFFFFFF;
+                let s54: i64 = h34 + 0xffffffff + (s53 >> 32);
+                let n144: i64 = s54 & 0xFFFFFFFF;
+                let s55: i64 = h35 + 0xffffffff + (s54 >> 32);
+                let n145: i64 = s55 & 0xFFFFFFFF;
+                let s56: i64 = h36 + 0xffffffff + (s55 >> 32);
+                let n146: i64 = s56 & 0xFFFFFFFF;
+                let s57: i64 = h37 + 0x7fffffff + (s56 >> 32);
+                let n147: i64 = s57 & 0xFFFFFFFF;
+                let o6: i64 = p0 & 1;
+                if o6 == 1 {
+                    p0 = n140;
+                    p1 = n141;
+                    p2 = n142;
+                    p3 = n143;
+                    p4 = n144;
+                    p5 = n145;
+                    p6 = n146;
+                    p7 = n147;
+                } else {
+                    p0 = h30;
+                    p1 = h31;
+                    p2 = h32;
+                    p3 = h33;
+                    p4 = h34;
+                    p5 = h35;
+                    p6 = h36;
+                    p7 = h37;
+                }
+                u0 = su20;
+                u1 = su21;
+                u2 = su22;
+                u3 = su23;
+                u4 = su24;
+                u5 = su25;
+                u6 = su26;
+                u7 = su27;
+                if sc > 512 {
+                    bad = 1;
+                    done = 1;
+                    u0 = 1;
+                }
+                eu1 = u0 & 1;
+            }
+
+            let mut ev7: i64 = v0 & 1;
+            let mut sd: i64 = 0;
+            while ev7 == 0 {
+                sd = sd + 1;
+                let sv80: i64 = (v0 >> 1) + (v1 & 1) * 0x80000000;
+                let sv81: i64 = (v1 >> 1) + (v2 & 1) * 0x80000000;
+                let sv82: i64 = (v2 >> 1) + (v3 & 1) * 0x80000000;
+                let sv83: i64 = (v3 >> 1) + (v4 & 1) * 0x80000000;
+                let sv84: i64 = (v4 >> 1) + (v5 & 1) * 0x80000000;
+                let sv85: i64 = (v5 >> 1) + (v6 & 1) * 0x80000000;
+                let sv86: i64 = (v6 >> 1) + (v7 & 1) * 0x80000000;
+                let sv87: i64 = v7 >> 1;
+                let h90: i64 = (q0 >> 1) + (q1 & 1) * 0x80000000;
+                let h91: i64 = (q1 >> 1) + (q2 & 1) * 0x80000000;
+                let h92: i64 = (q2 >> 1) + (q3 & 1) * 0x80000000;
+                let h93: i64 = (q3 >> 1) + (q4 & 1) * 0x80000000;
+                let h94: i64 = (q4 >> 1) + (q5 & 1) * 0x80000000;
+                let h95: i64 = (q5 >> 1) + (q6 & 1) * 0x80000000;
+                let h96: i64 = (q6 >> 1) + (q7 & 1) * 0x80000000;
+                let h97: i64 = q7 >> 1;
+                let s110: i64 = h90 + 0x7ffffe18;
+                let n1100: i64 = s110 & 0xFFFFFFFF;
+                let s111: i64 = h91 + 0xffffffff + (s110 >> 32);
+                let n1101: i64 = s111 & 0xFFFFFFFF;
+                let s112: i64 = h92 + 0xffffffff + (s111 >> 32);
+                let n1102: i64 = s112 & 0xFFFFFFFF;
+                let s113: i64 = h93 + 0xffffffff + (s112 >> 32);
+                let n1103: i64 = s113 & 0xFFFFFFFF;
+                let s114: i64 = h94 + 0xffffffff + (s113 >> 32);
+                let n1104: i64 = s114 & 0xFFFFFFFF;
+                let s115: i64 = h95 + 0xffffffff + (s114 >> 32);
+                let n1105: i64 = s115 & 0xFFFFFFFF;
+                let s116: i64 = h96 + 0xffffffff + (s115 >> 32);
+                let n1106: i64 = s116 & 0xFFFFFFFF;
+                let s117: i64 = h97 + 0x7fffffff + (s116 >> 32);
+                let n1107: i64 = s117 & 0xFFFFFFFF;
+                let o12: i64 = q0 & 1;
+                if o12 == 1 {
+                    q0 = n1100;
+                    q1 = n1101;
+                    q2 = n1102;
+                    q3 = n1103;
+                    q4 = n1104;
+                    q5 = n1105;
+                    q6 = n1106;
+                    q7 = n1107;
+                } else {
+                    q0 = h90;
+                    q1 = h91;
+                    q2 = h92;
+                    q3 = h93;
+                    q4 = h94;
+                    q5 = h95;
+                    q6 = h96;
+                    q7 = h97;
+                }
+                v0 = sv80;
+                v1 = sv81;
+                v2 = sv82;
+                v3 = sv83;
+                v4 = sv84;
+                v5 = sv85;
+                v6 = sv86;
+                v7 = sv87;
+                if sd > 512 {
+                    bad = 1;
+                    done = 1;
+                    v0 = 1;
+                }
+                ev7 = v0 & 1;
+            }
+
+            if bad == 0 {
+                let mut bw15: i64 = 0;
+                let r140: i64 = u0 - v0;
+                let mut d130: i64 = r140;
+                if r140 < 0 { d130 = r140 + 0x100000000; bw15 = 1; }
+                if r140 >= 0 { bw15 = 0; }
+                let r141: i64 = u1 - v1 - bw15;
+                let mut d131: i64 = r141;
+                if r141 < 0 { d131 = r141 + 0x100000000; bw15 = 1; }
+                if r141 >= 0 { bw15 = 0; }
+                let r142: i64 = u2 - v2 - bw15;
+                let mut d132: i64 = r142;
+                if r142 < 0 { d132 = r142 + 0x100000000; bw15 = 1; }
+                if r142 >= 0 { bw15 = 0; }
+                let r143: i64 = u3 - v3 - bw15;
+                let mut d133: i64 = r143;
+                if r143 < 0 { d133 = r143 + 0x100000000; bw15 = 1; }
+                if r143 >= 0 { bw15 = 0; }
+                let r144: i64 = u4 - v4 - bw15;
+                let mut d134: i64 = r144;
+                if r144 < 0 { d134 = r144 + 0x100000000; bw15 = 1; }
+                if r144 >= 0 { bw15 = 0; }
+                let r145: i64 = u5 - v5 - bw15;
+                let mut d135: i64 = r145;
+                if r145 < 0 { d135 = r145 + 0x100000000; bw15 = 1; }
+                if r145 >= 0 { bw15 = 0; }
+                let r146: i64 = u6 - v6 - bw15;
+                let mut d136: i64 = r146;
+                if r146 < 0 { d136 = r146 + 0x100000000; bw15 = 1; }
+                if r146 >= 0 { bw15 = 0; }
+                let r147: i64 = u7 - v7 - bw15;
+                let mut d137: i64 = r147;
+                if r147 < 0 { d137 = r147 + 0x100000000; bw15 = 1; }
+                if r147 >= 0 { bw15 = 0; }
+                if bw15 == 0 {
+                    u0 = d130;
+                    u1 = d131;
+                    u2 = d132;
+                    u3 = d133;
+                    u4 = d134;
+                    u5 = d135;
+                    u6 = d136;
+                    u7 = d137;
+
+                    let mut bw18: i64 = 0;
+                    let r170: i64 = p0 - q0;
+                    let mut e160: i64 = r170;
+                    if r170 < 0 { e160 = r170 + 0x100000000; bw18 = 1; }
+                    if r170 >= 0 { bw18 = 0; }
+                    let r171: i64 = p1 - q1 - bw18;
+                    let mut e161: i64 = r171;
+                    if r171 < 0 { e161 = r171 + 0x100000000; bw18 = 1; }
+                    if r171 >= 0 { bw18 = 0; }
+                    let r172: i64 = p2 - q2 - bw18;
+                    let mut e162: i64 = r172;
+                    if r172 < 0 { e162 = r172 + 0x100000000; bw18 = 1; }
+                    if r172 >= 0 { bw18 = 0; }
+                    let r173: i64 = p3 - q3 - bw18;
+                    let mut e163: i64 = r173;
+                    if r173 < 0 { e163 = r173 + 0x100000000; bw18 = 1; }
+                    if r173 >= 0 { bw18 = 0; }
+                    let r174: i64 = p4 - q4 - bw18;
+                    let mut e164: i64 = r174;
+                    if r174 < 0 { e164 = r174 + 0x100000000; bw18 = 1; }
+                    if r174 >= 0 { bw18 = 0; }
+                    let r175: i64 = p5 - q5 - bw18;
+                    let mut e165: i64 = r175;
+                    if r175 < 0 { e165 = r175 + 0x100000000; bw18 = 1; }
+                    if r175 >= 0 { bw18 = 0; }
+                    let r176: i64 = p6 - q6 - bw18;
+                    let mut e166: i64 = r176;
+                    if r176 < 0 { e166 = r176 + 0x100000000; bw18 = 1; }
+                    if r176 >= 0 { bw18 = 0; }
+                    let r177: i64 = p7 - q7 - bw18;
+                    let mut e167: i64 = r177;
+                    if r177 < 0 { e167 = r177 + 0x100000000; bw18 = 1; }
+                    if r177 >= 0 { bw18 = 0; }
+                    let s200: i64 = e160 + 0xfffffc2f;
+                    let o190: i64 = s200 & 0xFFFFFFFF;
+                    let s201: i64 = e161 + 0xfffffffe + (s200 >> 32);
+                    let o191: i64 = s201 & 0xFFFFFFFF;
+                    let s202: i64 = e162 + 0xffffffff + (s201 >> 32);
+                    let o192: i64 = s202 & 0xFFFFFFFF;
+                    let s203: i64 = e163 + 0xffffffff + (s202 >> 32);
+                    let o193: i64 = s203 & 0xFFFFFFFF;
+                    let s204: i64 = e164 + 0xffffffff + (s203 >> 32);
+                    let o194: i64 = s204 & 0xFFFFFFFF;
+                    let s205: i64 = e165 + 0xffffffff + (s204 >> 32);
+                    let o195: i64 = s205 & 0xFFFFFFFF;
+                    let s206: i64 = e166 + 0xffffffff + (s205 >> 32);
+                    let o196: i64 = s206 & 0xFFFFFFFF;
+                    let s207: i64 = e167 + 0xffffffff + (s206 >> 32);
+                    let o197: i64 = s207 & 0xFFFFFFFF;
+                    if bw18 == 1 {
+                        p0 = o190;
+                        p1 = o191;
+                        p2 = o192;
+                        p3 = o193;
+                        p4 = o194;
+                        p5 = o195;
+                        p6 = o196;
+                        p7 = o197;
+                    } else {
+                        p0 = e160;
+                        p1 = e161;
+                        p2 = e162;
+                        p3 = e163;
+                        p4 = e164;
+                        p5 = e165;
+                        p6 = e166;
+                        p7 = e167;
+                    }
+                } else {
+
+                    let mut bw23: i64 = 0;
+                    let r220: i64 = v0 - u0;
+                    let mut f210: i64 = r220;
+                    if r220 < 0 { f210 = r220 + 0x100000000; bw23 = 1; }
+                    if r220 >= 0 { bw23 = 0; }
+                    let r221: i64 = v1 - u1 - bw23;
+                    let mut f211: i64 = r221;
+                    if r221 < 0 { f211 = r221 + 0x100000000; bw23 = 1; }
+                    if r221 >= 0 { bw23 = 0; }
+                    let r222: i64 = v2 - u2 - bw23;
+                    let mut f212: i64 = r222;
+                    if r222 < 0 { f212 = r222 + 0x100000000; bw23 = 1; }
+                    if r222 >= 0 { bw23 = 0; }
+                    let r223: i64 = v3 - u3 - bw23;
+                    let mut f213: i64 = r223;
+                    if r223 < 0 { f213 = r223 + 0x100000000; bw23 = 1; }
+                    if r223 >= 0 { bw23 = 0; }
+                    let r224: i64 = v4 - u4 - bw23;
+                    let mut f214: i64 = r224;
+                    if r224 < 0 { f214 = r224 + 0x100000000; bw23 = 1; }
+                    if r224 >= 0 { bw23 = 0; }
+                    let r225: i64 = v5 - u5 - bw23;
+                    let mut f215: i64 = r225;
+                    if r225 < 0 { f215 = r225 + 0x100000000; bw23 = 1; }
+                    if r225 >= 0 { bw23 = 0; }
+                    let r226: i64 = v6 - u6 - bw23;
+                    let mut f216: i64 = r226;
+                    if r226 < 0 { f216 = r226 + 0x100000000; bw23 = 1; }
+                    if r226 >= 0 { bw23 = 0; }
+                    let r227: i64 = v7 - u7 - bw23;
+                    let mut f217: i64 = r227;
+                    if r227 < 0 { f217 = r227 + 0x100000000; bw23 = 1; }
+                    if r227 >= 0 { bw23 = 0; }
+                    v0 = f210;
+                    v1 = f211;
+                    v2 = f212;
+                    v3 = f213;
+                    v4 = f214;
+                    v5 = f215;
+                    v6 = f216;
+                    v7 = f217;
+                    let mut bw26: i64 = 0;
+                    let r250: i64 = q0 - p0;
+                    let mut e240: i64 = r250;
+                    if r250 < 0 { e240 = r250 + 0x100000000; bw26 = 1; }
+                    if r250 >= 0 { bw26 = 0; }
+                    let r251: i64 = q1 - p1 - bw26;
+                    let mut e241: i64 = r251;
+                    if r251 < 0 { e241 = r251 + 0x100000000; bw26 = 1; }
+                    if r251 >= 0 { bw26 = 0; }
+                    let r252: i64 = q2 - p2 - bw26;
+                    let mut e242: i64 = r252;
+                    if r252 < 0 { e242 = r252 + 0x100000000; bw26 = 1; }
+                    if r252 >= 0 { bw26 = 0; }
+                    let r253: i64 = q3 - p3 - bw26;
+                    let mut e243: i64 = r253;
+                    if r253 < 0 { e243 = r253 + 0x100000000; bw26 = 1; }
+                    if r253 >= 0 { bw26 = 0; }
+                    let r254: i64 = q4 - p4 - bw26;
+                    let mut e244: i64 = r254;
+                    if r254 < 0 { e244 = r254 + 0x100000000; bw26 = 1; }
+                    if r254 >= 0 { bw26 = 0; }
+                    let r255: i64 = q5 - p5 - bw26;
+                    let mut e245: i64 = r255;
+                    if r255 < 0 { e245 = r255 + 0x100000000; bw26 = 1; }
+                    if r255 >= 0 { bw26 = 0; }
+                    let r256: i64 = q6 - p6 - bw26;
+                    let mut e246: i64 = r256;
+                    if r256 < 0 { e246 = r256 + 0x100000000; bw26 = 1; }
+                    if r256 >= 0 { bw26 = 0; }
+                    let r257: i64 = q7 - p7 - bw26;
+                    let mut e247: i64 = r257;
+                    if r257 < 0 { e247 = r257 + 0x100000000; bw26 = 1; }
+                    if r257 >= 0 { bw26 = 0; }
+                    let s280: i64 = e240 + 0xfffffc2f;
+                    let o270: i64 = s280 & 0xFFFFFFFF;
+                    let s281: i64 = e241 + 0xfffffffe + (s280 >> 32);
+                    let o271: i64 = s281 & 0xFFFFFFFF;
+                    let s282: i64 = e242 + 0xffffffff + (s281 >> 32);
+                    let o272: i64 = s282 & 0xFFFFFFFF;
+                    let s283: i64 = e243 + 0xffffffff + (s282 >> 32);
+                    let o273: i64 = s283 & 0xFFFFFFFF;
+                    let s284: i64 = e244 + 0xffffffff + (s283 >> 32);
+                    let o274: i64 = s284 & 0xFFFFFFFF;
+                    let s285: i64 = e245 + 0xffffffff + (s284 >> 32);
+                    let o275: i64 = s285 & 0xFFFFFFFF;
+                    let s286: i64 = e246 + 0xffffffff + (s285 >> 32);
+                    let o276: i64 = s286 & 0xFFFFFFFF;
+                    let s287: i64 = e247 + 0xffffffff + (s286 >> 32);
+                    let o277: i64 = s287 & 0xFFFFFFFF;
+                    if bw26 == 1 {
+                        q0 = o270;
+                        q1 = o271;
+                        q2 = o272;
+                        q3 = o273;
+                        q4 = o274;
+                        q5 = o275;
+                        q6 = o276;
+                        q7 = o277;
+                    } else {
+                        q0 = e240;
+                        q1 = e241;
+                        q2 = e242;
+                        q3 = e243;
+                        q4 = e244;
+                        q5 = e245;
+                        q6 = e246;
+                        q7 = e247;
+                    }
+                }
+            }
+        }
+        guard = guard + 1;
+        if guard > 4096 {
+            bad = 1;
+            done = 1;
+        }
+    }
+
+    if bad == 1 {
+        return fe_zero();
+    }
+    let ve: i64 = (v0 ^ 1) | v1 | v2 | v3 | v4 | v5 | v6 | v7;
+    if ve == 0 {
+        return pack8(q7, q6, q5, q4, q3, q2, q1, q0);
+    }
+    return pack8(p7, p6, p5, p4, p3, p2, p1, p0);
+}

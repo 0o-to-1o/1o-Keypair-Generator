@@ -1,0 +1,115 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const S256_A: u32 = 0x6A09E667;
+pub const S256_B: u32 = 0xBB67AE85;
+pub const S256_C: u32 = 0x3C6EF372;
+pub const S256_D: u32 = 0xA54FF53A;
+pub const S256_E: u32 = 0x510E527F;
+pub const S256_F: u32 = 0x9B05688C;
+pub const S256_G: u32 = 0x1F83D9AB;
+pub const S256_H: u32 = 0x5BE0CD19;
+
+
+pub fn sha5_byte(i: i64, w0: i64, w1: i64, w2: i64, w3: i64, w4: i64) -> i64 {
+    if i < 8 {
+        return (w0 >> (56 - 8 * i)) & 0xFF;
+    }
+    if i < 16 {
+        return (w1 >> (56 - 8 * (i - 8))) & 0xFF;
+    }
+    if i < 24 {
+        return (w2 >> (56 - 8 * (i - 16))) & 0xFF;
+    }
+    if i < 32 {
+        return (w3 >> (56 - 8 * (i - 24))) & 0xFF;
+    }
+    return (w4 >> (56 - 8 * (i - 32))) & 0xFF;
+}
+
+
+
+pub fn sha256_short(w0: i64, w1: i64, w2: i64, w3: i64, w4: i64, len: i64) -> P8 {
+    let mut b: [i64; 64] = [0; 64];
+    let mut i: i64 = 0;
+    while i < len {
+        b[i] = sha5_byte(i, w0, w1, w2, w3, w4);
+        i = i + 1;
+    }
+    b[len] = 0x80;
+    let bl: i64 = len * 8;
+    b[60] = (bl >> 24) & 0xFF;
+    b[61] = (bl >> 16) & 0xFF;
+    b[62] = (bl >> 8) & 0xFF;
+    b[63] = bl & 0xFF;
+
+    let mut u: [u32; 16] = [0; 16];
+    let mut j: i64 = 0;
+    while j < 16 {
+        let o: i64 = j * 4;
+        u[j] = ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) & 0xFFFFFFFF;
+        j = j + 1;
+    }
+
+
+
+    let q0 = u[0];
+    let q1 = u[1];
+    let q2 = u[2];
+    let q3 = u[3];
+    let q4 = u[4];
+    let q5 = u[5];
+    let q6 = u[6];
+    let q7 = u[7];
+    let q8 = u[8];
+    let q9 = u[9];
+    let q10 = u[10];
+    let q11 = u[11];
+    let q12 = u[12];
+    let q13 = u[13];
+    let q14 = u[14];
+    let q15 = u[15];
+    return sha256_compress(S256_A, S256_B, S256_C, S256_D, S256_E, S256_F, S256_G, S256_H, q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15);
+}
+
+
+pub fn sha256_21(w0: i64, w1: i64, w2: i64) -> P8 {
+    return sha256_short(w0, w1, w2, 0, 0, 21);
+}
+
+
+pub fn sha256_digest32(d: P8) -> P8 {
+    let w0: i64 = ((fa(d) as i64) << 32) | (fb(d) as i64);
+    let w1: i64 = ((fc(d) as i64) << 32) | (fd(d) as i64);
+    let w2: i64 = ((fe(d) as i64) << 32) | (ff(d) as i64);
+    let w3: i64 = ((fg(d) as i64) << 32) | (fh(d) as i64);
+    return sha256_short(w0, w1, w2, w3, 0, 32);
+}
+
+
+pub fn sha256d_21(w0: i64, w1: i64, w2: i64) -> P8 {
+    return sha256_digest32(sha256_21(w0, w1, w2));
+}
+
+
+
+
+pub fn sha256_pubkey33(pfx: i64, x: P8) -> P8 {
+    let w0: i64 = (pfx << 56) | ((fa(x) as i64) << 24) | ((fb(x) as i64) >> 8);
+    let w1: i64 = (((fb(x) as i64) & 0xFF) << 56) | ((fc(x) as i64) << 24) | ((fd(x) as i64) >> 8);
+    let w2: i64 = (((fd(x) as i64) & 0xFF) << 56) | ((fe(x) as i64) << 24) | ((ff(x) as i64) >> 8);
+    let w3: i64 = (((ff(x) as i64) & 0xFF) << 56) | ((fg(x) as i64) << 24) | ((fh(x) as i64) >> 8);
+    let w4: i64 = ((fh(x) as i64) & 0xFF) << 56;
+    return sha256_short(w0, w1, w2, w3, w4, 33);
+}

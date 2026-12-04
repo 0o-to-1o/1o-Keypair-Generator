@@ -1,0 +1,327 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const B42_IV_A: u32 = 0x6A09E667;
+pub const B42_IV_B: u32 = 0xBB67AE85;
+pub const B42_IV_C: u32 = 0x3C6EF372;
+pub const B42_IV_D: u32 = 0xA54FF53A;
+pub const B42_IV_E: u32 = 0x510E527F;
+pub const B42_IV_F: u32 = 0x9B05688C;
+pub const B42_IV_G: u32 = 0x1F83D9AB;
+pub const B42_IV_H: u32 = 0x5BE0CD19;
+
+
+
+
+
+
+pub fn sha256_bytes(buf: i64, len: i64) -> P8 {
+    let nb: i64 = (len + 72) / 64;
+    let work: i64 = runtime_malloc(nb * 64 + 64);
+    let mut i: i64 = 0;
+    while i < nb * 64 {
+        mem_set8(work, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < len {
+        mem_set8(work, i, mem_get8(buf, i));
+        i = i + 1;
+    }
+    mem_set8(work, len, 0x80);
+    let bl: i64 = len * 8;
+    mem_set8(work, nb * 64 - 8, (bl >> 56) & 0xFF);
+    mem_set8(work, nb * 64 - 7, (bl >> 48) & 0xFF);
+    mem_set8(work, nb * 64 - 6, (bl >> 40) & 0xFF);
+    mem_set8(work, nb * 64 - 5, (bl >> 32) & 0xFF);
+    mem_set8(work, nb * 64 - 4, (bl >> 24) & 0xFF);
+    mem_set8(work, nb * 64 - 3, (bl >> 16) & 0xFF);
+    mem_set8(work, nb * 64 - 2, (bl >> 8) & 0xFF);
+    mem_set8(work, nb * 64 - 1, bl & 0xFF);
+
+    let mut h: [u32; 8] = [B42_IV_A, B42_IV_B, B42_IV_C, B42_IV_D, B42_IV_E, B42_IV_F, B42_IV_G, B42_IV_H];
+    let mut k: i64 = 0;
+    while k < nb {
+        let o: i64 = k * 64;
+        let mut u: [u32; 16] = [0; 16];
+        let mut j: i64 = 0;
+        while j < 16 {
+            let q: i64 = o + j * 4;
+            u[j] = ((mem_get8(work, q) << 24) | (mem_get8(work, q + 1) << 16) | (mem_get8(work, q + 2) << 8) | mem_get8(work, q + 3)) & 0xFFFFFFFF;
+            j = j + 1;
+        }
+        let h0 = h[0];
+        let h1 = h[1];
+        let h2 = h[2];
+        let h3 = h[3];
+        let h4 = h[4];
+        let h5 = h[5];
+        let h6 = h[6];
+        let h7 = h[7];
+        let m0 = u[0];
+        let m1 = u[1];
+        let m2 = u[2];
+        let m3 = u[3];
+        let m4 = u[4];
+        let m5 = u[5];
+        let m6 = u[6];
+        let m7 = u[7];
+        let m8 = u[8];
+        let m9 = u[9];
+        let m10 = u[10];
+        let m11 = u[11];
+        let m12 = u[12];
+        let m13 = u[13];
+        let m14 = u[14];
+        let m15 = u[15];
+        let st = sha256_compress(h0, h1, h2, h3, h4, h5, h6, h7, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+        h[0] = fa(st);
+        h[1] = fb(st);
+        h[2] = fc(st);
+        h[3] = fd(st);
+        h[4] = fe(st);
+        h[5] = ff(st);
+        h[6] = fg(st);
+        h[7] = fh(st);
+        k = k + 1;
+    }
+    return pack8(h[0] as i64, h[1] as i64, h[2] as i64, h[3] as i64, h[4] as i64, h[5] as i64, h[6] as i64, h[7] as i64);
+}
+
+
+
+
+
+pub fn hmac_sha256(kbuf: i64, klen: i64, mbuf: i64, mlen: i64) -> P8 {
+    let scratch: i64 = runtime_malloc(64 + mlen + 64);
+    let mut i: i64 = 0;
+    while i < 64 {
+        let mut kb: i64 = 0;
+        if i < klen {
+            kb = mem_get8(kbuf, i);
+        }
+        mem_set8(scratch, i, kb ^ 0x36);
+        i = i + 1;
+    }
+    i = 0;
+    while i < mlen {
+        mem_set8(scratch, 64 + i, mem_get8(mbuf, i));
+        i = i + 1;
+    }
+    let inner = sha256_bytes(scratch, 64 + mlen);
+    let dw: [i64; 8] = [fa(inner) as i64, fb(inner) as i64, fc(inner) as i64, fd(inner) as i64, fe(inner) as i64, ff(inner) as i64, fg(inner) as i64, fh(inner) as i64];
+    i = 0;
+    while i < 64 {
+        let mut kb: i64 = 0;
+        if i < klen {
+            kb = mem_get8(kbuf, i);
+        }
+        mem_set8(scratch, i, kb ^ 0x5C);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 32 {
+        mem_set8(scratch, 64 + i, (dw[i / 4] >> (24 - 8 * (i % 4))) & 0xFF);
+        i = i + 1;
+    }
+    return sha256_bytes(scratch, 96);
+}
+
+
+
+
+pub fn pubkey33_bytes(buf: i64, p: Pt) -> i64 {
+    let x = pt_x(p);
+    let par: i64 = (fh(pt_y(p)) as i64) & 1;
+    mem_set8(buf, 0, 2 + par);
+    let w: [i64; 8] = [fa(x) as i64, fb(x) as i64, fc(x) as i64, fd(x) as i64, fe(x) as i64, ff(x) as i64, fg(x) as i64, fh(x) as i64];
+    let mut i: i64 = 0;
+    while i < 32 {
+        mem_set8(buf, 1 + i, (w[i / 4] >> (24 - 8 * (i % 4))) & 0xFF);
+        i = i + 1;
+    }
+    return 33;
+}
+
+
+
+pub fn scalar_add_mod_n(a: P8, b: P8) -> P8 {
+    let aw: [i64; 8] = [fa(a) as i64, fb(a) as i64, fc(a) as i64, fd(a) as i64, fe(a) as i64, ff(a) as i64, fg(a) as i64, fh(a) as i64];
+    let bw: [i64; 8] = [fa(b) as i64, fb(b) as i64, fc(b) as i64, fd(b) as i64, fe(b) as i64, ff(b) as i64, fg(b) as i64, fh(b) as i64];
+    let nw: [i64; 8] = [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFE, 0xBAAEDCE6, 0xAF48A03B, 0xBFD25E8C, 0xD0364141];
+    let mut r: [i64; 8] = [0; 8];
+    let mut carry: i64 = 0;
+    let mut i: i64 = 7;
+    while i >= 0 {
+        let s: i64 = aw[i] + bw[i] + carry;
+        r[i] = s & 0xFFFFFFFF;
+        carry = (s - r[i]) / 0x100000000;
+        i = i - 1;
+    }
+
+    let mut cmp: i64 = 2;
+    if carry > 0 {
+        cmp = 1;
+    } else {
+        i = 0;
+        while i < 8 {
+            if cmp == 2 {
+                if r[i] > nw[i] {
+                    cmp = 1;
+                }
+                if r[i] < nw[i] {
+                    cmp = 0;
+                }
+            }
+            i = i + 1;
+        }
+    }
+
+
+    if cmp >= 1 {
+        let mut borrow: i64 = 0;
+        i = 7;
+        while i >= 0 {
+            let d: i64 = r[i] - nw[i] - borrow;
+            if d < 0 {
+                r[i] = d + 0x100000000;
+                borrow = 1;
+            } else {
+                r[i] = d;
+                borrow = 0;
+            }
+            i = i - 1;
+        }
+    }
+    return pack4(
+        (r[0] << 32) | r[1],
+        (r[2] << 32) | r[3],
+        (r[4] << 32) | r[5],
+        (r[6] << 32) | r[7],
+    );
+}
+
+
+
+
+pub fn brc42_tweak(priv: P8, counterparty: Pt, inv: i64, invlen: i64) -> P8 {
+    let sh: i64 = runtime_malloc(40);
+    pubkey33_bytes(sh, ecdh_point(priv, counterparty));
+    let t = hmac_sha256(sh, 33, inv, invlen);
+    let w: [i64; 8] = [fa(t) as i64, fb(t) as i64, fc(t) as i64, fd(t) as i64, fe(t) as i64, ff(t) as i64, fg(t) as i64, fh(t) as i64];
+    return pack4(
+        (w[0] << 32) | w[1],
+        (w[2] << 32) | w[3],
+        (w[4] << 32) | w[5],
+        (w[6] << 32) | w[7],
+    );
+}
+
+
+
+
+
+
+
+
+pub fn brc42_derive_pub(priv: P8, counterparty: Pt, inv: i64, invlen: i64) -> Pt {
+    let k = brc42_tweak(priv, counterparty, inv, invlen);
+    return pj_to_affine(pj_add_mixed_f(pt_mul_g_tbl(k), counterparty));
+}
+
+
+pub fn brc42_derive_priv(own: P8, counterparty: Pt, inv: i64, invlen: i64) -> P8 {
+    let k = brc42_tweak(own, counterparty, inv, invlen);
+    return scalar_add_mod_n(own, k);
+}
+
+
+pub fn brc42_tweak_text(priv: P8, counterparty: Pt, inv: i64, invlen: i64) -> S8 {
+
+    return hex_text_n(brc42_tweak(priv, counterparty, inv, invlen), 64);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn ecdh_invoice(buf: i64, prefix: i64, prefixlen: i64, suffix: i64, nonce: i64, noncelen: i64) -> i64 {
+    let mut n: i64 = 0;
+    let mut i: i64 = 0;
+    while i < prefixlen {
+        mem_set8(buf, n, mem_get8(prefix, i));
+        n = n + 1;
+        i = i + 1;
+    }
+    mem_set8(buf, n, 47);
+    n = n + 1;
+
+
+
+
+    let mut rest: i64 = suffix;
+    let mut digits: i64 = 1;
+    while rest >= 10 {
+        rest = rest / 10;
+        digits = digits + 1;
+    }
+    let start: i64 = n;
+    let mut k: i64 = digits - 1;
+    rest = suffix;
+    while k >= 0 {
+        let d: i64 = rest - 10 * (rest / 10);
+        mem_set8(buf, start + k, 48 + d);
+        rest = rest / 10;
+        k = k - 1;
+    }
+    n = start + digits;
+    if noncelen > 0 {
+        mem_set8(buf, n, 47);
+        mem_set8(buf, n + 1, 91);
+        n = n + 2;
+        i = 0;
+        while i < noncelen {
+            mem_set8(buf, n, mem_get8(nonce, i));
+            n = n + 1;
+            i = i + 1;
+        }
+        mem_set8(buf, n, 93);
+        n = n + 1;
+    }
+    mem_set8(buf, n, 0);
+    return n;
+}
+
+
+pub fn brc29_derive_pub(priv: P8, counterparty: Pt, prefix: i64, prefixlen: i64, suffix: i64, nonce: i64, noncelen: i64) -> Pt {
+    let buf: i64 = runtime_malloc(512);
+    let n: i64 = ecdh_invoice(buf, prefix, prefixlen, suffix, nonce, noncelen);
+    return brc42_derive_pub(priv, counterparty, buf, n);
+}

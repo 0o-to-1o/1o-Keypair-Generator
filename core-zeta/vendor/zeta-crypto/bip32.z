@@ -1,0 +1,81 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn hi32(x: i64) -> u32 {
+    return (x >> 32) & 0xFFFFFFFF;
+}
+
+pub fn lo32(x: i64) -> u32 {
+    return x & 0xFFFFFFFF;
+}
+
+
+
+pub fn ckdpub_child(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> Pt {
+    let x = pt_x(q);
+    let pf: i64 = pt_prefix(q);
+    let f0: i64 = fa(x) as i64;
+    let f1: i64 = fb(x) as i64;
+    let f2: i64 = fc(x) as i64;
+    let f3: i64 = fd(x) as i64;
+    let f4: i64 = fe(x) as i64;
+    let f5: i64 = ff(x) as i64;
+    let f6: i64 = fg(x) as i64;
+    let f7: i64 = fh(x) as i64;
+
+    let m0: i64 = (pf << 56) | (f0 << 24) | ((f1 >> 8) & 0x00FFFFFF);
+    let m1: i64 = ((f1 & 0xFF) << 56) | (f2 << 24) | ((f3 >> 8) & 0x00FFFFFF);
+    let m2: i64 = ((f3 & 0xFF) << 56) | (f4 << 24) | ((f5 >> 8) & 0x00FFFFFF);
+    let m3: i64 = ((f5 & 0xFF) << 56) | (f6 << 24) | ((f7 >> 8) & 0x00FFFFFF);
+    let m4: i64 = ((f7 & 0xFF) << 56) | ((idx & 0xFFFFFFFF) << 24);
+
+    let h = hmac512_32_37(cc0, cc1, cc2, cc3, m0, m1, m2, m3, m4);
+    let il = pack8(hi32(qa(h)), lo32(qa(h)), hi32(qb(h)), lo32(qb(h)), hi32(qc(h)), lo32(qc(h)), hi32(qd(h)), lo32(qd(h)));
+
+
+
+
+
+    let r = pj_add_mixed_f(pt_mul_g_tbl(il), q);
+    return pj_to_affine(r);
+}
+
+
+
+
+pub fn ckdpub_child_ir(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> Q8 {
+    let x = pt_x(q);
+    let pf: i64 = pt_prefix(q);
+    let f0: i64 = fa(x) as i64;
+    let f1: i64 = fb(x) as i64;
+    let f2: i64 = fc(x) as i64;
+    let f3: i64 = fd(x) as i64;
+    let f4: i64 = fe(x) as i64;
+    let f5: i64 = ff(x) as i64;
+    let f6: i64 = fg(x) as i64;
+    let f7: i64 = fh(x) as i64;
+
+    let m0: i64 = (pf << 56) | (f0 << 24) | ((f1 >> 8) & 0x00FFFFFF);
+    let m1: i64 = ((f1 & 0xFF) << 56) | (f2 << 24) | ((f3 >> 8) & 0x00FFFFFF);
+    let m2: i64 = ((f3 & 0xFF) << 56) | (f4 << 24) | ((f5 >> 8) & 0x00FFFFFF);
+    let m3: i64 = ((f5 & 0xFF) << 56) | (f6 << 24) | ((f7 >> 8) & 0x00FFFFFF);
+    let m4: i64 = ((f7 & 0xFF) << 56) | ((idx & 0xFFFFFFFF) << 24);
+
+    return hmac512_32_37(cc0, cc1, cc2, cc3, m0, m1, m2, m3, m4);
+}

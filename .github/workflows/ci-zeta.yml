@@ -1,0 +1,27 @@
+name: ci-zeta
+
+on:
+  workflow_dispatch:
+
+# Read-only — this run builds nothing and publishes nothing.
+permissions:
+  contents: read
+
+jobs:
+  zeta-parity:
+    name: Zeta parity
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.12.1
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libzstd-dev zlib1g-dev wget
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21
+      - run: npm run test:zeta

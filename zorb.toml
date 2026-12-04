@@ -1,0 +1,3 @@
+# Metadata for Zeta tooling. Cargo does not read this file.
+# The current Zeta compiler does not resolve dependencies; core-zeta builds from vendored sources.
+[dependencies]

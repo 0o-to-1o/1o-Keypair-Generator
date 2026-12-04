@@ -1,0 +1,17 @@
+# Workspace root for the keypair generator.
+#
+# `core-rust/` is the production cryptography crate. The crate name stays
+# `keypair-generator-core`; `core-zeta/` is a separate parity harness.
+# `src-tauri/` is the desktop/Android shell (Tauri v2) and only wires commands to `core-rust/`.
+# `wasm/` is the browser transport — the same `core-rust/` API as a `.wasm` module.
+[workspace]
+resolver = "3"
+members = ["core-rust", "src-tauri", "wasm"]
+
+# Reproducible, small release binaries: the portable .exe is copied out of
+# `src-tauri/target/release/` directly, so size and determinism matter here.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

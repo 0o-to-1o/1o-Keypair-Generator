@@ -1,0 +1,486 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub struct Pt {
+    a: P8,
+    b: P8,
+}
+
+pub struct PtJ {
+    a: Pt,
+    b: P8,
+}
+
+pub fn pt_make(x: P8, y: P8) -> Pt {
+    return Pt { a: x, b: y };
+}
+
+
+
+
+
+
+pub fn pt_neg(p: Pt) -> Pt {
+    return pt_make(pt_x(p), fe_sub(fe_zero(), pt_y(p)));
+}
+
+pub fn pt_x(p: Pt) -> P8 {
+    return p.a;
+}
+
+pub fn pt_y(p: Pt) -> P8 {
+    return p.b;
+}
+
+pub fn pj_make(x: P8, y: P8, z: P8) -> PtJ {
+    return PtJ { a: Pt { a: x, b: y }, b: z };
+}
+
+pub fn pj_x(p: PtJ) -> P8 {
+    return p.a.a;
+}
+
+pub fn pj_y(p: PtJ) -> P8 {
+    return p.a.b;
+}
+
+pub fn pj_z(p: PtJ) -> P8 {
+    return p.b;
+}
+
+pub fn fe_one() -> P8 {
+    return pack8(0, 0, 0, 0, 0, 0, 0, 1);
+}
+
+pub fn fe_zero() -> P8 {
+    return pack8(0, 0, 0, 0, 0, 0, 0, 0);
+}
+
+pub fn fe_is_zero(a: P8) -> i64 {
+    if fa(a) != 0 {
+        return 0;
+    }
+    if fb(a) != 0 {
+        return 0;
+    }
+    if fc(a) != 0 {
+        return 0;
+    }
+    if fd(a) != 0 {
+        return 0;
+    }
+    if fe(a) != 0 {
+        return 0;
+    }
+    if ff(a) != 0 {
+        return 0;
+    }
+    if fg(a) != 0 {
+        return 0;
+    }
+    if fh(a) != 0 {
+        return 0;
+    }
+    return 1;
+}
+
+
+pub fn gx() -> P8 {
+    return pack8(0x79BE667E, 0xF9DCBBAC, 0x55A06295, 0xCE870B07, 0x029BFCDB, 0x2DCE28D9, 0x59F2815B, 0x16F81798);
+}
+
+pub fn gy() -> P8 {
+    return pack8(0x483ADA77, 0x26A3C465, 0x5DA4FBFC, 0x0E1108A8, 0xFD17B448, 0xA6855419, 0x9C47D08F, 0xFB10D4B8);
+}
+
+pub fn pt_g() -> Pt {
+    return pt_make(gx(), gy());
+}
+
+pub fn pj_inf() -> PtJ {
+    return pj_make(fe_zero(), fe_zero(), fe_zero());
+}
+
+pub fn pj_is_inf(p: PtJ) -> i64 {
+    return fe_is_zero(pj_z(p));
+}
+
+pub fn pj_from_affine(p: Pt) -> PtJ {
+    return pj_make(pt_x(p), pt_y(p), fe_one());
+}
+
+
+pub fn pj_dbl(p: PtJ) -> PtJ {
+    let x = pj_x(p);
+    let y = pj_y(p);
+    let z = pj_z(p);
+    if fe_is_zero(z) == 1 {
+        return p;
+    }
+
+    let a = fe_sqr(x);
+    let b = fe_sqr(y);
+    let c = fe_sqr(b);
+    let xb = fe_add(x, b);
+    let t = fe_sqr(xb);
+    let d = fe_dbl_sub3(t, a, c);
+    let e = fe_triple(a);
+    let f = fe_sqr(e);
+    let x3 = fe_sub_2b(f, d);
+    let c8 = fe_mul8(c);
+    let dx = fe_sub(d, x3);
+    let y3 = fe_mul_sub(e, dx, c8);
+    let z3 = fe_dbl_mul(y, z);
+    return pj_make(x3, y3, z3);
+}
+
+
+pub fn pj_add_mixed(p: PtJ, q: Pt) -> PtJ {
+    let z1 = pj_z(p);
+    if fe_is_zero(z1) == 1 {
+        return pj_from_affine(q);
+    }
+    let x1 = pj_x(p);
+    let y1 = pj_y(p);
+    let z1z1 = fe_sqr(z1);
+    let u2 = fe_mul(pt_x(q), z1z1);
+    let s2 = fe_mul(fe_mul(pt_y(q), z1), z1z1);
+    let h = fe_sub(u2, x1);
+    let rr = fe_sub(s2, y1);
+    if fe_is_zero(h) == 1 {
+        if fe_is_zero(rr) == 1 {
+            return pj_dbl(p);
+        }
+        return pj_inf();
+    }
+
+    let hh = fe_sqr(h);
+    let i4 = fe_mul4(hh);
+    let j = fe_mul(h, i4);
+    let r2 = fe_add(rr, rr);
+    let v = fe_mul(x1, i4);
+    let x3 = fe_sqr_sub_2b(r2, j, v);
+    let yj = fe_mul(y1, j);
+    let vx = fe_sub(v, x3);
+    let y3 = fe_mul_sub_2b(r2, vx, yj);
+    let zh = fe_add(z1, h);
+    let z3 = fe_sqr_sub3(zh, z1z1, hh);
+    return pj_make(x3, y3, z3);
+}
+
+
+
+
+
+
+
+
+
+pub fn pj_mul_g(k: P8) -> PtJ {
+    let mut kl: [u32; 8] = [0; 8];
+    kl[0] = fh(k);
+    kl[1] = fg(k);
+    kl[2] = ff(k);
+    kl[3] = fe(k);
+    kl[4] = fd(k);
+    kl[5] = fc(k);
+    kl[6] = fb(k);
+    kl[7] = fa(k);
+
+    let g = pt_g();
+    let mut r = pj_inf();
+    let mut i: i64 = 255;
+    while i >= 0 {
+        r = pj_dbl(r);
+        let w: i64 = i / 32;
+        let b: i64 = i % 32;
+        let bit: i64 = ((kl[w] as i64) >> b) & 1;
+        if bit == 1 {
+            r = pj_add_mixed(r, g);
+        }
+        i = i - 1;
+    }
+    return r;
+}
+
+
+
+
+
+
+
+
+
+
+pub fn pj_add(p: PtJ, q: PtJ) -> PtJ {
+    let z1 = pj_z(p);
+    let z2 = pj_z(q);
+    if fe_is_zero(z1) == 1 {
+        return q;
+    }
+    if fe_is_zero(z2) == 1 {
+        return p;
+    }
+    let x1 = pj_x(p);
+    let y1 = pj_y(p);
+    let x2 = pj_x(q);
+    let y2 = pj_y(q);
+    let z1z1 = fe_sqr(z1);
+    let z2z2 = fe_sqr(z2);
+    let u1 = fe_mul(x1, z2z2);
+    let u2 = fe_mul(x2, z1z1);
+    let s1 = fe_mul3(y1, z2, z2z2);
+    let s2 = fe_mul3(y2, z1, z1z1);
+    let h = fe_sub(u2, u1);
+    let rr = fe_sub(s2, s1);
+    if fe_is_zero(h) == 1 {
+        if fe_is_zero(rr) == 1 {
+            return pj_dbl(p);
+        }
+        return pj_inf();
+    }
+    let h2 = fe_add(h, h);
+    let i = fe_sqr(h2);
+    let j = fe_mul(h, i);
+    let r2 = fe_add(rr, rr);
+    let v = fe_mul(u1, i);
+    let x3 = fe_sqr_sub_2b(r2, j, v);
+    let vx = fe_sub(v, x3);
+    let yj = fe_mul(s1, j);
+    let y3 = fe_mul_sub_2b(r2, vx, yj);
+    let zs = fe_add(z1, z2);
+    let zh = fe_sqr_sub3(zs, z1z1, z2z2);
+    let z3 = fe_mul(zh, h);
+    return pj_make(x3, y3, z3);
+}
+
+
+
+pub fn pj_mul_naive(k: P8, p: Pt) -> PtJ {
+    let mut kl: [u32; 8] = [0; 8];
+    kl[0] = fh(k);
+    kl[1] = fg(k);
+    kl[2] = ff(k);
+    kl[3] = fe(k);
+    kl[4] = fd(k);
+    kl[5] = fc(k);
+    kl[6] = fb(k);
+    kl[7] = fa(k);
+
+    let mut r = pj_inf();
+    let mut i: i64 = 255;
+    while i >= 0 {
+        r = pj_dbl(r);
+        let w: i64 = i / 32;
+        let b: i64 = i % 32;
+        let bit: i64 = ((kl[w] as i64) >> b) & 1;
+        if bit == 1 {
+            r = pj_add_mixed_f(r, p);
+        }
+        i = i - 1;
+    }
+    return r;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn glv_beta() -> P8 {
+    return pack8(0x7AE96A2B, 0x657C0710, 0x6E64479E, 0xAC3434E9, 0x9CF04975, 0x12F58995, 0xC1396C28, 0x719501EE);
+}
+
+
+pub fn pt_lambda(p: Pt) -> Pt {
+    return pt_make(fe_mul(glv_beta(), pt_x(p)), pt_y(p));
+}
+
+
+pub fn pt_neg(p: Pt) -> Pt {
+    return pt_make(pt_x(p), fe_sub(fe_zero(), pt_y(p)));
+}
+
+
+pub fn glv_sign(v: P8) -> i64 {
+    return (fa(v) as i64) >> 31;
+}
+
+
+pub fn glv_bit(v: P8, i: i64) -> i64 {
+    if i < 0 { return 0; }
+    let w: i64 = i / 32;
+    let b: i64 = i % 32;
+    let mut x: i64 = 0;
+    if w == 0 { x = fh(v) as i64; }
+    if w == 1 { x = fg(v) as i64; }
+    if w == 2 { x = ff(v) as i64; }
+    if w == 3 { x = fe(v) as i64; }
+    if w == 4 { x = fd(v) as i64; }
+    return (x >> b) & 1;
+}
+
+
+pub fn glv_nibble(v: P8, i: i64) -> i64 {
+    let mut r: i64 = 0;
+    let mut t: i64 = 0;
+    while t < 4 {
+        r = r + glv_bit(v, i - 3 + t) * (1 << t);
+        t = t + 1;
+    }
+    return r;
+}
+
+
+pub fn pj_mul(k: P8, p: Pt) -> PtJ {
+    let s1: P8 = glv_k1(k);
+    let s2: P8 = glv_k2(k);
+
+    let mut q1: Pt = p;
+    if glv_sign(s1) == 1 { q1 = pt_neg(p); }
+    let mut q2: Pt = pt_lambda(p);
+    if glv_sign(s2) == 1 { q2 = pt_neg(q2); }
+
+
+    let a1: PtJ = pj_from_affine(q1);
+    let a2: PtJ = pj_dbl(a1);
+    let a3: PtJ = pj_add(a2, a1);
+    let a4: PtJ = pj_add(a3, a1);
+    let a5: PtJ = pj_add(a4, a1);
+    let a6: PtJ = pj_add(a5, a1);
+    let a7: PtJ = pj_add(a6, a1);
+    let a8: PtJ = pj_add(a7, a1);
+    let a9: PtJ = pj_add(a8, a1);
+    let a10: PtJ = pj_add(a9, a1);
+    let a11: PtJ = pj_add(a10, a1);
+    let a12: PtJ = pj_add(a11, a1);
+    let a13: PtJ = pj_add(a12, a1);
+    let a14: PtJ = pj_add(a13, a1);
+    let a15: PtJ = pj_add(a14, a1);
+
+    let b1: PtJ = pj_from_affine(q2);
+    let b2: PtJ = pj_dbl(b1);
+    let b3: PtJ = pj_add(b2, b1);
+    let b4: PtJ = pj_add(b3, b1);
+    let b5: PtJ = pj_add(b4, b1);
+    let b6: PtJ = pj_add(b5, b1);
+    let b7: PtJ = pj_add(b6, b1);
+    let b8: PtJ = pj_add(b7, b1);
+    let b9: PtJ = pj_add(b8, b1);
+    let b10: PtJ = pj_add(b9, b1);
+    let b11: PtJ = pj_add(b10, b1);
+    let b12: PtJ = pj_add(b11, b1);
+    let b13: PtJ = pj_add(b12, b1);
+    let b14: PtJ = pj_add(b13, b1);
+    let b15: PtJ = pj_add(b14, b1);
+
+
+    let mut r: PtJ = pj_inf();
+    let mut i: i64 = 131;
+    while i >= 0 {
+        let d1: i64 = glv_nibble(s1, i);
+        let d2: i64 = glv_nibble(s2, i);
+        r = pj_dbl(r);
+        r = pj_dbl(r);
+        r = pj_dbl(r);
+        r = pj_dbl(r);
+        if d1 == 1 { r = pj_add(r, a1); }
+        if d1 == 2 { r = pj_add(r, a2); }
+        if d1 == 3 { r = pj_add(r, a3); }
+        if d1 == 4 { r = pj_add(r, a4); }
+        if d1 == 5 { r = pj_add(r, a5); }
+        if d1 == 6 { r = pj_add(r, a6); }
+        if d1 == 7 { r = pj_add(r, a7); }
+        if d1 == 8 { r = pj_add(r, a8); }
+        if d1 == 9 { r = pj_add(r, a9); }
+        if d1 == 10 { r = pj_add(r, a10); }
+        if d1 == 11 { r = pj_add(r, a11); }
+        if d1 == 12 { r = pj_add(r, a12); }
+        if d1 == 13 { r = pj_add(r, a13); }
+        if d1 == 14 { r = pj_add(r, a14); }
+        if d1 == 15 { r = pj_add(r, a15); }
+        if d2 == 1 { r = pj_add(r, b1); }
+        if d2 == 2 { r = pj_add(r, b2); }
+        if d2 == 3 { r = pj_add(r, b3); }
+        if d2 == 4 { r = pj_add(r, b4); }
+        if d2 == 5 { r = pj_add(r, b5); }
+        if d2 == 6 { r = pj_add(r, b6); }
+        if d2 == 7 { r = pj_add(r, b7); }
+        if d2 == 8 { r = pj_add(r, b8); }
+        if d2 == 9 { r = pj_add(r, b9); }
+        if d2 == 10 { r = pj_add(r, b10); }
+        if d2 == 11 { r = pj_add(r, b11); }
+        if d2 == 12 { r = pj_add(r, b12); }
+        if d2 == 13 { r = pj_add(r, b13); }
+        if d2 == 14 { r = pj_add(r, b14); }
+        if d2 == 15 { r = pj_add(r, b15); }
+        i = i - 4;
+    }
+    return r;
+}
+
+
+
+pub fn pj_to_affine(p: PtJ) -> Pt {
+    let z = pj_z(p);
+    let zi = fe_inv(z);
+    let zi2 = fe_sqr(zi);
+    let x = fe_mul(pj_x(p), zi2);
+    let y = fe_mul(pj_y(p), fe_mul(zi2, zi));
+    return pt_make(x, y);
+}
+
+
+pub fn pt_prefix(p: Pt) -> i64 {
+    let bit: i64 = (fh(pt_y(p)) as i64) & 1;
+    if bit == 1 {
+        return 3;
+    }
+    return 2;
+}
+
+
+
+
+
+pub fn pt_decompress(x: P8, odd: i64) -> Pt {
+    let x2 = fe_sqr(x);
+    let x3 = fe_mul(x2, x);
+    let b = pack8(0, 0, 0, 0, 0, 0, 0, 7);
+    let rad = fe_add(x3, b);
+    let y0 = fe_sqrt(rad);
+    let par: i64 = (fh(y0) as i64) & 1;
+    if par == odd {
+        return pt_make(x, y0);
+    }
+    let yn = fe_sub(fe_zero(), y0);
+    return pt_make(x, yn);
+}

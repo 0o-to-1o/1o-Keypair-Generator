@@ -1,0 +1,301 @@
+// Root styles sit on the element selector (Aurelia wraps every component in its tag name);
+// everything inside uses the BEM class of the same name.
+brand-flipper {
+  display: inline-flex;
+}
+
+.brand-flipper {
+  // The row is an overlay, not a second line: opening the tools must not push the title aside.
+  // The mark stays where it is and the row hangs underneath it.
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  // Above the cards, below the window chrome.
+  z-index: 30;
+
+  &__mark {
+    // Both glyphs share one grid cell: swapping them must not move or resize the button.
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    max-height: none;
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--link);
+      outline-offset: 2px;
+    }
+  }
+
+  &__logo,
+  &__glyph {
+    grid-area: 1 / 1;
+  }
+
+  // The app mark: visible at rest, gone the moment the control shows its lens.
+  &__logo {
+    --icon-size: 1.5rem;
+    transition: opacity 120ms ease;
+  }
+
+  // The trigger glyph is a Lucide lens, so it has no `--icon-size` (that drives the brand mask) —
+  // the box lives here and the SVG fills it. Hidden while the mark is shown.
+  &__glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    opacity: 0;
+    // Static mark. It turns 70° clockwise while the row is open and back when it closes — nothing
+    // moves on its own. Driven by `aria-expanded` on the button, so the picture cannot disagree
+    // with the state a screen reader announces.
+    transition:
+      transform 260ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 120ms ease;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      // The Lucide default (1.5) renders thinner than the filled brand marks in the row.
+      stroke-width: 1.7;
+    }
+  }
+
+  // Lens only while the pointer (or focus) is on the control, or while the row is open — otherwise
+  // the button wears the app's own mark.
+  &__mark:hover &__glyph,
+  &__mark:focus-visible &__glyph,
+  &__mark[aria-expanded='true'] &__glyph {
+    opacity: 1;
+  }
+
+  &__mark:hover &__logo,
+  &__mark:focus-visible &__logo,
+  &__mark[aria-expanded='true'] &__logo {
+    opacity: 0;
+  }
+
+  &__mark[aria-expanded='true'] &__glyph {
+    transform: rotate(70deg);
+  }
+
+  &__row {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 40;
+    // A column now: the brands on one centred line, the pages and tools as labelled rows.
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.1rem;
+    min-width: 13rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    // An overlay needs to look like one: it floats above the page, it does not share its flow.
+    white-space: nowrap;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+    // The row is decorative except for the tools it carries.
+    animation: brand-flipper-row-in 140ms ease-out;
+  }
+
+  // First row: the three brands, centred (this app, the website, the desktop app).
+  &__brands {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding-bottom: 0.15rem;
+  }
+
+  &__brand-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 6px;
+    // A brand mark, not body text: `a` would inherit `--link`.
+    color: var(--text);
+    text-decoration: none;
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+  }
+
+  &__brand {
+    --icon-size: 1.4rem;
+  }
+
+  // 𝔹 — this app (the way back to the generator), next to the two brand marks.
+  &__app,
+  // 𝔻 (U+1D53B) — documentation. Both are pages of this app, not external targets, so they are
+  // buttons; the shell owns which page is shown.
+  &__docs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+
+    &.is-active {
+      background-color: var(--menu-hover);
+      box-shadow: inset 0 0 0 1px var(--text);
+    }
+  }
+
+  &__app {
+    --icon-size: 1.4rem;
+    flex: 0 0 auto;
+  }
+
+  // The documentation row wears a Lucide icon like the tool rows beside it; the glyph box keeps the
+  // label edge aligned with them.
+  &__item lucide svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    stroke-width: 1.6;
+  }
+
+  // Horizontal divider in the column: separates the brands, the docs row, the tools and the
+  // network choice. **One** stroke for all three places — 1 px, `--text` at 20 %.
+  &__sep {
+    width: 100%;
+    height: 1px;
+    margin: 0.2rem 0;
+    background-color: var(--text);
+    opacity: 0.2;
+    flex: 0 0 auto;
+  }
+
+  // At the very bottom: the network choice. It applies to everything above and therefore sits last,
+  // as text and without a surface — the orange (`--primary`) belongs to the tools, not here.
+  &__network {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.3rem 0.55rem 0.35rem;
+
+    .seg-btn {
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+
+      &:hover:not(.is-active) {
+        background: none;
+        color: var(--text);
+      }
+
+      &.is-active {
+        background: none;
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+      }
+    }
+
+    .segmented {
+      gap: 0.6rem;
+    }
+  }
+
+  // In the window title bar: the row opens to the **right** of the mark, in the same line — like
+  // the 0o title bar. Every icon in the row is the same size: the brand marks are the reference
+  // (17.6 px box ⇒ 14.7 px of ink), the Lucide icons use the same box, so their ~20/24 ink matches.
+  &--compact {
+    .brand-flipper__mark {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 6px;
+    }
+
+    .brand-flipper__glyph {
+      width: 1.3rem;
+      height: 1.3rem;
+    }
+
+    .brand-flipper__logo {
+      --icon-size: 1.15rem;
+    }
+
+    .brand-flipper__row {
+      --toolbar-icon-size: 1.1rem;
+      // The Lucide default (1.5) renders thinner than the filled brand marks at this size.
+      --toolbar-icon-stroke: 1.8;
+      border-color: var(--border);
+      background-color: var(--surface-raised);
+    }
+
+    .brand-flipper__brand-link {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .brand-flipper__brand {
+      --icon-size: 1.1rem;
+    }
+
+    /* **No special case for the dividers.** This used to hold `__sep { height: 1.1rem; align-self: center }` —
+       from the time when the row opened **horizontally** in the title bar: there the divider was a
+       1,1 rem high vertical line. Since the row became a column (`&__row`), that turned into a
+       17,6 px high, 207 px wide **grey bar** across the entire menu width (measured 2026-11-30 in the
+       built bundle: 17.59 px versus 1 px in non-compact mode) — exactly the „bar" picture in the
+       title-bar menu. The divider therefore stays the 1-px hairline from `&__sep` in **both** modes. */
+  }
+}
+
+@keyframes brand-flipper-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-flipper__row {
+    animation: none;
+  }
+
+  // The 70° turn stays (it is state, not decoration), it just stops animating.
+  .brand-flipper__glyph {
+    transition: none;
+  }
+
+  .brand-flipper__logo {
+    transition: none;
+  }
+}

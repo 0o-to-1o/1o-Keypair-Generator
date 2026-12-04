@@ -1,0 +1,37 @@
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<div class="dropside languages" ref="root" mouseenter.trigger="onHoverEnter()" mouseleave.trigger="onHoverLeave()">
+  <button
+    type="button"
+    id="languages"
+    class.bind="menu ? 'dropside-row' : 'button-text languages__trigger'"
+    aria-haspopup="true"
+    aria-expanded.bind="isOpen"
+    aria-controls="languages-panel"
+    i18n="[title]toolbar.language;[aria-label]toolbar.language"
+    click.trigger="toggle()"
+  >
+    <lucide icon="languages"></lucide>
+    <span if.bind="menu" class="dropside-row__label" i18n="toolbar.language"></span>
+    <span if.bind="menu" class="dropside-row__value">${currentName}</span>
+  </button>
+
+  <div
+    if.bind="isOpen"
+    id="languages-panel"
+    class.bind="menu ? 'dropside-content languages__panel languages__panel--row' : 'dropside-content languages__panel'"
+    role="menu"
+  >
+    <button
+      type="button"
+      repeat.for="locale of locales"
+      class.bind="itemClass(locale)"
+      role="menuitemradio"
+      aria-checked.bind="locale.id === current"
+      click.trigger="select(locale)"
+    >
+      <img class="languages__flag" src.bind="locale.flag" alt="" aria-hidden="true" />
+      <span class="languages__name">${locale.name}</span>
+    </button>
+  </div>
+</div>

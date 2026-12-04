@@ -1,0 +1,1410 @@
+@use '../../styles/breakpoints' as *;
+
+// The page is one column: header, notice, message, main, footer — `.app` used to provide this gap
+// when the markup sat directly in the shell.
+generator {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// The one native `<select>` on the page. The platform keeps its arrow hard against the border,
+// so the arrow is switched off and redrawn from two borders — `currentColor` follows the theme.
+.field__select {
+  position: relative;
+  display: block;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0.95rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  &:has(select:disabled)::after {
+    opacity: 0.45;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 2.4rem;
+  }
+}
+
+// ── header ──────────────────────────────────────────────────────────────────
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--separator);
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  &__text {
+    flex: 1 1 12rem;
+    min-width: 0;
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+  }
+
+  // Narrow screens: the tools take the first line, the title its own — squeezing the
+  // heading next to three buttons turns it into a three-line column.
+  @media (max-width: ($breakpoint-medium - 1)) {
+    &__brand {
+      flex-basis: 100%;
+    }
+
+    &__text {
+      flex-basis: 100%;
+    }
+  }
+}
+
+// ── banners ─────────────────────────────────────────────────────────────────
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 4px double var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 0.82rem;
+}
+
+// The message itself (`.message`) lives globally in `src/styles/toast.scss` — the shell shows the same
+// toast for the screen-capture switch.
+
+.notice {
+  border-color: var(--text-secondary);
+}
+
+// ── layout ──────────────────────────────────────────────────────────────────
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 1rem;
+
+  @media (min-width: $breakpoint-large) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 1rem 1.15rem 1.25rem;
+  border: 4px double var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+
+  &--wide {
+    @media (min-width: $breakpoint-large) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  &__head--sub {
+    margin-top: 0.35rem;
+  }
+
+  // A supplement behind the heading — not a pill tag, the sentence is too long for that.
+  &__note {
+    font-style: normal;
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-secondary);
+  }
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.progress-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+// ── buttons ─────────────────────────────────────────────────────────────────
+
+// Primary = filled, secondary = outlined. 0o's `burnedpaper` makes `--button_primary`
+// `transparent`, so a primary button would read *weaker* than a secondary one (AGENTS #25).
+// Filling from `--button_secondary` keeps the weight right in all five themes.
+.btn {
+  border: 4px double var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  max-height: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-raised);
+  }
+
+  &--primary {
+    background: var(--button_secondary);
+    border-color: var(--button_secondary);
+    color: var(--button_secondary_text);
+
+    &:hover:not(:disabled) {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--background);
+    }
+  }
+
+  &--small {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.75rem;
+    border-width: 2px;
+  }
+}
+
+// Icon trigger for the four actions above the word grid: a fixed square, icon only, no label on
+// hover — the name lives in `aria-label` (and only there), so the row never moves. The surface and
+// the border still answer the pointer, the geometry does not.
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  max-height: none;
+
+  // The host is an unknown element and defaults to inline: no line box, no descender space.
+  lucide {
+    display: flex;
+    line-height: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-raised);
+  }
+
+  // A latched toggle (the bracket mode): filled surface, no colour change on hover.
+  &.is-active {
+    background: var(--button_secondary);
+    border-color: var(--button_secondary);
+    color: var(--button_secondary_text);
+  }
+
+  &--primary {
+    background: var(--button_secondary);
+    border-color: var(--button_secondary);
+    color: var(--button_secondary_text);
+
+    &:hover:not(:disabled) {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--background);
+    }
+  }
+}
+
+.ghost-btn {
+  border: none;
+  background: none;
+  color: var(--primary-ink);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.25rem;
+  max-height: none;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+// Copy: dark at rest, `--primary` on hover, green for two seconds after copying.
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 4px double var(--text, #313131);
+  background: var(--text, #313131);
+  color: var(--background, #fff);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  max-height: none;
+
+  &:hover:not(:disabled) {
+    background: var(--primary, #03abcd);
+    border-color: var(--primary, #03abcd);
+    color: var(--text-inverted, #fff);
+  }
+
+  // The text „Copy" is **replaced** for those two seconds, not extended — otherwise the
+  // button grows and the row next to it shifts.
+  &.is-copied,
+  &.is-copied:hover {
+    justify-content: center;
+    min-width: 3.4rem;
+    background: transparent;
+    border-color: #1f9d55;
+    color: #1f9d55;
+  }
+}
+
+.chip {
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.55rem;
+  max-height: none;
+
+  &:hover {
+    background: var(--menu-hover);
+    color: var(--text);
+  }
+}
+
+// ── segmented control ───────────────────────────────────────────────────────
+
+.segmented {
+  display: inline-flex;
+  gap: 0.25rem;
+  flex-wrap: nowrap;
+
+  &--wrap {
+    flex-wrap: wrap;
+  }
+
+  &--small .seg-btn {
+    font-size: 0.72rem;
+    padding: 0.15rem 0.5rem;
+  }
+}
+
+.seg-btn {
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  max-height: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  &:hover:not(.is-active) {
+    background: var(--menu-hover);
+  }
+
+  &.is-active {
+    // Selected = the theme's primary, not the link blue: `--button_secondary` is a dark plate in
+    // every theme, which read as "pressed button" next to the amber theme accent.
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary_text);
+  }
+}
+
+// ── the card's own layout ───────────────────────────────────────────────────
+
+// A pane is a column of its own: whatever its content is, the card gap does not apply
+// between its children. Used by the import block that the Import button unfolds.
+.tabpane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+// ── JSON block: a bar that opens and closes the code ────────────────────────
+
+.json-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+
+  // The bar is the control: filename and size stay visible when the code is closed, so a
+  // collapsed card still says what Export would write.
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.75rem;
+    text-align: left;
+    max-height: none;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-expanded='true'] {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+
+  &__title {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    flex: 0 0 auto;
+  }
+
+  &__file {
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  &__meta {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  // Read the file before it is written. A fixed max-height keeps the card from pushing the
+  // toolbar off-screen, and `pre-wrap` avoids a horizontal scrollbar for long xprv strings.
+  &__body {
+    margin: 0;
+    max-height: 22rem;
+    overflow: auto;
+    padding: 0.6rem 0.7rem;
+    border: 2px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    background: var(--surface-sunken, rgba(0, 0, 0, 0.04));
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+
+    &:focus-visible {
+      outline: 2px solid var(--border-strong, var(--border));
+      outline-offset: 1px;
+    }
+  }
+}
+
+// ── mnemonic grid ───────────────────────────────────────────────────────────
+
+.mnemonic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+
+  @media (min-width: $breakpoint-medium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: $breakpoint-xlarge) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  &__label {
+    width: 1.3rem;
+    text-align: right;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    flex: 0 0 auto;
+  }
+
+  &__field {
+    position: relative;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.3rem 0.45rem;
+    border-width: 2px;
+    border-radius: 6px;
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+
+    &:focus {
+      border-width: 2px;
+      box-shadow: 0 0 0 2px var(--border);
+    }
+  }
+}
+
+// Every prefix match, not a slice — so the panel scrolls (136 words start with "a") and is at
+// least wide enough for the longest word even in a narrow four-column field.
+.suggestions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 9rem;
+  max-height: 14rem;
+  margin: 0;
+  padding: 0.2rem;
+  list-style: none;
+  background: var(--menu-background);
+  border: 1px solid var(--menu-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &__item {
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--menu-hover);
+      color: var(--primary-ink);
+    }
+  }
+}
+
+// ── fields ──────────────────────────────────────────────────────────────────
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  &__label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.4rem 0.55rem;
+    border-width: 2px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+
+    &:focus {
+      border-width: 2px;
+      box-shadow: 0 0 0 2px var(--border);
+    }
+
+    &--mono {
+      font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+  }
+
+  &__error {
+    color: var(--danger);
+    font-size: 0.78rem;
+  }
+}
+
+// Opt-in body of the BRC-42 card — a wrapper keeps the card's rhythm without a new card.
+.ecdh {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+// Two columns, not three: prefix + suffix share one row (50 % each instead of a third),
+// protocol + security level the next. The counterparty block still spans both.
+.ecdh-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+
+  @media (min-width: $breakpoint-medium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// The building blocks of the invoice, in their order `prefix/suffix/random`.
+// Prefix and suffix are fixed chips (no switch — without them there would be no invoice),
+// the random value a checkbox. The value field only appears with its switch, so that „off"
+// adds nothing visually either.
+.ecdh-segments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+  }
+
+  &__fixed {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--separator);
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  &__values {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+// Warning on the invoice itself. A silent address change or a lost random value is
+// more expensive than an ugly box — hence the border (and, on data loss, additionally the text) in
+// `--danger`, not the usual `hint` grey.
+.ecdh-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+
+  lucide {
+    flex: 0 0 auto;
+    margin-top: 0.1rem;
+    color: var(--danger);
+  }
+
+  &--danger {
+    color: var(--danger);
+  }
+}
+
+// Paymail | chevron | counterparty key — one row, stacked on narrow surfaces.
+.ecdh-key {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  align-items: end;
+  grid-column: 1 / -1;
+
+  @media (min-width: $breakpoint-medium) {
+    grid-template-columns: minmax(0, 2fr) auto minmax(0, 3fr);
+    gap: 0.6rem;
+  }
+
+  // One row per label, no matter what: a wrapping label („Counterparty public key
+  // identity (PKI)") pulled the cell up in height and the row shifted.
+  .field__label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+
+  // The resolved paymail name — stays in the label row so nothing shifts.
+  .field__note {
+    font-style: normal;
+    font-weight: 400;
+    opacity: 0.72;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  // Both fields the same height: the PKI's mono input is 1.7 px lower by itself, and
+  // with `align-items: end` the inputs then no longer sit on one line.
+  .field__input {
+    height: 2.4rem;
+  }
+
+  &__fetch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border-width: 4px;
+    border-style: double;
+  }
+}
+
+// Field label with info badge: text and ⓘ in one row, the explanation appears below —
+// on hover and on keyboard/touch focus (`:focus-within`), without JavaScript.
+.field__label--with-info {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: help;
+  max-height: none;
+
+  // The host is an unknown element and defaults to inline: no line box, no descender space —
+  // otherwise the icon lands a pixel low in the centred box.
+  lucide {
+    display: flex;
+    line-height: 0;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--text);
+  }
+}
+
+.info-box {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 20;
+  width: min(26rem, 78vw);
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--menu-background, var(--surface-raised));
+  color: var(--text);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+
+  .field__label--with-info:hover &,
+  .field__label--with-info:focus-within & {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+// Derived values: the bar is the control, the payment address stays visible in it —
+// the same shape as the JSON disclosure, so a collapsed block does not look empty.
+.ecdh-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.75rem;
+    text-align: left;
+    max-height: none;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  &__hint {
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    color: var(--text-muted);
+  }
+}
+
+// Suffix scan (recovery): one row per suffix, same identity, same counterparty.
+.ecdh-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--separator);
+  &__range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr);
+    gap: 0.6rem;
+    align-items: end;
+  }
+
+  &__template {
+    display: block;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-raised);
+    font-size: 0.8rem;
+  }
+
+  &__table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    overflow-x: auto;
+  }
+
+  &__head,
+  &__row {
+    display: grid;
+    // **Invoice (finished string)** · address
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    min-width: 0;
+  }
+
+  // Three columns only as long as the suffixes name a nonce slot (`[0]`, `[1]`, …).
+  // `&` here is `.ecdh-scan`, but the badge sits on `&__table` — hence the full selector.
+  &__table.has-nonce-address &__head,
+  &__table.has-nonce-address &__row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  &__head {
+    // Same inner padding as a row (1px border + 0.45rem padding), otherwise the
+    // heading sits 8 px to the left of its values.
+    padding: 0 0.45rem 0 calc(0.45rem + 1px);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  &__row {
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--surface-raised);
+  }
+
+  &__invoice,
+  &__address {
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+
+  // The invoice is the string that is actually hashed — it gets the slightly stronger colour so
+  // it reads as the result and not as another parameter.
+  &__invoice {
+    color: var(--text);
+  }
+}
+
+// String instead of button: a click copies, hover shows it, „copied" confirms briefly.
+.copy-text {
+  // Full cell width: a `<button>` does not stretch here by itself, so it sat about 8 px
+  // further right than its heading. `width: 100%` pulls the left edge onto the column.
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: copy;
+  max-height: none;
+
+  &:hover {
+    background: var(--menu-hover);
+  }
+
+  &.is-copied,
+  &.is-copied:hover {
+    background: transparent;
+    color: #1f9d55;
+  }
+}
+
+.passphrase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+
+  input[type='checkbox'] {
+    border: none;
+    width: auto;
+    accent-color: var(--primary);
+  }
+}
+
+// ── modal ───────────────────────────────────────────────────────────────────
+
+// Native `<dialog>`: the browser paints the backdrop, traps focus and puts the box in the top
+// layer. The panel carries the padding, so a click on the dialog's own box is the backdrop;
+// Escape is handled in `App.onEntropyKeydown`.
+.modal {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 4px double var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 45%);
+    backdrop-filter: blur(2px);
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem 1.15rem 1.25rem;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h3 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+}
+
+// ── entropy ─────────────────────────────────────────────────────────────────
+
+.entropy {
+  &__current {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+  }
+
+  &__bits {
+    color: var(--primary-ink);
+    font-weight: 700;
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+}
+
+.pointer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  &__pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 4.5rem;
+    border: 2px dashed var(--border-subtle);
+    border-radius: 8px;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  &__hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+}
+
+// ── outputs ─────────────────────────────────────────────────────────────────
+
+.outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  // The address path opens the second group of the card: a rule and a little air.
+  &__field {
+    margin-top: 0.15rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--separator);
+  }
+}
+
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  min-width: 0;
+
+  &--compact {
+    padding: 0.3rem 0.55rem;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+
+    em {
+      text-transform: none;
+      letter-spacing: 0;
+      font-style: normal;
+      color: var(--text-muted);
+    }
+  }
+
+  &__value {
+    font-size: 0.76rem;
+    word-break: break-all;
+    line-height: 1.4;
+    user-select: all;
+  }
+}
+
+// The path suggestions hang off the field: visible only as long as it has focus.
+.field--suggest {
+  position: relative;
+}
+
+.suggest {
+  position: absolute;
+  top: calc(100% - 0.1rem);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--menu-background, var(--surface-raised));
+  border: 1px solid var(--menu-border, var(--border-subtle));
+  border-radius: 6px;
+
+  &__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    max-height: none;
+    padding: 0.35rem 0.55rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--menu-text, var(--text));
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    text-align: left;
+
+    &:hover {
+      background: var(--menu-hover);
+    }
+  }
+
+  // The name belongs to the path on the same row and sits on the right — no row of its own.
+  &__note {
+    font-family: inherit;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+}
+
+// ── import ──────────────────────────────────────────────────────────────────
+
+.import {
+  &__text {
+    width: 100%;
+    resize: vertical;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    padding: 0.45rem 0.55rem;
+    min-height: 4.5rem;
+  }
+
+  // The preview is the "what am I about to apply" block — one bordered box, not five.
+  &__preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-raised);
+  }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, auto) 1fr;
+    gap: 0.2rem 0.75rem;
+    margin: 0;
+    font-size: 0.76rem;
+
+    dt {
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    dd {
+      margin: 0;
+      word-break: break-all;
+    }
+  }
+
+  &__warnings {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+
+    li + li {
+      margin-top: 0.15rem;
+    }
+  }
+}
+
+// ── scan-range listing ──────────────────────────────────────────────────────
+
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--separator);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__count {
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  // A range is unbounded in principle, so the list scrolls instead of pushing the card down.
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.15rem 0.3rem;
+    border-radius: 5px;
+
+    &:nth-child(odd) {
+      background: var(--surface-raised);
+    }
+  }
+
+  &__leaf {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
+  &__address {
+    font-size: 0.76rem;
+    word-break: break-all;
+    user-select: all;
+  }
+
+  &__more {
+    align-self: flex-start;
+  }
+}
+
+.hint {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+
+  strong {
+    color: var(--text);
+  }
+
+  code {
+    color: var(--text);
+  }
+}
+
+.empty {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ok-line {
+  font-size: 0.78rem;
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+
+.warning-line {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.custom-wordlist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fingerprint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.export {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--separator);
+  margin-top: 0.25rem;
+}
+
+// ── footer ──────────────────────────────────────────────────────────────────
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--separator);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+
+  &__meta {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ── ECDH variants (counter suffix vs. child-address suffix, per network) ──────
+// Four checkboxes, N rows: the rows are the result, not the setting. Hence a
+// list with a leading column (source · network) and two values (invoice, payment address) — the
+// address is the copy button, as in the scan table.
+.ecdh-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--separator);
+
+  // The checkbox row wraps once the index control joins it — otherwise it runs off the edge
+  // on narrow windows. `flex-wrap` is not available as a utility here, so it stays local.
+  &__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+  }
+
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-x: auto;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.76rem;
+
+    em {
+      color: var(--text-muted);
+      font-style: normal;
+      font-size: 0.72rem;
+    }
+  }
+
+  &__invoice,
+  &__address {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 0.76rem;
+    // Both are long strings: they must be allowed to wrap, otherwise one row pushes the
+    // whole card into horizontal scrolling.
+    line-height: 1.35;
+  }
+
+  &__address {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__error {
+    grid-column: 2 / -1;
+    font-size: 0.74rem;
+  }
+}

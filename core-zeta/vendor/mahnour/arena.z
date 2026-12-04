@@ -1,0 +1,39 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+extern fn zeta_arena_reset() -> i64;
+extern fn zeta_arena_live() -> i64;
+extern fn zeta_arena_keep(p: i64) -> i64;
+
+
+pub fn zeta_reset() -> i64 {
+    return zeta_arena_reset();
+}
+
+
+pub fn zeta_live() -> i64 {
+    return zeta_arena_live();
+}
+
+
+pub fn zeta_keep(p: i64) -> i64 {
+    return zeta_arena_keep(p);
+}

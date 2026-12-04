@@ -1,0 +1,281 @@
+name: build-test
+
+# The test channel: merging `dev` into `test` builds Windows **and** Linux (portable and installer)
+# and uploads everything as the pre-release `test-v<version>`. The version lives in `package.json`;
+# bump it first (`npm run version:up:patch:test keypair` from the 0o checkout).
+#
+# **Only a version bump builds:** when `test-v<version>` already exists, the run stops after `check`
+# within seconds. That makes a patch/minor/major bump the trigger; `workflow_dispatch` with `force`
+# builds even without a new version.
+#
+# Android stays local (`npm run keypair:signed:test`) because it needs the release keystore.
+#
+# Signing: with `SIGNING_CERT` (the `.pfx` as Base64) the run signs and publishes `--signed`;
+# without the secret it builds unsigned and the manifest says `signed: false` — never "signed"
+# without proof (`scripts/sign-windows.mjs`, `scripts/publish-downloads.mjs`).
+
+on:
+  push:
+    branches: [test]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build even if this version already has a test release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-test-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '26.12.1'
+
+jobs:
+  # A run builds for ~15 minutes. It therefore only builds when the version in `package.json` has
+  # no `test-v<version>` release yet — i.e. on a patch/minor/major bump. A merge without a version
+  # bump (docs, a fix without a bump) costs nothing; `workflow_dispatch` + `force` overrides.
+  check:
+    name: check the version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.version.outputs.build }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="test-v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$FORCE" = "true" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::force — building $tag"
+            exit 0
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$tag already exists — nothing to build. Bump the version or run with force."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::new version $version — building $tag"
+          fi
+
+  windows:
+    name: windows x64 (portable + installer)
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-latest
+    env:
+      SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
+      SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # A release build with lto = true is the bulk of the run; the cache turns a rebuild
+      # into minutes. Keyed on the Cargo manifests (there is no committed lockfile).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      # No lockfile in the repo (house rule), so `npm install` instead of `npm ci`.
+      - run: npm install --no-audit --no-fund
+
+      # `sign-windows.mjs` verifies with `signtool verify /pa`, and /pa only passes when the
+      # certificate is trusted on this machine. The runner starts empty, so the PFX is imported
+      # into the machine root store before the build.
+      - name: trust the signing certificate
+        if: env.SIGNING_CERT != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'keygen-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT))
+          $password = ConvertTo-SecureString $env:SIGNING_CERT_PASSWORD -AsPlainText -Force
+          Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\Root -Password $password | Out-Null
+
+      - name: build the portable binary (signed)
+        if: env.SIGNING_CERT != ''
+        run: node scripts/build-portable.mjs --sign
+
+      - name: build the portable binary (unsigned)
+        if: env.SIGNING_CERT == ''
+        run: node scripts/build-portable.mjs
+
+      - name: build the installer (signed)
+        if: env.SIGNING_CERT != ''
+        run: node scripts/build-installer.mjs --sign
+
+      - name: build the installer (unsigned)
+        if: env.SIGNING_CERT == ''
+        run: node scripts/build-installer.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: |
+            dist-portable/
+            dist-bundles/
+          if-no-files-found: error
+
+  linux-x64:
+    name: linux x64 (portable + AppImage/deb)
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf file
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # A release build with lto = true is the bulk of the run; the cache turns a rebuild
+      # into minutes. Keyed on the Cargo manifests (there is no committed lockfile).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - run: npm install --no-audit --no-fund
+
+      - run: node scripts/build-portable.mjs
+
+      - run: node scripts/build-installer.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x64
+          path: |
+            dist-portable/
+            dist-bundles/
+          if-no-files-found: error
+
+  # GitHub-hosted arm64 runners are free for **public** repositories; private ones need a paid plan
+  # or a self-hosted runner (e.g. the Pi). This job is therefore opt-in: set the repository
+  # variable `KEYGEN_ARM64=true` once a runner exists — otherwise it would queue forever.
+  linux-arm64:
+    name: linux arm64 (portable + AppImage/deb)
+    needs: check
+    if: ${{ needs.check.outputs.build == 'true' && vars.KEYGEN_ARM64 == 'true' }}
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf file
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # A release build with lto = true is the bulk of the run; the cache turns a rebuild
+      # into minutes. Keyed on the Cargo manifests (there is no committed lockfile).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - run: npm install --no-audit --no-fund
+
+      - run: node scripts/build-portable.mjs
+
+      - run: node scripts/build-installer.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-arm64
+          path: |
+            dist-portable/
+            dist-bundles/
+          if-no-files-found: error
+
+  publish:
+    name: publish (GitHub Release, test)
+    needs: [check, windows, linux-x64, linux-arm64]
+    # arm64 is optional — without that runner the job above is skipped and this one still runs (a
+    # skipped `needs` job would otherwise skip its dependents too). When the version is already
+    # published, `check` set `build=false` and nothing happens here.
+    if: ${{ !cancelled() && needs.check.outputs.build == 'true' && needs.windows.result == 'success' && needs.linux-x64.result == 'success' }}
+    # Windows, because `--signed` is verified with `signtool verify /pa` — without the tool the
+    # publisher aborts instead of claiming a signature.
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
+      SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The artifacts keep their directories (`dist-portable/`, `dist-bundles/`), so the portable
+      # binary and the installer never end up in the same folder.
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: collect the artefacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist-portable, dist-bundles | Out-Null
+          foreach ($dir in 'dist-portable', 'dist-bundles') {
+            if (-not (Test-Path "artifacts/$dir")) { throw "artifact directory missing: $dir" }
+            Copy-Item "artifacts/$dir/*" -Destination $dir -Force
+          }
+          Get-ChildItem dist-portable, dist-bundles -File |
+            Sort-Object Name |
+            ForEach-Object { "$($_.Directory.Name)/$($_.Name)" }
+
+      - name: trust the signing certificate
+        if: env.SIGNING_CERT != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'keygen-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT))
+          $password = ConvertTo-SecureString $env:SIGNING_CERT_PASSWORD -AsPlainText -Force
+          Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\Root -Password $password | Out-Null
+
+      - name: publish the release assets
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "test-v$version"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease `
+              --title "1o Keypair Generator $version (test)" `
+              --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer."
+            if ($LASTEXITCODE -ne 0) { throw "could not create release $tag" }
+          }
+          $signature = if ($env:SIGNING_CERT) { '--signed' } else { '--unsigned' }
+          node scripts/publish-downloads.mjs --channel test $signature --release $tag
+          if ($LASTEXITCODE -ne 0) { throw "publishing $tag failed" }

@@ -1,0 +1,190 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const V_XPRV_MAIN: i64 = 0x0488ADE4
+const V_XPUB_MAIN: i64 = 0x0488B21E
+const V_XPRV_TEST: i64 = 0x04358394
+const V_XPUB_TEST: i64 = 0x043587CF
+const PIPE: i64 = 124
+
+
+fn be32(buf: i64, off: i64) -> i64 {
+    let b0: i64 = mem_get8(buf, off);
+    let b1: i64 = mem_get8(buf, off + 1);
+    let b2: i64 = mem_get8(buf, off + 2);
+    let b3: i64 = mem_get8(buf, off + 3);
+    return (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
+}
+
+
+
+
+
+
+fn be64(buf: i64, off: i64) -> i64 {
+    let hi: i64 = be32(buf, off);
+    let lo: i64 = be32(buf, off + 4);
+    return (hi << 32) | lo;
+}
+
+
+fn xp_payload(version: i64, depth: i64, fp: i64, child: i64, cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, out78: i64) -> i64 {
+    xprv_put32(version, out78, 0);
+    mem_set8(out78, 4, depth & 0xFF);
+    xprv_put32(fp, out78, 5);
+    xprv_put32(child, out78, 9);
+
+    xprv_put64(cc0, out78, 13);
+    xprv_put64(cc1, out78, 21);
+    xprv_put64(cc2, out78, 29);
+    xprv_put64(cc3, out78, 37);
+    let pb: i64 = runtime_malloc(40);
+    pubkey33_bytes(pb, q);
+    let mut i: i64 = 0;
+    while i < 33 {
+        mem_set8(out78, 45 + i, mem_get8(pb, i));
+        i = i + 1;
+    }
+    return 0;
+}
+
+fn xpub_serialize(version: i64, depth: i64, fp: i64, child: i64, cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, scratch: i64, scratch82: i64, out_chars: i64) -> i64 {
+    xp_payload(version, depth, fp, child, cc0, cc1, cc2, cc3, q, scratch);
+    xprv_with_checksum(scratch, scratch82);
+    return b58_encode82(scratch82, out_chars);
+}
+
+
+
+
+fn pf(buf: i64, n: i64) -> i64 {
+    mem_set8(buf, n, 0);
+    print_str(buf);
+    return 0;
+}
+
+
+
+fn fp_out(v: i64) -> i64 {
+    let buf: i64 = runtime_malloc(16)
+    snprintf(buf, 9, "%08x", v)
+    print_str(buf)
+    return 0
+}
+
+fn emit_case(k: i64) -> i64 {
+    let st: i64 = runtime_malloc(64);
+    let p78: i64 = runtime_malloc(78);
+    let p82: i64 = runtime_malloc(82);
+    let ch: i64 = runtime_malloc(128);
+
+
+    let b: i64 = k * 8;
+    let r = root_from_seed(
+        SEED[b + 0], SEED[b + 1], SEED[b + 2], SEED[b + 3],
+        SEED[b + 4], SEED[b + 5], SEED[b + 6], SEED[b + 7],
+        CASE_SEEDLEN[k],
+    );
+    let mut priv: P8 = root_key(r);
+    let mut q: Pt = root_pubkey(r);
+    let mut cc0: i64 = root_chaincode_0(r);
+    let mut cc1: i64 = root_chaincode_1(r);
+    let mut cc2: i64 = root_chaincode_2(r);
+    let mut cc3: i64 = root_chaincode_3(r);
+
+
+    let mfp: i64 = fa(public_key33_hash160(q));
+
+
+    let mut fpParent: i64 = 0;
+    let mut depth: i64 = 0;
+    let mut child: i64 = 0;
+    let mut i: i64 = CASE_STEPOFF[k];
+    let ende: i64 = CASE_STEPOFF[k + 1];
+    while i < ende {
+        let idx: i64 = STEPS[i];
+
+        fpParent = fa(public_key33_hash160(q));
+        child = idx;
+        if ckdpriv_child(cc0, cc1, cc2, cc3, priv, idx, st) != 0 {
+            return 90;
+        }
+        priv = p8_from_buf(st, 0);
+        cc0 = be64(st, 32);
+        cc1 = be64(st, 40);
+        cc2 = be64(st, 48);
+        cc3 = be64(st, 56);
+        q = pj_to_affine(pt_mul_g_tbl(priv));
+        depth = depth + 1;
+        i = i + 1;
+    }
+    if depth == 0 {
+
+        fpParent = 0;
+        child = 0;
+    }
+
+
+    let net: i64 = CASE_NET[k];
+    let mut vp: i64 = V_XPRV_MAIN;
+    let mut vu: i64 = V_XPUB_MAIN;
+    let mut netcode: i64 = NET_MAIN;
+    if net == 1 {
+        vp = V_XPRV_TEST;
+        vu = V_XPUB_TEST;
+        netcode = NET_TEST;
+    }
+
+
+    i64_out(k);
+    char_out(PIPE);
+    let n1: i64 = xprv_serialize(vp, depth, fpParent, child, cc0, cc1, cc2, cc3, priv, p78, p82, ch);
+    pf(ch, n1);
+    char_out(PIPE);
+    let n2: i64 = xpub_serialize(vu, depth, fpParent, child, cc0, cc1, cc2, cc3, q, p78, p82, ch);
+    pf(ch, n2);
+    char_out(PIPE);
+    text_out(public_key_address(q, netcode));
+    char_out(PIPE);
+    text_out(pubkey33_text(q));
+    char_out(PIPE);
+    fp_out(mfp);
+    char_out(PIPE);
+    i64_out(depth);
+    char_out(PIPE);
+    if net == 1 {
+        print_str("test");
+    } else {
+        print_str("main");
+    }
+    char_out(10);
+    return 0;
+}
+
+fn main() -> i64 {
+    let mut k: i64 = 0;
+    while k < CASE_COUNT {
+        let rc: i64 = emit_case(k);
+        if rc != 0 {
+            return rc;
+        }
+        k = k + 1;
+    }
+    return 1;
+}

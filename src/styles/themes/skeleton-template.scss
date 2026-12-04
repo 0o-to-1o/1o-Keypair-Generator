@@ -1,0 +1,69 @@
+// Default palette - safe fallbacks so nothing breaks if a theme misses values
+$skeleton-defaults: (
+  test_colour: #03abcd,
+  // The theme palette's accent — **one** token for „selected/active". Values from
+  // `0o-frontend/src/styles/themes/*`: in the burnedpaper theme the amber, otherwise the same value as
+  // `button_primary`. `primary_text` is the type **on** a `primary` surface.
+  primary: #03abcd,
+  primary_text: #ffffff,
+  button_primary: #03abcd,
+  button_primary_text: #ffffff,
+  button_secondary: #222222,
+  button_secondary_text: #ffffff,
+  link: #007bff,
+  separator: #cccccc,
+  separator-inverted: #6e6e6e,
+  background: #ffffff,
+  modal-background: #f8f7f6,
+  text: #111111,
+  balkn-colour: #000000,
+  // Neutral (dark) default — fits the **light** themes.
+  // **Dark themes have to override `border`** (like `icon-border`), otherwise all
+  // borders are invisible: black `#999999`, dark `#98a2b3`, light themes `#313131`.
+  border: #313131,
+  input_border: #cccccc,
+  background-secondary: rgba(0, 0, 0, 0.03),
+  // extra UI surface variables used by components
+  placeholder-color: #9a9a9a,
+  welcome-icon: '',
+  balancecard-background: #ffffff,
+  balancecard-border: #cccccc,
+  flipcard-bg: #ffffff,
+  flipcard-border: #cccccc,
+  hamburger-background: #f0f0f0,
+  modal-close-selected-color: #007bff,
+  danger: #e74c3c,
+  // defaults for icon borders used in small icon plates
+  // Use neutral (dark) defaults so light themes show a visible border.
+  // Dark themes will override these with lighter variants explicitly.
+  icon-border: rgba(0, 0, 0, 0.06),
+  icon-border-hover: rgba(0, 0, 0, 0.1),
+  // default modal box shadow (subtle on light backgrounds)
+  modal-box-shadow: 2px 6px 18px rgba(0, 0, 0, 0.14),
+  // Controls the color applied to images/SVGs that use currentColor or
+  // the `--theme-img-color` CSS variable. Components like `theme-img` use
+  // this so logos adapt automatically to the active theme.
+  theme-img-color: #111111,
+
+  // Dropdown / menu surface defaults — overridden per theme
+  menu-background: #ffffff,
+  menu-border: #eaecf0,
+  menu-hover: #f0f2f5,
+  menu-divider: #f2f4f7,
+  menu-text: #1d2939,
+  menu-text-secondary: #98a2b3,
+
+  // General-purpose surface/typography tokens — used by cards, sections, etc.
+  text-secondary: #475467,
+  text-muted: #98a2b3,
+  text-inverted: #ffffff,
+  surface-raised: #f9fafb,
+  surface: #ffffff,
+  border-card: #eaecf0,
+  border-subtle: #d0d5dd,
+  border-inverted: #f1f1f1,
+
+  // Text selection highlight inside inputs/textareas
+  selection-bg: rgba(3, 171, 205, 0.45),
+  selection-color: #111111,
+);

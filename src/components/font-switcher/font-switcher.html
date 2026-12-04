@@ -1,0 +1,35 @@
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<div class="dropside font-switcher" ref="root" mouseenter.trigger="onHoverEnter()" mouseleave.trigger="onHoverLeave()">
+  <button
+    type="button"
+    id="font-switcher"
+    class="dropside-row"
+    aria-haspopup="true"
+    aria-expanded.bind="isOpen"
+    aria-controls="font-switcher-panel"
+    i18n="[title]toolbar.font;[aria-label]toolbar.font"
+    click.trigger="toggle()"
+  >
+    <lucide icon="type"></lucide>
+    <span class="dropside-row__label" i18n="toolbar.font"></span>
+    <span class="dropside-row__value">${currentLabel}</span>
+  </button>
+
+  <div if.bind="isOpen" id="font-switcher-panel" class="dropside-content font-switcher__panel font-switcher__panel--row" role="menu">
+    <button
+      type="button"
+      repeat.for="font of fonts"
+      class.bind="itemClass(font)"
+      role="menuitemradio"
+      aria-checked.bind="font.id === current"
+      disabled.bind="font.id === 'geist' && !geistReady"
+      click.trigger="select(font)"
+      mouseenter.trigger="preview(font)"
+      mouseleave.trigger="endPreview()"
+    >
+      <span class="font-switcher__name">${font.label}</span>
+    </button>
+    <p if.bind="loadFailed" class="font-switcher__error" role="alert" i18n="toolbar.fontLoadFailed"></p>
+  </div>
+</div>

@@ -1,0 +1,525 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub const BIP39_RUNDEN: i64 = 2048
+pub const BIP39_SEED_BYTES: i64 = 64
+pub const BIP39_PASS_MAX: i64 = 16
+pub const BIP39_SATZ_MAX: i64 = 224
+
+
+pub struct I2 {
+    a: i64,
+    b: i64,
+}
+
+pub struct I4 {
+    a: I2,
+    b: I2,
+}
+
+pub struct I6 {
+    a: I2,
+    b: I4,
+}
+
+pub fn i6(v0: i64, v1: i64, v2: i64, v3: i64, v4: i64, v5: i64) -> I6 {
+    return I6 { a: I2 { a: v0, b: v1 }, b: I4 { a: I2 { a: v2, b: v3 }, b: I2 { a: v4, b: v5 } } };
+}
+
+
+pub fn iget(x: I6, k: i64) -> i64 {
+    if k == 0 {
+        return x.a.a;
+    }
+    if k == 1 {
+        return x.a.b;
+    }
+    if k == 2 {
+        return x.b.a.a;
+    }
+    if k == 3 {
+        return x.b.a.b;
+    }
+    if k == 4 {
+        return x.b.b.a;
+    }
+    return x.b.b.b;
+}
+
+
+pub fn bip39_word_at(x: I6, k: i64) -> i64 {
+    let c: i64 = iget(x, k / 5);
+    let s: i64 = 11 * (k - 5 * (k / 5));
+    return (c >> s) & 0x7FF;
+}
+
+
+
+
+pub fn bip39_word_set(x: I6, k: i64, v: i64) -> I6 {
+    let mut c: [i64; 6] = [iget(x, 0), iget(x, 1), iget(x, 2), iget(x, 3), iget(x, 4), iget(x, 5)];
+    let j: i64 = k / 5;
+    let s: i64 = 11 * (k - 5 * (k / 5));
+    let maske: i64 = 0x7FF << s;
+    c[j] = (c[j] ^ (c[j] & maske)) | ((v & 0x7FF) << s);
+    let h0 = c[0];
+    let h1 = c[1];
+    let h2 = c[2];
+    let h3 = c[3];
+    let h4 = c[4];
+    let h5 = c[5];
+    return i6(h0, h1, h2, h3, h4, h5);
+}
+
+
+
+
+pub fn bip39_ent_bit(e0: i64, e1: i64, e2: i64, e3: i64, p: i64) -> i64 {
+
+
+
+
+
+
+
+
+
+
+    let b: i64 = p / 64;
+    let k: i64 = p - 64 * b;
+    if b == 0 {
+        return (e0 >> (63 - k)) & 1;
+    }
+    if b == 1 {
+        return (e1 >> (63 - k)) & 1;
+    }
+    if b == 2 {
+        return (e2 >> (63 - k)) & 1;
+    }
+    return (e3 >> (63 - k)) & 1;
+}
+
+
+pub fn bip39_bit(x: I6, p: i64) -> i64 {
+    let w: i64 = bip39_word_at(x, p / 11);
+    let k: i64 = p - 11 * (p / 11);
+    return (w >> (10 - k)) & 1;
+}
+
+
+pub fn bip39_byte(x: I6, q: i64) -> i64 {
+    let mut v: i64 = 0;
+    let mut k: i64 = 0;
+    while k < 8 {
+        v = (v << 1) | bip39_bit(x, 8 * q + k);
+        k = k + 1;
+    }
+    return v;
+}
+
+
+
+
+
+
+pub fn bip39_entropy_to_words(e0: i64, e1: i64, e2: i64, e3: i64, nbytes: i64) -> I6 {
+    let d = sha256_short(e0, e1, e2, e3, 0, nbytes);
+    let cs: i64 = nbytes / 4;
+
+
+    let dw: i64 = fa(d) as i64;
+    let csv: i64 = dw >> (32 - cs);
+    let nw: i64 = nbytes * 3 / 4;
+    let mut c: [i64; 6] = [0; 6];
+    let mut i: i64 = 0;
+    while i < nw {
+        let mut w: i64 = 0;
+        let mut k: i64 = 0;
+        while k < 11 {
+            let p: i64 = 11 * i + k;
+            let bit: i64 = bip39_chain_bit(e0, e1, e2, e3, nbytes, csv, cs, p);
+            w = (w << 1) | bit;
+            k = k + 1;
+        }
+        c[i / 5] = c[i / 5] | (w << (11 * (i - 5 * (i / 5))));
+        i = i + 1;
+    }
+    let h0 = c[0];
+    let h1 = c[1];
+    let h2 = c[2];
+    let h3 = c[3];
+    let h4 = c[4];
+    let h5 = c[5];
+    return i6(h0, h1, h2, h3, h4, h5);
+}
+
+
+pub fn bip39_chain_bit(e0: i64, e1: i64, e2: i64, e3: i64, nbytes: i64, csv: i64, cs: i64, p: i64) -> i64 {
+    if p < nbytes * 8 {
+        return bip39_ent_bit(e0, e1, e2, e3, p);
+    }
+    let k: i64 = p - nbytes * 8;
+    if k < cs {
+        return (csv >> (cs - 1 - k)) & 1;
+    }
+    return 0;
+}
+
+
+
+
+pub fn bip39_entropy_from_words(n: i64, x: I6) -> I4 {
+    let nbytes: i64 = n * 4 / 3;
+    let mut e: [i64; 4] = [0; 4];
+    let mut q: i64 = 0;
+    while q < nbytes {
+        let b: i64 = bip39_byte(x, q);
+        e[q / 8] = e[q / 8] | (b << (56 - 8 * (q % 8)));
+        q = q + 1;
+    }
+    let a0 = e[0];
+    let a1 = e[1];
+    let a2 = e[2];
+    let a3 = e[3];
+    return I4 { a: I2 { a: a0, b: a1 }, b: I2 { a: a2, b: a3 } };
+}
+
+pub fn i4a(y: I4) -> i64 {
+    return y.a.a;
+}
+
+pub fn i4b(y: I4) -> i64 {
+    return y.a.b;
+}
+
+pub fn i4c(y: I4) -> i64 {
+    return y.b.a;
+}
+
+pub fn i4d(y: I4) -> i64 {
+    return y.b.b;
+}
+
+
+
+
+pub fn bip39_words_valid(n: i64, x: I6) -> i64 {
+    let mut erlaubt: i64 = 0;
+    if n == 12 {
+        erlaubt = 1;
+    }
+    if n == 15 {
+        erlaubt = 1;
+    }
+    if n == 18 {
+        erlaubt = 1;
+    }
+    if n == 21 {
+        erlaubt = 1;
+    }
+    if n == 24 {
+        erlaubt = 1;
+    }
+    if erlaubt == 0 {
+        return 0;
+    }
+    let nbytes: i64 = n * 4 / 3;
+    let cs: i64 = nbytes / 4;
+    let e = bip39_entropy_from_words(n, x);
+    let d = sha256_short(i4a(e), i4b(e), i4c(e), i4d(e), 0, nbytes);
+    let dw: i64 = fa(d) as i64;
+    let soll: i64 = dw >> (32 - cs);
+    let mut ist: i64 = 0;
+    let mut k: i64 = 0;
+    while k < cs {
+        ist = (ist << 1) | bip39_bit(x, nbytes * 8 + k);
+        k = k + 1;
+    }
+    if ist == soll {
+        return 1;
+    }
+    return 0;
+}
+
+
+
+
+
+
+
+pub fn put_lit(s: i64) -> i64 {
+    let buf = runtime_malloc(64);
+    snprintf(buf, 64, "%s", s);
+    print_str(buf);
+    return 0;
+}
+
+
+pub fn bip39_phrase_print(n: i64, x: I6) -> i64 {
+    let mut i: i64 = 0;
+    while i < n {
+        let w: i64 = bip39_word(bip39_word_at(x, i));
+        let c0 = bip39_word_byte(w, 0);
+        let c1 = bip39_word_byte(w, 1);
+        let c2 = bip39_word_byte(w, 2);
+        let c3 = bip39_word_byte(w, 3);
+        let c4 = bip39_word_byte(w, 4);
+        let c5 = bip39_word_byte(w, 5);
+        let c6 = bip39_word_byte(w, 6);
+        let c7 = bip39_word_byte(w, 7);
+
+
+        let t: S8 = s8(s9(c0, c1, c2, c3, c4, c5, c6, c7, 0), 0, 0, 0, 0, 0, 0, 0);
+        text_out(t);
+        if i + 1 < n {
+            char_out(32);
+        } else {
+            char_out(10);
+        }
+        i = i + 1;
+    }
+    return 0;
+}
+
+
+pub fn bip39_entropy_print(e0: i64, e1: i64, e2: i64, e3: i64, nbytes: i64) -> i64 {
+    let mut src: [i64; 4] = [e0, e1, e2, e3];
+    let buf = runtime_malloc(80);
+    let mut i: i64 = 0;
+    while i < nbytes {
+        let b: i64 = (src[i / 8] >> (56 - 8 * (i % 8))) & 0xFF;
+        snprintf(buf + 2 * i, 3, "%02x", b);
+        i = i + 1;
+    }
+    snprintf(buf + 2 * nbytes, 2, "%c", 10);
+    print_str(buf);
+    return 0;
+}
+
+
+pub fn hex512_in(buf: i64, q: Q8) -> i64 {
+    snprintf(buf, 17, "%016lx", qa(q));
+    snprintf(buf + 16, 17, "%016lx", qb(q));
+    snprintf(buf + 32, 17, "%016lx", qc(q));
+    snprintf(buf + 48, 17, "%016lx", qd(q));
+    snprintf(buf + 64, 17, "%016lx", qe(q));
+    snprintf(buf + 80, 17, "%016lx", qf(q));
+    snprintf(buf + 96, 17, "%016lx", qg(q));
+    snprintf(buf + 112, 17, "%016lx", qh(q));
+    return 0;
+}
+
+
+
+
+
+
+
+
+
+pub fn bip39_phrase_sha512(n: i64, x: I6) -> Q8 {
+    let mut b: [u8; 256] = [0; 256];
+    let mut pl: i64 = 0;
+    let mut i: i64 = 0;
+    while i < n {
+        let w: i64 = bip39_word(bip39_word_at(x, i));
+        let wl: i64 = bip39_word_len(w);
+        let mut k: i64 = 0;
+        while k < wl {
+            b[pl + k] = (bip39_word_byte(w, k)) as u8;
+            k = k + 1;
+        }
+        pl = pl + wl;
+        if i + 1 < n {
+            b[pl] = 0x20;
+            pl = pl + 1;
+        }
+        i = i + 1;
+    }
+    b[pl] = 0x80;
+    let bl: i64 = pl * 8;
+    b[248] = (bl >> 56) & 0xFF;
+    b[249] = (bl >> 48) & 0xFF;
+    b[250] = (bl >> 40) & 0xFF;
+    b[251] = (bl >> 32) & 0xFF;
+    b[252] = (bl >> 24) & 0xFF;
+    b[253] = (bl >> 16) & 0xFF;
+    b[254] = (bl >> 8) & 0xFF;
+    b[255] = bl & 0xFF;
+
+    let mut st = pack8q(IV_A, IV_B, IV_C, IV_D, IV_E, IV_F, IV_G, IV_H);
+    let mut blk: i64 = 0;
+    while blk < 2 {
+        let mut m: [i64; 16] = [0; 16];
+        let mut j: i64 = 0;
+        while j < 16 {
+            let o: i64 = blk * 128 + j * 8;
+            m[j] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
+            j = j + 1;
+        }
+        let t0 = m[0];
+        let t1 = m[1];
+        let t2 = m[2];
+        let t3 = m[3];
+        let t4 = m[4];
+        let t5 = m[5];
+        let t6 = m[6];
+        let t7 = m[7];
+        let t8 = m[8];
+        let t9 = m[9];
+        let t10 = m[10];
+        let t11 = m[11];
+        let t12 = m[12];
+        let t13 = m[13];
+        let t14 = m[14];
+        let t15 = m[15];
+        let sa = qa(st);
+        let sb2 = qb(st);
+        let sc = qc(st);
+        let sd = qd(st);
+        let se = qe(st);
+        let sf = qf(st);
+        let sg = qg(st);
+        let sh = qh(st);
+        st = sha512_compress(sa, sb2, sc, sd, se, sf, sg, sh, t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15);
+        blk = blk + 1;
+    }
+    return st;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pub fn bip39_seed(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> Q8 {
+
+    let mut ph: [u8; 224] = [0; 224];
+    let mut pl: i64 = 0;
+    let mut i: i64 = 0;
+    while i < n {
+        let w: i64 = bip39_word(bip39_word_at(x, i));
+        let wl: i64 = bip39_word_len(w);
+        let mut k: i64 = 0;
+        while k < wl {
+            ph[pl + k] = (bip39_word_byte(w, k)) as u8;
+            k = k + 1;
+        }
+        pl = pl + wl;
+        if i + 1 < n {
+            ph[pl] = 0x20;
+            pl = pl + 1;
+        }
+        i = i + 1;
+    }
+
+
+    let mut kb: [u8; 128] = [0; 128];
+    if pl <= 128 {
+        i = 0;
+        while i < pl {
+            kb[i] = ph[i];
+            i = i + 1;
+        }
+    } else {
+        let h = bip39_phrase_sha512(n, x);
+        let db: [i64; 8] = [qa(h), qb(h), qc(h), qd(h), qe(h), qf(h), qg(h), qh(h)];
+        i = 0;
+        while i < 64 {
+            kb[i] = ((db[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+            i = i + 1;
+        }
+    }
+    let mut kx: [i64; 16] = [0; 16];
+    i = 0;
+    while i < 16 {
+        let o: i64 = i * 8;
+        kx[i] = (kb[o] << 56) | (kb[o + 1] << 48) | (kb[o + 2] << 40) | (kb[o + 3] << 32) | (kb[o + 4] << 24) | (kb[o + 5] << 16) | (kb[o + 6] << 8) | kb[o + 7];
+        i = i + 1;
+    }
+
+
+
+    let y0 = kx[0];
+    let y1 = kx[1];
+    let y2 = kx[2];
+    let y3 = kx[3];
+    let y4 = kx[4];
+    let y5 = kx[5];
+    let y6 = kx[6];
+    let y7 = kx[7];
+    let y8 = kx[8];
+    let y9 = kx[9];
+    let y10 = kx[10];
+    let y11 = kx[11];
+    let y12 = kx[12];
+    let y13 = kx[13];
+    let y14 = kx[14];
+    let y15 = kx[15];
+    let st = hmac512_states(y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15);
+
+
+    let mut sb: [i64; 8] = [0; 8];
+    sb[0] = 0x6d6e656d6f6e6963;
+    if plen > 0 {
+        sb[1] = p0;
+    }
+    if plen > 8 {
+        sb[2] = p1;
+    }
+    let s0 = sb[0];
+    let s1 = sb[1];
+    let s2 = sb[2];
+    let s3 = sb[3];
+    let s4 = sb[4];
+    let s5 = sb[5];
+    let s6 = sb[6];
+    let s7 = sb[7];
+    return pbkdf2_sha512_64(st.a, st.b, s0, s1, s2, s3, s4, s5, s6, s7, 8 + plen, BIP39_RUNDEN);
+}
+
+
+pub fn bip39_seed_print(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> i64 {
+    let q = bip39_seed(n, x, p0, p1, plen);
+    let buf = runtime_malloc(160);
+    hex512_in(buf, q);
+    snprintf(buf + 128, 2, "%c", 10);
+    print_str(buf);
+    return 0;
+}

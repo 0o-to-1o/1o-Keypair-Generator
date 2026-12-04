@@ -1,0 +1,56 @@
+<import from="src/components/brand-flipper/brand-flipper"></import>
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<header id="title-bar" class="title-bar" mousedown.trigger="startDrag($event)" dblclick.trigger="onDoubleClick($event)">
+  <div class="title-bar__left">
+    <brand-flipper
+      compact.bind="true"
+      revealed.bind="revealed"
+      on-toggle-reveal.bind="onToggleReveal"
+      page.bind="page"
+      network.bind="network"
+      on-network-change.bind="onNetworkChange"
+    ></brand-flipper>
+  </div>
+
+  <!-- Reserved space between the flipper and the window buttons: a wordmark or the app's own logo
+       will live here. Empty on purpose for now — it only holds the gap. -->
+  <div id="title-bar-center" class="title-bar__center" aria-hidden="true"></div>
+
+  <div class="title-bar__controls">
+    <button
+      id="window-minimize"
+      type="button"
+      class="title-bar__btn"
+      click.trigger="minimize()"
+      mousedown.trigger:stop
+      i18n="[title]window.minimize;[aria-label]window.minimize"
+    >
+      <lucide icon="minus" size="14"></lucide>
+    </button>
+
+    <button
+      id="window-maximize"
+      type="button"
+      class="title-bar__btn"
+      click.trigger="toggleMaximize()"
+      mousedown.trigger:stop
+      title.bind="maximizeLabel"
+      aria-label.bind="maximizeLabel"
+      aria-pressed.bind="isMaximized"
+    >
+      <lucide icon.bind="maximizeIcon" size="13"></lucide>
+    </button>
+
+    <button
+      id="window-close"
+      type="button"
+      class="title-bar__btn title-bar__btn--close"
+      click.trigger="close()"
+      mousedown.trigger:stop
+      i18n="[title]window.close;[aria-label]window.close"
+    >
+      <lucide icon="x" size="16"></lucide>
+    </button>
+  </div>
+</header>

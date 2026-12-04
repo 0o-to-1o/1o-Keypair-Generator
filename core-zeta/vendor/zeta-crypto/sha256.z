@@ -1,0 +1,783 @@
+
+
+
+
+
+
+
+
+
+
+pub const K32: [u32; 64] = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+pub fn rotr(x: u32, n: u32) -> u32 {
+    if n == 0 {
+        return x;
+    }
+    return ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF;
+}
+
+
+
+
+pub fn sha256_compress_ref(a0: u32, b0: u32, c0: u32, d0: u32, e0: u32, f0: u32, g0: u32, h0: u32, m0: u32, m1: u32, m2: u32, m3: u32, m4: u32, m5: u32, m6: u32, m7: u32, m8: u32, m9: u32, m10: u32, m11: u32, m12: u32, m13: u32, m14: u32, m15: u32) -> P8 {
+    let k: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut ww: [u32; 64] = [0; 64];
+    ww[0] = m0;
+    ww[1] = m1;
+    ww[2] = m2;
+    ww[3] = m3;
+    ww[4] = m4;
+    ww[5] = m5;
+    ww[6] = m6;
+    ww[7] = m7;
+    ww[8] = m8;
+    ww[9] = m9;
+    ww[10] = m10;
+    ww[11] = m11;
+    ww[12] = m12;
+    ww[13] = m13;
+    ww[14] = m14;
+    ww[15] = m15;
+
+    let mut i: i64 = 16;
+    while i < 64 {
+        let s0: u32 = rotr(ww[i - 15], 7) ^ rotr(ww[i - 15], 18) ^ (ww[i - 15] >> 3);
+        let s1: u32 = rotr(ww[i - 2], 17) ^ rotr(ww[i - 2], 19) ^ (ww[i - 2] >> 10);
+        ww[i] = (ww[i - 16] + s0 + ww[i - 7] + s1) & 0xFFFFFFFF;
+        i = i + 1;
+    }
+
+    let mut a: u32 = a0;
+    let mut b: u32 = b0;
+    let mut c: u32 = c0;
+    let mut d: u32 = d0;
+    let mut e: u32 = e0;
+    let mut f: u32 = f0;
+    let mut g: u32 = g0;
+    let mut h: u32 = h0;
+
+    i = 0;
+    while i < 64 {
+        let S1: u32 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        let ch: u32 = (e & f) ^ ((e ^ 0xFFFFFFFF) & g);
+        let t1: u32 = (h + S1 + ch + k[i] + ww[i]) & 0xFFFFFFFF;
+        let S0: u32 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        let maj: u32 = (a & b) ^ (a & c) ^ (b & c);
+        let t2: u32 = (S0 + maj) & 0xFFFFFFFF;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + t1) & 0xFFFFFFFF;
+        d = c;
+        c = b;
+        b = a;
+        a = (t1 + t2) & 0xFFFFFFFF;
+        i = i + 1;
+    }
+    return pack8((a + a0) & 0xFFFFFFFF, (b + b0) & 0xFFFFFFFF, (c + c0) & 0xFFFFFFFF, (d + d0) & 0xFFFFFFFF, (e + e0) & 0xFFFFFFFF, (f + f0) & 0xFFFFFFFF, (g + g0) & 0xFFFFFFFF, (h + h0) & 0xFFFFFFFF);
+}
+
+
+
+
+
+
+
+pub fn sha256_compress_to(out: i64, a0: u32, b0: u32, c0: u32, d0: u32, e0: u32, f0: u32, g0: u32, h0: u32, m0: u32, m1: u32, m2: u32, m3: u32, m4: u32, m5: u32, m6: u32, m7: u32, m8: u32, m9: u32, m10: u32, m11: u32, m12: u32, m13: u32, m14: u32, m15: u32) -> i64 {
+
+    let mut v0: i64 = (a0 as i64) & 0xFFFFFFFF;
+    let mut v1: i64 = (b0 as i64) & 0xFFFFFFFF;
+    let mut v2: i64 = (c0 as i64) & 0xFFFFFFFF;
+    let mut v3: i64 = (d0 as i64) & 0xFFFFFFFF;
+    let mut v4: i64 = (e0 as i64) & 0xFFFFFFFF;
+    let mut v5: i64 = (f0 as i64) & 0xFFFFFFFF;
+    let mut v6: i64 = (g0 as i64) & 0xFFFFFFFF;
+    let mut v7: i64 = (h0 as i64) & 0xFFFFFFFF;
+
+    let mut w0: i64 = (m0 as i64) & 0xFFFFFFFF;
+    let mut w1: i64 = (m1 as i64) & 0xFFFFFFFF;
+    let mut w2: i64 = (m2 as i64) & 0xFFFFFFFF;
+    let mut w3: i64 = (m3 as i64) & 0xFFFFFFFF;
+    let mut w4: i64 = (m4 as i64) & 0xFFFFFFFF;
+    let mut w5: i64 = (m5 as i64) & 0xFFFFFFFF;
+    let mut w6: i64 = (m6 as i64) & 0xFFFFFFFF;
+    let mut w7: i64 = (m7 as i64) & 0xFFFFFFFF;
+    let mut w8: i64 = (m8 as i64) & 0xFFFFFFFF;
+    let mut w9: i64 = (m9 as i64) & 0xFFFFFFFF;
+    let mut w10: i64 = (m10 as i64) & 0xFFFFFFFF;
+    let mut w11: i64 = (m11 as i64) & 0xFFFFFFFF;
+    let mut w12: i64 = (m12 as i64) & 0xFFFFFFFF;
+    let mut w13: i64 = (m13 as i64) & 0xFFFFFFFF;
+    let mut w14: i64 = (m14 as i64) & 0xFFFFFFFF;
+    let mut w15: i64 = (m15 as i64) & 0xFFFFFFFF;
+
+    let mut s1: i64 = 0;
+    let mut ch: i64 = 0;
+    let mut t1: i64 = 0;
+    let mut s0: i64 = 0;
+    let mut mj: i64 = 0;
+    let mut t2: i64 = 0;
+
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w0) + (0x428a2f98 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w0 = (w0 + ((((w1 >> 7) | (w1 << 25)) & 0xFFFFFFFF) ^ (((w1 >> 18) | (w1 << 14)) & 0xFFFFFFFF) ^ (w1 >> 3)) + w9 + ((((w14 >> 17) | (w14 << 15)) & 0xFFFFFFFF) ^ (((w14 >> 19) | (w14 << 13)) & 0xFFFFFFFF) ^ (w14 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w1) + (0x71374491 + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w1 = (w1 + ((((w2 >> 7) | (w2 << 25)) & 0xFFFFFFFF) ^ (((w2 >> 18) | (w2 << 14)) & 0xFFFFFFFF) ^ (w2 >> 3)) + w10 + ((((w15 >> 17) | (w15 << 15)) & 0xFFFFFFFF) ^ (((w15 >> 19) | (w15 << 13)) & 0xFFFFFFFF) ^ (w15 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w2) + (0xb5c0fbcf + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w2 = (w2 + ((((w3 >> 7) | (w3 << 25)) & 0xFFFFFFFF) ^ (((w3 >> 18) | (w3 << 14)) & 0xFFFFFFFF) ^ (w3 >> 3)) + w11 + ((((w0 >> 17) | (w0 << 15)) & 0xFFFFFFFF) ^ (((w0 >> 19) | (w0 << 13)) & 0xFFFFFFFF) ^ (w0 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w3) + (0xe9b5dba5 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w3 = (w3 + ((((w4 >> 7) | (w4 << 25)) & 0xFFFFFFFF) ^ (((w4 >> 18) | (w4 << 14)) & 0xFFFFFFFF) ^ (w4 >> 3)) + w12 + ((((w1 >> 17) | (w1 << 15)) & 0xFFFFFFFF) ^ (((w1 >> 19) | (w1 << 13)) & 0xFFFFFFFF) ^ (w1 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w4) + (0x3956c25b + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w4 = (w4 + ((((w5 >> 7) | (w5 << 25)) & 0xFFFFFFFF) ^ (((w5 >> 18) | (w5 << 14)) & 0xFFFFFFFF) ^ (w5 >> 3)) + w13 + ((((w2 >> 17) | (w2 << 15)) & 0xFFFFFFFF) ^ (((w2 >> 19) | (w2 << 13)) & 0xFFFFFFFF) ^ (w2 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w5) + (0x59f111f1 + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w5 = (w5 + ((((w6 >> 7) | (w6 << 25)) & 0xFFFFFFFF) ^ (((w6 >> 18) | (w6 << 14)) & 0xFFFFFFFF) ^ (w6 >> 3)) + w14 + ((((w3 >> 17) | (w3 << 15)) & 0xFFFFFFFF) ^ (((w3 >> 19) | (w3 << 13)) & 0xFFFFFFFF) ^ (w3 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w6) + (0x923f82a4 + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w6 = (w6 + ((((w7 >> 7) | (w7 << 25)) & 0xFFFFFFFF) ^ (((w7 >> 18) | (w7 << 14)) & 0xFFFFFFFF) ^ (w7 >> 3)) + w15 + ((((w4 >> 17) | (w4 << 15)) & 0xFFFFFFFF) ^ (((w4 >> 19) | (w4 << 13)) & 0xFFFFFFFF) ^ (w4 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w7) + (0xab1c5ed5 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w7 = (w7 + ((((w8 >> 7) | (w8 << 25)) & 0xFFFFFFFF) ^ (((w8 >> 18) | (w8 << 14)) & 0xFFFFFFFF) ^ (w8 >> 3)) + w0 + ((((w5 >> 17) | (w5 << 15)) & 0xFFFFFFFF) ^ (((w5 >> 19) | (w5 << 13)) & 0xFFFFFFFF) ^ (w5 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w8) + (0xd807aa98 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w8 = (w8 + ((((w9 >> 7) | (w9 << 25)) & 0xFFFFFFFF) ^ (((w9 >> 18) | (w9 << 14)) & 0xFFFFFFFF) ^ (w9 >> 3)) + w1 + ((((w6 >> 17) | (w6 << 15)) & 0xFFFFFFFF) ^ (((w6 >> 19) | (w6 << 13)) & 0xFFFFFFFF) ^ (w6 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w9) + (0x12835b01 + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w9 = (w9 + ((((w10 >> 7) | (w10 << 25)) & 0xFFFFFFFF) ^ (((w10 >> 18) | (w10 << 14)) & 0xFFFFFFFF) ^ (w10 >> 3)) + w2 + ((((w7 >> 17) | (w7 << 15)) & 0xFFFFFFFF) ^ (((w7 >> 19) | (w7 << 13)) & 0xFFFFFFFF) ^ (w7 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w10) + (0x243185be + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w10 = (w10 + ((((w11 >> 7) | (w11 << 25)) & 0xFFFFFFFF) ^ (((w11 >> 18) | (w11 << 14)) & 0xFFFFFFFF) ^ (w11 >> 3)) + w3 + ((((w8 >> 17) | (w8 << 15)) & 0xFFFFFFFF) ^ (((w8 >> 19) | (w8 << 13)) & 0xFFFFFFFF) ^ (w8 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w11) + (0x550c7dc3 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w11 = (w11 + ((((w12 >> 7) | (w12 << 25)) & 0xFFFFFFFF) ^ (((w12 >> 18) | (w12 << 14)) & 0xFFFFFFFF) ^ (w12 >> 3)) + w4 + ((((w9 >> 17) | (w9 << 15)) & 0xFFFFFFFF) ^ (((w9 >> 19) | (w9 << 13)) & 0xFFFFFFFF) ^ (w9 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w12) + (0x72be5d74 + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w12 = (w12 + ((((w13 >> 7) | (w13 << 25)) & 0xFFFFFFFF) ^ (((w13 >> 18) | (w13 << 14)) & 0xFFFFFFFF) ^ (w13 >> 3)) + w5 + ((((w10 >> 17) | (w10 << 15)) & 0xFFFFFFFF) ^ (((w10 >> 19) | (w10 << 13)) & 0xFFFFFFFF) ^ (w10 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w13) + (0x80deb1fe + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w13 = (w13 + ((((w14 >> 7) | (w14 << 25)) & 0xFFFFFFFF) ^ (((w14 >> 18) | (w14 << 14)) & 0xFFFFFFFF) ^ (w14 >> 3)) + w6 + ((((w11 >> 17) | (w11 << 15)) & 0xFFFFFFFF) ^ (((w11 >> 19) | (w11 << 13)) & 0xFFFFFFFF) ^ (w11 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w14) + (0x9bdc06a7 + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w14 = (w14 + ((((w15 >> 7) | (w15 << 25)) & 0xFFFFFFFF) ^ (((w15 >> 18) | (w15 << 14)) & 0xFFFFFFFF) ^ (w15 >> 3)) + w7 + ((((w12 >> 17) | (w12 << 15)) & 0xFFFFFFFF) ^ (((w12 >> 19) | (w12 << 13)) & 0xFFFFFFFF) ^ (w12 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w15) + (0xc19bf174 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w15 = (w15 + ((((w0 >> 7) | (w0 << 25)) & 0xFFFFFFFF) ^ (((w0 >> 18) | (w0 << 14)) & 0xFFFFFFFF) ^ (w0 >> 3)) + w8 + ((((w13 >> 17) | (w13 << 15)) & 0xFFFFFFFF) ^ (((w13 >> 19) | (w13 << 13)) & 0xFFFFFFFF) ^ (w13 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w0) + (0xe49b69c1 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w0 = (w0 + ((((w1 >> 7) | (w1 << 25)) & 0xFFFFFFFF) ^ (((w1 >> 18) | (w1 << 14)) & 0xFFFFFFFF) ^ (w1 >> 3)) + w9 + ((((w14 >> 17) | (w14 << 15)) & 0xFFFFFFFF) ^ (((w14 >> 19) | (w14 << 13)) & 0xFFFFFFFF) ^ (w14 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w1) + (0xefbe4786 + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w1 = (w1 + ((((w2 >> 7) | (w2 << 25)) & 0xFFFFFFFF) ^ (((w2 >> 18) | (w2 << 14)) & 0xFFFFFFFF) ^ (w2 >> 3)) + w10 + ((((w15 >> 17) | (w15 << 15)) & 0xFFFFFFFF) ^ (((w15 >> 19) | (w15 << 13)) & 0xFFFFFFFF) ^ (w15 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w2) + (0x0fc19dc6 + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w2 = (w2 + ((((w3 >> 7) | (w3 << 25)) & 0xFFFFFFFF) ^ (((w3 >> 18) | (w3 << 14)) & 0xFFFFFFFF) ^ (w3 >> 3)) + w11 + ((((w0 >> 17) | (w0 << 15)) & 0xFFFFFFFF) ^ (((w0 >> 19) | (w0 << 13)) & 0xFFFFFFFF) ^ (w0 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w3) + (0x240ca1cc + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w3 = (w3 + ((((w4 >> 7) | (w4 << 25)) & 0xFFFFFFFF) ^ (((w4 >> 18) | (w4 << 14)) & 0xFFFFFFFF) ^ (w4 >> 3)) + w12 + ((((w1 >> 17) | (w1 << 15)) & 0xFFFFFFFF) ^ (((w1 >> 19) | (w1 << 13)) & 0xFFFFFFFF) ^ (w1 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w4) + (0x2de92c6f + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w4 = (w4 + ((((w5 >> 7) | (w5 << 25)) & 0xFFFFFFFF) ^ (((w5 >> 18) | (w5 << 14)) & 0xFFFFFFFF) ^ (w5 >> 3)) + w13 + ((((w2 >> 17) | (w2 << 15)) & 0xFFFFFFFF) ^ (((w2 >> 19) | (w2 << 13)) & 0xFFFFFFFF) ^ (w2 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w5) + (0x4a7484aa + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w5 = (w5 + ((((w6 >> 7) | (w6 << 25)) & 0xFFFFFFFF) ^ (((w6 >> 18) | (w6 << 14)) & 0xFFFFFFFF) ^ (w6 >> 3)) + w14 + ((((w3 >> 17) | (w3 << 15)) & 0xFFFFFFFF) ^ (((w3 >> 19) | (w3 << 13)) & 0xFFFFFFFF) ^ (w3 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w6) + (0x5cb0a9dc + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w6 = (w6 + ((((w7 >> 7) | (w7 << 25)) & 0xFFFFFFFF) ^ (((w7 >> 18) | (w7 << 14)) & 0xFFFFFFFF) ^ (w7 >> 3)) + w15 + ((((w4 >> 17) | (w4 << 15)) & 0xFFFFFFFF) ^ (((w4 >> 19) | (w4 << 13)) & 0xFFFFFFFF) ^ (w4 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w7) + (0x76f988da + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w7 = (w7 + ((((w8 >> 7) | (w8 << 25)) & 0xFFFFFFFF) ^ (((w8 >> 18) | (w8 << 14)) & 0xFFFFFFFF) ^ (w8 >> 3)) + w0 + ((((w5 >> 17) | (w5 << 15)) & 0xFFFFFFFF) ^ (((w5 >> 19) | (w5 << 13)) & 0xFFFFFFFF) ^ (w5 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w8) + (0x983e5152 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w8 = (w8 + ((((w9 >> 7) | (w9 << 25)) & 0xFFFFFFFF) ^ (((w9 >> 18) | (w9 << 14)) & 0xFFFFFFFF) ^ (w9 >> 3)) + w1 + ((((w6 >> 17) | (w6 << 15)) & 0xFFFFFFFF) ^ (((w6 >> 19) | (w6 << 13)) & 0xFFFFFFFF) ^ (w6 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w9) + (0xa831c66d + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w9 = (w9 + ((((w10 >> 7) | (w10 << 25)) & 0xFFFFFFFF) ^ (((w10 >> 18) | (w10 << 14)) & 0xFFFFFFFF) ^ (w10 >> 3)) + w2 + ((((w7 >> 17) | (w7 << 15)) & 0xFFFFFFFF) ^ (((w7 >> 19) | (w7 << 13)) & 0xFFFFFFFF) ^ (w7 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w10) + (0xb00327c8 + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w10 = (w10 + ((((w11 >> 7) | (w11 << 25)) & 0xFFFFFFFF) ^ (((w11 >> 18) | (w11 << 14)) & 0xFFFFFFFF) ^ (w11 >> 3)) + w3 + ((((w8 >> 17) | (w8 << 15)) & 0xFFFFFFFF) ^ (((w8 >> 19) | (w8 << 13)) & 0xFFFFFFFF) ^ (w8 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w11) + (0xbf597fc7 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w11 = (w11 + ((((w12 >> 7) | (w12 << 25)) & 0xFFFFFFFF) ^ (((w12 >> 18) | (w12 << 14)) & 0xFFFFFFFF) ^ (w12 >> 3)) + w4 + ((((w9 >> 17) | (w9 << 15)) & 0xFFFFFFFF) ^ (((w9 >> 19) | (w9 << 13)) & 0xFFFFFFFF) ^ (w9 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w12) + (0xc6e00bf3 + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w12 = (w12 + ((((w13 >> 7) | (w13 << 25)) & 0xFFFFFFFF) ^ (((w13 >> 18) | (w13 << 14)) & 0xFFFFFFFF) ^ (w13 >> 3)) + w5 + ((((w10 >> 17) | (w10 << 15)) & 0xFFFFFFFF) ^ (((w10 >> 19) | (w10 << 13)) & 0xFFFFFFFF) ^ (w10 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w13) + (0xd5a79147 + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w13 = (w13 + ((((w14 >> 7) | (w14 << 25)) & 0xFFFFFFFF) ^ (((w14 >> 18) | (w14 << 14)) & 0xFFFFFFFF) ^ (w14 >> 3)) + w6 + ((((w11 >> 17) | (w11 << 15)) & 0xFFFFFFFF) ^ (((w11 >> 19) | (w11 << 13)) & 0xFFFFFFFF) ^ (w11 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w14) + (0x06ca6351 + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w14 = (w14 + ((((w15 >> 7) | (w15 << 25)) & 0xFFFFFFFF) ^ (((w15 >> 18) | (w15 << 14)) & 0xFFFFFFFF) ^ (w15 >> 3)) + w7 + ((((w12 >> 17) | (w12 << 15)) & 0xFFFFFFFF) ^ (((w12 >> 19) | (w12 << 13)) & 0xFFFFFFFF) ^ (w12 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w15) + (0x14292967 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w15 = (w15 + ((((w0 >> 7) | (w0 << 25)) & 0xFFFFFFFF) ^ (((w0 >> 18) | (w0 << 14)) & 0xFFFFFFFF) ^ (w0 >> 3)) + w8 + ((((w13 >> 17) | (w13 << 15)) & 0xFFFFFFFF) ^ (((w13 >> 19) | (w13 << 13)) & 0xFFFFFFFF) ^ (w13 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w0) + (0x27b70a85 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w0 = (w0 + ((((w1 >> 7) | (w1 << 25)) & 0xFFFFFFFF) ^ (((w1 >> 18) | (w1 << 14)) & 0xFFFFFFFF) ^ (w1 >> 3)) + w9 + ((((w14 >> 17) | (w14 << 15)) & 0xFFFFFFFF) ^ (((w14 >> 19) | (w14 << 13)) & 0xFFFFFFFF) ^ (w14 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w1) + (0x2e1b2138 + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w1 = (w1 + ((((w2 >> 7) | (w2 << 25)) & 0xFFFFFFFF) ^ (((w2 >> 18) | (w2 << 14)) & 0xFFFFFFFF) ^ (w2 >> 3)) + w10 + ((((w15 >> 17) | (w15 << 15)) & 0xFFFFFFFF) ^ (((w15 >> 19) | (w15 << 13)) & 0xFFFFFFFF) ^ (w15 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w2) + (0x4d2c6dfc + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w2 = (w2 + ((((w3 >> 7) | (w3 << 25)) & 0xFFFFFFFF) ^ (((w3 >> 18) | (w3 << 14)) & 0xFFFFFFFF) ^ (w3 >> 3)) + w11 + ((((w0 >> 17) | (w0 << 15)) & 0xFFFFFFFF) ^ (((w0 >> 19) | (w0 << 13)) & 0xFFFFFFFF) ^ (w0 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w3) + (0x53380d13 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w3 = (w3 + ((((w4 >> 7) | (w4 << 25)) & 0xFFFFFFFF) ^ (((w4 >> 18) | (w4 << 14)) & 0xFFFFFFFF) ^ (w4 >> 3)) + w12 + ((((w1 >> 17) | (w1 << 15)) & 0xFFFFFFFF) ^ (((w1 >> 19) | (w1 << 13)) & 0xFFFFFFFF) ^ (w1 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w4) + (0x650a7354 + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w4 = (w4 + ((((w5 >> 7) | (w5 << 25)) & 0xFFFFFFFF) ^ (((w5 >> 18) | (w5 << 14)) & 0xFFFFFFFF) ^ (w5 >> 3)) + w13 + ((((w2 >> 17) | (w2 << 15)) & 0xFFFFFFFF) ^ (((w2 >> 19) | (w2 << 13)) & 0xFFFFFFFF) ^ (w2 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w5) + (0x766a0abb + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w5 = (w5 + ((((w6 >> 7) | (w6 << 25)) & 0xFFFFFFFF) ^ (((w6 >> 18) | (w6 << 14)) & 0xFFFFFFFF) ^ (w6 >> 3)) + w14 + ((((w3 >> 17) | (w3 << 15)) & 0xFFFFFFFF) ^ (((w3 >> 19) | (w3 << 13)) & 0xFFFFFFFF) ^ (w3 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w6) + (0x81c2c92e + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w6 = (w6 + ((((w7 >> 7) | (w7 << 25)) & 0xFFFFFFFF) ^ (((w7 >> 18) | (w7 << 14)) & 0xFFFFFFFF) ^ (w7 >> 3)) + w15 + ((((w4 >> 17) | (w4 << 15)) & 0xFFFFFFFF) ^ (((w4 >> 19) | (w4 << 13)) & 0xFFFFFFFF) ^ (w4 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w7) + (0x92722c85 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w7 = (w7 + ((((w8 >> 7) | (w8 << 25)) & 0xFFFFFFFF) ^ (((w8 >> 18) | (w8 << 14)) & 0xFFFFFFFF) ^ (w8 >> 3)) + w0 + ((((w5 >> 17) | (w5 << 15)) & 0xFFFFFFFF) ^ (((w5 >> 19) | (w5 << 13)) & 0xFFFFFFFF) ^ (w5 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w8) + (0xa2bfe8a1 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+    w8 = (w8 + ((((w9 >> 7) | (w9 << 25)) & 0xFFFFFFFF) ^ (((w9 >> 18) | (w9 << 14)) & 0xFFFFFFFF) ^ (w9 >> 3)) + w1 + ((((w6 >> 17) | (w6 << 15)) & 0xFFFFFFFF) ^ (((w6 >> 19) | (w6 << 13)) & 0xFFFFFFFF) ^ (w6 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w9) + (0xa81a664b + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+    w9 = (w9 + ((((w10 >> 7) | (w10 << 25)) & 0xFFFFFFFF) ^ (((w10 >> 18) | (w10 << 14)) & 0xFFFFFFFF) ^ (w10 >> 3)) + w2 + ((((w7 >> 17) | (w7 << 15)) & 0xFFFFFFFF) ^ (((w7 >> 19) | (w7 << 13)) & 0xFFFFFFFF) ^ (w7 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w10) + (0xc24b8b70 + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+    w10 = (w10 + ((((w11 >> 7) | (w11 << 25)) & 0xFFFFFFFF) ^ (((w11 >> 18) | (w11 << 14)) & 0xFFFFFFFF) ^ (w11 >> 3)) + w3 + ((((w8 >> 17) | (w8 << 15)) & 0xFFFFFFFF) ^ (((w8 >> 19) | (w8 << 13)) & 0xFFFFFFFF) ^ (w8 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w11) + (0xc76c51a3 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+    w11 = (w11 + ((((w12 >> 7) | (w12 << 25)) & 0xFFFFFFFF) ^ (((w12 >> 18) | (w12 << 14)) & 0xFFFFFFFF) ^ (w12 >> 3)) + w4 + ((((w9 >> 17) | (w9 << 15)) & 0xFFFFFFFF) ^ (((w9 >> 19) | (w9 << 13)) & 0xFFFFFFFF) ^ (w9 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w12) + (0xd192e819 + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+    w12 = (w12 + ((((w13 >> 7) | (w13 << 25)) & 0xFFFFFFFF) ^ (((w13 >> 18) | (w13 << 14)) & 0xFFFFFFFF) ^ (w13 >> 3)) + w5 + ((((w10 >> 17) | (w10 << 15)) & 0xFFFFFFFF) ^ (((w10 >> 19) | (w10 << 13)) & 0xFFFFFFFF) ^ (w10 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w13) + (0xd6990624 + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+    w13 = (w13 + ((((w14 >> 7) | (w14 << 25)) & 0xFFFFFFFF) ^ (((w14 >> 18) | (w14 << 14)) & 0xFFFFFFFF) ^ (w14 >> 3)) + w6 + ((((w11 >> 17) | (w11 << 15)) & 0xFFFFFFFF) ^ (((w11 >> 19) | (w11 << 13)) & 0xFFFFFFFF) ^ (w11 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w14) + (0xf40e3585 + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+    w14 = (w14 + ((((w15 >> 7) | (w15 << 25)) & 0xFFFFFFFF) ^ (((w15 >> 18) | (w15 << 14)) & 0xFFFFFFFF) ^ (w15 >> 3)) + w7 + ((((w12 >> 17) | (w12 << 15)) & 0xFFFFFFFF) ^ (((w12 >> 19) | (w12 << 13)) & 0xFFFFFFFF) ^ (w12 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w15) + (0x106aa070 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+    w15 = (w15 + ((((w0 >> 7) | (w0 << 25)) & 0xFFFFFFFF) ^ (((w0 >> 18) | (w0 << 14)) & 0xFFFFFFFF) ^ (w0 >> 3)) + w8 + ((((w13 >> 17) | (w13 << 15)) & 0xFFFFFFFF) ^ (((w13 >> 19) | (w13 << 13)) & 0xFFFFFFFF) ^ (w13 >> 10))) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w0) + (0x19a4c116 + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w1) + (0x1e376c08 + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w2) + (0x2748774c + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w3) + (0x34b0bcb5 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w4) + (0x391c0cb3 + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w5) + (0x4ed8aa4a + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w6) + (0x5b9cca4f + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w7) + (0x682e6ff3 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v4 >> 6) | (v4 << 26)) & 0xFFFFFFFF) ^ (((v4 >> 11) | (v4 << 21)) & 0xFFFFFFFF) ^ (((v4 >> 25) | (v4 << 7)) & 0xFFFFFFFF);
+    ch = v6 ^ (v4 & (v5 ^ v6));
+    t1 = ((v7 + w8) + (0x748f82ee + ch)) + s1;
+    s0 = (((v0 >> 2) | (v0 << 30)) & 0xFFFFFFFF) ^ (((v0 >> 13) | (v0 << 19)) & 0xFFFFFFFF) ^ (((v0 >> 22) | (v0 << 10)) & 0xFFFFFFFF);
+    mj = (v0 & v1) ^ ((v0 ^ v1) & v2);
+    t2 = s0 + mj;
+    v7 = (t1 + t2) & 0xFFFFFFFF;
+    v3 = (v3 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v3 >> 6) | (v3 << 26)) & 0xFFFFFFFF) ^ (((v3 >> 11) | (v3 << 21)) & 0xFFFFFFFF) ^ (((v3 >> 25) | (v3 << 7)) & 0xFFFFFFFF);
+    ch = v5 ^ (v3 & (v4 ^ v5));
+    t1 = ((v6 + w9) + (0x78a5636f + ch)) + s1;
+    s0 = (((v7 >> 2) | (v7 << 30)) & 0xFFFFFFFF) ^ (((v7 >> 13) | (v7 << 19)) & 0xFFFFFFFF) ^ (((v7 >> 22) | (v7 << 10)) & 0xFFFFFFFF);
+    mj = (v7 & v0) ^ ((v7 ^ v0) & v1);
+    t2 = s0 + mj;
+    v6 = (t1 + t2) & 0xFFFFFFFF;
+    v2 = (v2 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v2 >> 6) | (v2 << 26)) & 0xFFFFFFFF) ^ (((v2 >> 11) | (v2 << 21)) & 0xFFFFFFFF) ^ (((v2 >> 25) | (v2 << 7)) & 0xFFFFFFFF);
+    ch = v4 ^ (v2 & (v3 ^ v4));
+    t1 = ((v5 + w10) + (0x84c87814 + ch)) + s1;
+    s0 = (((v6 >> 2) | (v6 << 30)) & 0xFFFFFFFF) ^ (((v6 >> 13) | (v6 << 19)) & 0xFFFFFFFF) ^ (((v6 >> 22) | (v6 << 10)) & 0xFFFFFFFF);
+    mj = (v6 & v7) ^ ((v6 ^ v7) & v0);
+    t2 = s0 + mj;
+    v5 = (t1 + t2) & 0xFFFFFFFF;
+    v1 = (v1 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v1 >> 6) | (v1 << 26)) & 0xFFFFFFFF) ^ (((v1 >> 11) | (v1 << 21)) & 0xFFFFFFFF) ^ (((v1 >> 25) | (v1 << 7)) & 0xFFFFFFFF);
+    ch = v3 ^ (v1 & (v2 ^ v3));
+    t1 = ((v4 + w11) + (0x8cc70208 + ch)) + s1;
+    s0 = (((v5 >> 2) | (v5 << 30)) & 0xFFFFFFFF) ^ (((v5 >> 13) | (v5 << 19)) & 0xFFFFFFFF) ^ (((v5 >> 22) | (v5 << 10)) & 0xFFFFFFFF);
+    mj = (v5 & v6) ^ ((v5 ^ v6) & v7);
+    t2 = s0 + mj;
+    v4 = (t1 + t2) & 0xFFFFFFFF;
+    v0 = (v0 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v0 >> 6) | (v0 << 26)) & 0xFFFFFFFF) ^ (((v0 >> 11) | (v0 << 21)) & 0xFFFFFFFF) ^ (((v0 >> 25) | (v0 << 7)) & 0xFFFFFFFF);
+    ch = v2 ^ (v0 & (v1 ^ v2));
+    t1 = ((v3 + w12) + (0x90befffa + ch)) + s1;
+    s0 = (((v4 >> 2) | (v4 << 30)) & 0xFFFFFFFF) ^ (((v4 >> 13) | (v4 << 19)) & 0xFFFFFFFF) ^ (((v4 >> 22) | (v4 << 10)) & 0xFFFFFFFF);
+    mj = (v4 & v5) ^ ((v4 ^ v5) & v6);
+    t2 = s0 + mj;
+    v3 = (t1 + t2) & 0xFFFFFFFF;
+    v7 = (v7 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v7 >> 6) | (v7 << 26)) & 0xFFFFFFFF) ^ (((v7 >> 11) | (v7 << 21)) & 0xFFFFFFFF) ^ (((v7 >> 25) | (v7 << 7)) & 0xFFFFFFFF);
+    ch = v1 ^ (v7 & (v0 ^ v1));
+    t1 = ((v2 + w13) + (0xa4506ceb + ch)) + s1;
+    s0 = (((v3 >> 2) | (v3 << 30)) & 0xFFFFFFFF) ^ (((v3 >> 13) | (v3 << 19)) & 0xFFFFFFFF) ^ (((v3 >> 22) | (v3 << 10)) & 0xFFFFFFFF);
+    mj = (v3 & v4) ^ ((v3 ^ v4) & v5);
+    t2 = s0 + mj;
+    v2 = (t1 + t2) & 0xFFFFFFFF;
+    v6 = (v6 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v6 >> 6) | (v6 << 26)) & 0xFFFFFFFF) ^ (((v6 >> 11) | (v6 << 21)) & 0xFFFFFFFF) ^ (((v6 >> 25) | (v6 << 7)) & 0xFFFFFFFF);
+    ch = v0 ^ (v6 & (v7 ^ v0));
+    t1 = ((v1 + w14) + (0xbef9a3f7 + ch)) + s1;
+    s0 = (((v2 >> 2) | (v2 << 30)) & 0xFFFFFFFF) ^ (((v2 >> 13) | (v2 << 19)) & 0xFFFFFFFF) ^ (((v2 >> 22) | (v2 << 10)) & 0xFFFFFFFF);
+    mj = (v2 & v3) ^ ((v2 ^ v3) & v4);
+    t2 = s0 + mj;
+    v1 = (t1 + t2) & 0xFFFFFFFF;
+    v5 = (v5 + t1) & 0xFFFFFFFF;
+
+    s1 = (((v5 >> 6) | (v5 << 26)) & 0xFFFFFFFF) ^ (((v5 >> 11) | (v5 << 21)) & 0xFFFFFFFF) ^ (((v5 >> 25) | (v5 << 7)) & 0xFFFFFFFF);
+    ch = v7 ^ (v5 & (v6 ^ v7));
+    t1 = ((v0 + w15) + (0xc67178f2 + ch)) + s1;
+    s0 = (((v1 >> 2) | (v1 << 30)) & 0xFFFFFFFF) ^ (((v1 >> 13) | (v1 << 19)) & 0xFFFFFFFF) ^ (((v1 >> 22) | (v1 << 10)) & 0xFFFFFFFF);
+    mj = (v1 & v2) ^ ((v1 ^ v2) & v3);
+    t2 = s0 + mj;
+    v0 = (t1 + t2) & 0xFFFFFFFF;
+    v4 = (v4 + t1) & 0xFFFFFFFF;
+
+
+    mem_set(out, 0, (v0 + ((a0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 1, (v1 + ((b0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 2, (v2 + ((c0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 3, (v3 + ((d0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 4, (v4 + ((e0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 5, (v5 + ((f0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 6, (v6 + ((g0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    mem_set(out, 7, (v7 + ((h0 as i64) & 0xFFFFFFFF)) & 0xFFFFFFFF);
+    return out;
+}
+
+
+
+pub fn sha256_compress(a0: u32, b0: u32, c0: u32, d0: u32, e0: u32, f0: u32, g0: u32, h0: u32, m0: u32, m1: u32, m2: u32, m3: u32, m4: u32, m5: u32, m6: u32, m7: u32, m8: u32, m9: u32, m10: u32, m11: u32, m12: u32, m13: u32, m14: u32, m15: u32) -> P8 {
+    let buf: i64 = runtime_malloc(64);
+    sha256_compress_to(buf, a0, b0, c0, d0, e0, f0, g0, h0, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+    return pack4((mem_get(buf, 0) << 32) | mem_get(buf, 1), (mem_get(buf, 2) << 32) | mem_get(buf, 3), (mem_get(buf, 4) << 32) | mem_get(buf, 5), (mem_get(buf, 6) << 32) | mem_get(buf, 7));
+}
