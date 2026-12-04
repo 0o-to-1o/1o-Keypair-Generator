@@ -28,10 +28,14 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DOWNLOAD_PRODUCTS, writeDownloadsIndex } from './lib/downloads-index.mjs';
+import { isProductArtifact } from './lib/product-artifact.mjs';
 import { findSignTool, isSignedFile, SIGNABLE } from './lib/signtool.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PRODUCT = DOWNLOAD_PRODUCTS[0];
+const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const tauriConfig = JSON.parse(readFileSync(join(ROOT, 'src-tauri', 'tauri.conf.json'), 'utf8'));
+const productIdentity = { packageName: packageJson.name, productName: tauriConfig.productName };
 /** Build output, **not** a source folder — the repository carries no binaries (see the header). */
 const DOWNLOADS = join(ROOT, 'dist-downloads');
 /** Release assets are addressed through this repository; override with `--repo owner/name`. */
@@ -145,7 +149,7 @@ const discarded = [];
 for (const source of sources) {
   if (!existsSync(source)) continue;
   for (const entry of readdirSync(source, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || !isProductArtifact(entry.name, productIdentity)) continue;
     // Checksums, logs and notes are not artefacts — the manifest computes its own sha256.
     if (/\.(sha256|txt|log|json)$/i.test(entry.name)) continue;
 

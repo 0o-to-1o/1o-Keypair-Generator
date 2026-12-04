@@ -19,15 +19,18 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFile
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isProductArtifact } from './lib/product-artifact.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const tauri = JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const startedAt = Date.now();
 const isWindows = process.platform === 'win32';
 const outDir = join(root, 'dist-bundles');
 /** Authenticode is a Windows format; a Linux `.AppImage` is signed by its own tooling. */
 const signing = process.argv.includes('--sign') && isWindows;
 const bundles = isWindows ? 'nsis' : 'appimage,deb';
-/** Artefacts we accept from the bundler — everything else below `bundle/` is metadata. */
+/** Package extensions we accept; the product-name check below excludes bundler helper files. */
 const ARTEFACT = /\.(exe|msi|appimage|deb|dmg)$/i;
 console.log(`[installer] building (bundles: ${bundles})…`);
 // Call the CLI's own entry script instead of the `npx.cmd` shim: Node 26 refuses to spawn a `.cmd`
@@ -61,6 +64,7 @@ function freshArtefacts(directory) {
       continue;
     }
     if (!ARTEFACT.test(entry.name)) continue;
+    if (!isProductArtifact(entry.name, { packageName: pkg.name, productName: tauri.productName })) continue;
     if (statSync(full).mtimeMs < startedAt - 1000) continue;
     found.push(full);
   }
