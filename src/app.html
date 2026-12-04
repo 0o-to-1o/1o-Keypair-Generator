@@ -1,7 +1,5 @@
 <template>
   <import from="src/components/title-bar/title-bar"></import>
-  <import from="src/pages/generator/generator"></import>
-  <import from="src/pages/docs/docs"></import>
 
   <!-- The window's toast: the screen-capture switch lives in the toolbar, which every shell renders
        somewhere else — the confirmation belongs to the window, not to a page. -->
@@ -22,7 +20,6 @@
   <!-- The shell is the frame: `.app` carries width, padding and scrolling. Inside are the two
        pages — generator and documentation — and only ever one of them. -->
   <div class="app">
-    <generator if.bind="page === 'generator'" revealed.bind="revealed" on-toggle-reveal.bind="toggleReveal"></generator>
-    <docs if.bind="page === 'docs'" revealed.bind="revealed" on-toggle-reveal.bind="toggleReveal"></docs>
+    <au-compose component.bind="pageComponent" model.bind="pageModel"></au-compose>
   </div>
 </template>

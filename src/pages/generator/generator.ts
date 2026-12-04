@@ -29,6 +29,7 @@ import {
   suggestCustomWord,
   type ImportedWordlist,
 } from '../../services/wordlist.ts';
+import type { PageModel } from '../page-model.ts';
 import './generator.scss';
 
 type MessageKind = 'ok' | 'warn' | 'error' | 'info';
@@ -106,6 +107,11 @@ export class Generator {
   @bindable public onToggleReveal: () => void = () => {
     /* the shell replaces this */
   };
+
+  public activate(model: PageModel): void {
+    this.revealed = model.revealed;
+    this.onToggleReveal = model.onToggleReveal;
+  }
 
   public readonly shellAvailable = isShellAvailable();
   /** On Android there is no reliable "save as" dialog — copying the JSON is the safe path. */

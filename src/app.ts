@@ -1,16 +1,18 @@
 import { isShellAvailable } from './services/keypair-api.ts';
 import './app.scss';
+import type { PageModel } from './pages/page-model.ts';
 
 type Page = 'generator' | 'docs';
+type PageComponent =
+  (typeof import('./pages/generator/generator.ts'))['Generator'] | (typeof import('./pages/docs/docs.ts'))['Docs'];
 
 /**
  * The shell. It knows whether a frameless window needs our own title bar, remembers whether that
  * bar is revealed, and decides **which page is shown**.
  *
  * Two pages, no router: the generator (`src/pages/generator`) and the documentation
- * (`src/pages/docs`). Navigation is one window event (`kg:navigate`) — the same pattern the app
- * already uses for `kg:link-failed` and `kg:locale-changed`. A router would buy history handling
- * nobody asked for, and swapping two components is cheap.
+ * (`src/pages/docs`) are loaded on demand. Navigation is one window event (`kg:navigate`) — the
+ * same pattern the app already uses for `kg:link-failed` and `kg:locale-changed`.
  */
 export class App {
   public readonly shellAvailable = isShellAvailable();
@@ -20,6 +22,7 @@ export class App {
 
   public revealed = true;
   public page: Page = 'generator';
+  public pageComponent: Promise<PageComponent> = this.loadPage(this.page);
   /**
    * The network the generator computes for. The generator owns it (it also changes it when a backup
    * is imported); the shell only mirrors it, because the desktop title bar shows the same choice and
@@ -44,6 +47,11 @@ export class App {
 
   public toggleReveal = (): void => {
     this.revealed = !this.revealed;
+    this.pageModel = { ...this.pageModel, revealed: this.revealed };
+  };
+  public pageModel: PageModel = {
+    revealed: this.revealed,
+    onToggleReveal: this.toggleReveal,
   };
 
   /**
@@ -94,8 +102,15 @@ export class App {
       return;
     }
     this.page = next;
+    this.pageComponent = this.loadPage(next);
     // A page switch starts at the top, or the reader lands in the middle of the other page.
     document.querySelector('.app')?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   };
+
+  private loadPage(page: Page): Promise<PageComponent> {
+    return page === 'docs'
+      ? import('./pages/docs/docs.ts').then(({ Docs }) => Docs)
+      : import('./pages/generator/generator.ts').then(({ Generator }) => Generator);
+  }
 }
