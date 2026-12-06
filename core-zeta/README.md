@@ -1,7 +1,9 @@
 # Zeta parity
 
-`core-rust/` is the production implementation. `core-zeta/` is a parity-only test harness; it is
-not wired into the app. The Zeta export in `src/entry.z` is still a scaffold.
+`core-rust/` is the production implementation. `core-zeta/` vendors the Zeta cryptography and
+derivation code used by the native parity tests; that core is tested against Rust and the frozen
+oracle, but it is not wired into the app. The unfinished part is specifically the separate WASM
+adapter in `src/entry.z`: its exported functions are stubs.
 
 The required Zeta modules are vendored under `vendor/`. The pinned Linux x86_64 compiler and its
 license are in `toolchain/`; no other checkout is required. See [NOTICE.md](NOTICE.md) for source
@@ -31,8 +33,10 @@ libraries. Rust and Node.js are required by the repository's normal test command
 ## WASM scaffold
 
 `bash core-zeta/build.sh` builds `build/keypair_generator.wasm` from the same vendored sources.
-This only verifies the Zeta-to-WASM build path: `mz_derive_pubkey` is not implemented and the
-module is not used by the app. The build requires LLVM 21 with `wasm-ld`.
+This verifies that the vendored Zeta sources can be compiled to WASM, not that the app can use the
+result: `mz_derive_pubkey` is still a stub, and the module is not used by the app. No additional
+work is needed for the native parity tests; implementing this adapter is only needed if the app is
+to use Zeta-built WASM instead of its Rust-backed WASM. The build requires LLVM 21 with `wasm-ld`.
 
 `zorb.toml` is package metadata. The current compiler does not resolve its `[dependencies]`;
 the build scripts concatenate the local vendored modules instead.
