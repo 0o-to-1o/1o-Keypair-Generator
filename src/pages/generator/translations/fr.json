@@ -195,7 +195,7 @@
     "wordCount": "Le fichier contient {n} mots — cette application travaille avec 12, 15, 18, 21 ou 24."
   },
   "footer": {
-    "offline": "Hors ligne par conception. Aucun réseau, aucune télémétrie, aucune vérification de mise à jour. La phrase ne touche le disque que si tu l'enregistres, et aucune phrase ne survit à la fermeture de la fenêtre. Seul le commutateur d'enregistrement d'écran est mémorisé.",
+    "offline": "Hors ligne par conception. Aucun réseau, aucune télémétrie, aucune vérification de mise à jour. La phrase ne touche le disque que si tu l'enregistres, et aucune phrase ne survit à la fermeture de la fenêtre. Seuls deux booléens sont mémorisés : le commutateur d'enregistrement d'écran et l'état de l'œil sur les secrets.",
     "app": "app",
     "core": "noyau",
     "backup": "sauvegarde"
@@ -209,7 +209,11 @@
     "invalid": "Cette phrase n'est pas valide.",
     "clipboardEmpty": "Le presse-papiers ne contient pas de phrase.",
     "clipboardBlocked": "Le système refuse la lecture du presse-papiers — colle avec Ctrl/⌘+V dans un champ de mot.",
+    "clipboardCleared": "Presse-papiers vidé — un secret n'y a pas sa place.",
     "noBackend": "Le backend cryptographique n'a pas pu être chargé. Les versions bureau et Android le contiennent ; dans un navigateur, les fichiers WebAssembly sont nécessaires (npm run wasm:build).",
     "linkFailed": "Le système a refusé d'ouvrir ce lien."
+  },
+  "backend": {
+    "zeta": "Backend Zeta (dev) : la graine BIP-39 et la clé publique viennent de Zeta — chaque dérivation est comparée à Rust avant affichage."
   }
 }

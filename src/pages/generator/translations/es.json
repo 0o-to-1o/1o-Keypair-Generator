@@ -195,7 +195,7 @@
     "wordCount": "El archivo tiene {n} palabras — esta aplicación trabaja con 12, 15, 18, 21 o 24."
   },
   "footer": {
-    "offline": "Sin conexión por diseño. Sin red, sin telemetría, sin comprobación de actualizaciones. La frase solo llega al disco si la guardas tú, y ninguna frase sobrevive al cierre de la ventana. Solo se recuerda el interruptor de grabación de pantalla.",
+    "offline": "Sin conexión por diseño. Sin red, sin telemetría, sin comprobación de actualizaciones. La frase solo llega al disco si la guardas tú, y ninguna frase sobrevive al cierre de la ventana. Solo se recuerdan dos booleanos: el interruptor de grabación de pantalla y si el ojo muestra los secretos.",
     "app": "app",
     "core": "núcleo",
     "backup": "copia"
@@ -209,7 +209,11 @@
     "invalid": "Esa frase no es válida.",
     "clipboardEmpty": "El portapapeles no contiene una frase.",
     "clipboardBlocked": "El sistema no permite leer el portapapeles — pega con Ctrl/⌘+V en un campo de palabra.",
+    "clipboardCleared": "Portapapeles vaciado — un secreto no pertenece ahí.",
     "noBackend": "El backend criptográfico no se pudo cargar. Las versiones de escritorio y Android lo llevan dentro; en un navegador hacen falta los archivos WebAssembly (npm run wasm:build).",
     "linkFailed": "El sistema se negó a abrir ese enlace."
+  },
+  "backend": {
+    "zeta": "Backend Zeta (dev): la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse."
   }
 }

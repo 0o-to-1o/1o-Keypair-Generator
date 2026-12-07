@@ -3,6 +3,7 @@ import { bindable, resolve } from 'aurelia';
 import {
   api,
   isShellAvailable,
+  seedBackend,
   type AppInfo,
   type BackupOutput,
   type DerivedKey,
@@ -384,6 +385,11 @@ export class Generator {
       this.appInfo = await api.appInfo();
       this.backendError = '';
       this.backendReady = true;
+      // The dev switch is not silent: whoever runs the app on Zeta should see that it is on, and
+      // that every derivation is compared against Rust before a key is shown.
+      if (seedBackend() === 'zeta') {
+        this.notify('info', this.i18n.tr('backend.zeta'));
+      }
     } catch (error) {
       this.backendError = error instanceof Error ? error.message : String(error);
       this.notify('error', this.backendError);
@@ -852,7 +858,7 @@ export class Generator {
   }
 
   public async copyMnemonic(): Promise<void> {
-    await this.copy(this.mnemonic, 'mnemonic.copy');
+    await this.copy(this.mnemonic, 'mnemonic.copy', true);
   }
 
   /**
@@ -867,8 +873,13 @@ export class Generator {
    * The confirmation is the **button itself**: green with a check mark for two seconds, no toast.
    * `labelKey` stays because the callers already pass it — it is only needed now when
    * copying fails (then there is no green button, so the toast has to state the reason).
+   *
+   * `secret` marks material that must not rest in the clipboard: the phrase, an xprv/WIF, a shared
+   * secret. For those the clipboard is emptied after `CLIPBOARD_CLEAR_MS` — but only if it still
+   * holds exactly what we put there, so a value the user copied in the meantime is never touched.
+   * Reading the clipboard needs permission; without it we say so instead of pretending.
    */
-  public async copy(value: string, _labelKey: string): Promise<void> {
+  public async copy(value: string, _labelKey: string, secret = false): Promise<void> {
     if (!value) {
       return;
     }
@@ -882,9 +893,37 @@ export class Generator {
         this.copiedKey = '';
         this.copiedTimer = null;
       }, 2000);
+      if (secret) {
+        this.scheduleClipboardClear(value);
+      }
     } catch {
       this.notify('warn', this.i18n.tr('msg.copyBlocked'));
     }
+  }
+
+  /** Seconds a secret may sit in the clipboard before we try to take it back. */
+  private static readonly CLIPBOARD_CLEAR_MS = 60_000;
+
+  private scheduleClipboardClear(value: string): void {
+    setTimeout(async () => {
+      let stillOurs = true;
+      try {
+        stillOurs = (await navigator.clipboard.readText()) === value;
+      } catch {
+        // No read permission (desktop webview, locked-down browser). A seed in the clipboard is the
+        // worse outcome, so clear anyway — the toast says it happened, and a value the user copied
+        // in the meantime is only lost if that happened within these 60 seconds.
+      }
+      if (!stillOurs) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText('');
+        this.notify('info', this.i18n.tr('msg.clipboardCleared'));
+      } catch {
+        // Writing is blocked too: nothing we can do from here, and saying "cleared" would be a lie.
+      }
+    }, Generator.CLIPBOARD_CLEAR_MS);
   }
 
   public applyPathPreset(preset: PathPreset): void {

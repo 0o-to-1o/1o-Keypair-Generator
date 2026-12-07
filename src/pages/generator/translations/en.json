@@ -195,7 +195,7 @@
     "wordCount": "The file has {n} words — this app works with 12, 15, 18, 21 or 24."
   },
   "footer": {
-    "offline": "Offline by design. No network, no telemetry, no update check. The phrase never touches the disk unless you save it, and no seed is kept after the window closes. Only the screen-recording switch is remembered.",
+    "offline": "Offline by design. No network, no telemetry, no update check. The phrase never touches the disk unless you save it, and no seed is kept after the window closes. Only two booleans are remembered: the screen-recording switch and whether the eye shows the secrets.",
     "app": "app",
     "core": "core",
     "backup": "backup"
@@ -209,7 +209,11 @@
     "invalid": "That phrase is not valid.",
     "clipboardEmpty": "The clipboard does not contain a seed phrase.",
     "clipboardBlocked": "The system did not allow reading the clipboard — paste with Ctrl/⌘+V into a word field.",
+    "clipboardCleared": "Clipboard emptied — a secret does not belong there.",
     "noBackend": "The crypto backend did not load. The desktop and Android builds carry it inside; a browser needs the WebAssembly files (npm run wasm:build).",
     "linkFailed": "The system refused to open that link."
+  },
+  "backend": {
+    "zeta": "Zeta backend (dev): the BIP-39 seed and the public key come from Zeta — every derivation is compared against Rust before it is shown."
   }
 }

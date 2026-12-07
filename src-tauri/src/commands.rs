@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 // The payload shapes are shared with the browser build — never redefined here.
 pub use keypair_generator_core::api::{
     BackupOutput, BackupRequest, DeriveRequest, GenerateRequest, GeneratedMnemonic, ImportRequest,
-    MnemonicValidation, RangeAddresses, RangeRequest, ValidateRequest,
+    MnemonicValidation, RangeAddresses, RangeRequest, SeedDeriveRequest, SeedRangeRequest,
+    ValidateRequest,
 };
 
 /// JS → Rust for `save_text_file`.
@@ -47,10 +48,22 @@ pub fn derive_keypair(request: DeriveRequest) -> Result<derive::Derived, String>
     api::derive_keypair(&request).map_err(api::message)
 }
 
+/// The same keypair from a seed another backend hashed (the Zeta dev switch).
+#[tauri::command]
+pub fn derive_keypair_from_seed(request: SeedDeriveRequest) -> Result<derive::Derived, String> {
+    api::derive_keypair_from_seed(&request).map_err(api::message)
+}
+
 /// Every address of a `[…]` scan range — the listing under the bracket field.
 #[tauri::command]
 pub fn derive_range(request: RangeRequest) -> Result<RangeAddresses, String> {
     api::derive_range(&request).map_err(api::message)
+}
+
+/// The same listing from a seed another backend hashed.
+#[tauri::command]
+pub fn derive_range_from_seed(request: SeedRangeRequest) -> Result<RangeAddresses, String> {
+    api::derive_range_from_seed(&request).map_err(api::message)
 }
 
 /// BRC-42 (BKDS): the "payment key" shared with a counterparty via an invoice.

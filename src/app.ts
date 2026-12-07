@@ -14,13 +14,36 @@ type PageComponent =
  * (`src/pages/docs`) are loaded on demand. Navigation is one window event (`kg:navigate`) — the
  * same pattern the app already uses for `kg:link-failed` and `kg:locale-changed`.
  */
+
+/**
+ * `kg:revealed` — one boolean, no key material. The eye is a preference like the theme, so it
+ * survives a restart; a missing or unreadable value means "revealed", the historical default.
+ */
+const REVEAL_STORAGE_KEY = 'kg:revealed';
+
+function readRevealed(): boolean {
+  try {
+    return localStorage.getItem(REVEAL_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function writeRevealed(revealed: boolean): void {
+  try {
+    localStorage.setItem(REVEAL_STORAGE_KEY, String(revealed));
+  } catch {
+    // A locked-down webview can refuse storage; the toggle then works for this session only.
+  }
+}
+
 export class App {
   public readonly shellAvailable = isShellAvailable();
   public readonly isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   /** Only the desktop shell is frameless and gets our own title bar. */
   public readonly isDesktopShell = this.shellAvailable && !this.isAndroid;
 
-  public revealed = true;
+  public revealed = readRevealed();
   public page: Page = 'generator';
   public pageComponent: Promise<PageComponent> = this.loadPage(this.page);
   /**
@@ -47,6 +70,7 @@ export class App {
 
   public toggleReveal = (): void => {
     this.revealed = !this.revealed;
+    writeRevealed(this.revealed);
     this.pageModel = { ...this.pageModel, revealed: this.revealed };
   };
   public pageModel: PageModel = {

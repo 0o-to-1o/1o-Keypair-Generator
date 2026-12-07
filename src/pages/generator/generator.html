@@ -367,7 +367,7 @@
             <button
               type="button"
               class.bind="copiedKey === derived.xprv ? 'link-btn is-copied' : 'link-btn'"
-              click.trigger="copy(derived.xprv, 'derive.xprv')"
+              click.trigger="copy(derived.xprv, 'derive.xprv', true)"
             >
               <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
               <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
@@ -854,7 +854,7 @@
                 <button
                   type="button"
                   class.bind="copiedKey === ecdh.privateKeyWif ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.privateKeyWif, 'ecdh.privateKey')"
+                  click.trigger="copy(ecdh.privateKeyWif, 'ecdh.privateKey', true)"
                 >
                   <span if.bind="copiedKey !== addressKey.address" i18n="common.copy"></span>
                   <lucide if.bind="copiedKey === addressKey.address" icon.bind="'check'" size.bind="16"></lucide>
@@ -929,7 +929,7 @@
                 <button
                   type="button"
                   class.bind="copiedKey === ecdh.sharedSecret ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.sharedSecret, 'ecdh.sharedSecret')"
+                  click.trigger="copy(ecdh.sharedSecret, 'ecdh.sharedSecret', true)"
                 >
                   <span if.bind="copiedKey !== ecdh.sharedSecret" i18n="common.copy"></span>
                   <lucide if.bind="copiedKey === ecdh.sharedSecret" icon.bind="'check'" size.bind="16"></lucide>
@@ -1236,7 +1236,7 @@
               <button
                 type="button"
                 class.bind="copiedKey === imported.keyString ? 'link-btn is-copied' : 'link-btn'"
-                click.trigger="copy(imported.keyString, 'import.keyString')"
+                click.trigger="copy(imported.keyString, 'import.keyString', true)"
               >
                 <span if.bind="copiedKey !== ecdh.tweak" i18n="common.copy"></span>
                 <lucide if.bind="copiedKey === ecdh.tweak" icon.bind="'check'" size.bind="16"></lucide>

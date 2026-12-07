@@ -195,7 +195,7 @@
     "wordCount": "Die Datei hat {n} Wörter — diese App arbeitet mit 12, 15, 18, 21 oder 24."
   },
   "footer": {
-    "offline": "Offline aus Prinzip. Kein Netzwerk, keine Telemetrie, keine Update-Prüfung. Die Phrase landet nur auf der Festplatte, wenn du sie speicherst, und kein Seed überlebt das Schließen des Fensters. Gemerkt wird nur der Schalter für die Bildschirmaufnahme.",
+    "offline": "Offline aus Prinzip. Kein Netzwerk, keine Telemetrie, keine Update-Prüfung. Die Phrase landet nur auf der Festplatte, wenn du sie speicherst, und kein Seed überlebt das Schließen des Fensters. Gemerkt werden nur zwei Wahrheitswerte: der Schalter für die Bildschirmaufnahme und ob das Auge die Geheimnisse zeigt.",
     "app": "App",
     "core": "Kern",
     "backup": "Backup"
@@ -209,7 +209,11 @@
     "invalid": "Diese Phrase ist nicht gültig.",
     "clipboardEmpty": "Die Zwischenablage enthält keine Seed-Phrase.",
     "clipboardBlocked": "Das System erlaubt kein Lesen der Zwischenablage — füge mit Strg/⌘+V in ein Wortfeld ein.",
+    "clipboardCleared": "Zwischenablage geleert — ein Geheimnis gehört da nicht hinein.",
     "noBackend": "Das Krypto-Backend ließ sich nicht laden. In der Desktop- und Android-App ist es einkompiliert; im Browser braucht es die WebAssembly-Dateien (npm run wasm:build).",
     "linkFailed": "Das System hat das Öffnen des Links abgelehnt."
+  },
+  "backend": {
+    "zeta": "Zeta-Backend (dev): BIP-39-Seed und öffentlicher Schlüssel kommen aus Zeta — jede Ableitung wird vor der Anzeige gegen Rust geprüft."
   }
 }
