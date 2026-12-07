@@ -12,13 +12,15 @@
 
 pub use crate::bip32::hash160;
 use crate::bip32::{
-    ExtendedKey, MAINNET_PRIVATE, MAINNET_PUBLIC, TESTNET_PRIVATE, TESTNET_PUBLIC, p2pkh_address,
+    ErasingSecretKey, ExtendedKey, MAINNET_PRIVATE, MAINNET_PUBLIC, TESTNET_PRIVATE,
+    TESTNET_PUBLIC, p2pkh_address,
 };
 use crate::bip39::mnemonic_to_sealed_seed;
 use crate::{Error, Result};
 use secp256k1::SecretKey;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 /// Bitcoin SV network. Kept to the two the app offers — STN uses the testnet prefixes anyway.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -510,7 +512,8 @@ pub fn root_path() -> String {
 
 /// WIF for any private key (the derived key, or a BRC-42 child key).
 pub fn wif_for(private: &SecretKey, network: Network) -> Result<String> {
-    wif(&private.to_secret_bytes(), network)
+    let bytes = Zeroizing::new(private.to_secret_bytes());
+    wif(&*bytes, network)
 }
 
 /// The **private** key at `path`, as a secp scalar — what an ECDH derivation needs.
@@ -522,15 +525,19 @@ pub fn derive_identity_secret(
     passphrase: &str,
     path: &str,
     network: Network,
-) -> Result<SecretKey> {
+) -> Result<ErasingSecretKey> {
     let seed = mnemonic_to_sealed_seed(mnemonic, passphrase)?;
     identity_secret_from_seed(seed.as_slice(), path, network)
 }
 
 /// The same key from an already hashed seed — a suffix scan walks many invoices on one identity,
 /// and PBKDF2 must not run per row.
-pub fn identity_secret_from_seed(seed: &[u8], path: &str, network: Network) -> Result<SecretKey> {
-    let master = ExtendedKey::from_seed(&seed, network.private_version())?;
+pub fn identity_secret_from_seed(
+    seed: &[u8],
+    path: &str,
+    network: Network,
+) -> Result<ErasingSecretKey> {
+    let master = ExtendedKey::from_seed(seed, network.private_version())?;
     let normalized = normalize_path(path)?;
     let key = if normalized == "m/" {
         master
@@ -544,9 +551,11 @@ pub fn identity_secret_from_seed(seed: &[u8], path: &str, network: Network) -> R
                 .to_string(),
         ));
     }
-    let mut bytes = [0u8; 32];
+    let mut bytes = Zeroizing::new([0u8; 32]);
     bytes.copy_from_slice(key.key());
-    SecretKey::from_secret_bytes(bytes).map_err(crypto_error)
+    SecretKey::from_secret_bytes(*bytes)
+        .map(ErasingSecretKey::new)
+        .map_err(crypto_error)
 }
 
 fn wif(private_key: &[u8], network: Network) -> Result<String> {
@@ -556,15 +565,15 @@ fn wif(private_key: &[u8], network: Network) -> Result<String> {
             private_key.len()
         )));
     }
-    let mut payload = Vec::with_capacity(38);
+    let mut payload = Zeroizing::new(Vec::with_capacity(38));
     payload.push(network.wif_prefix());
     payload.extend_from_slice(private_key);
     // The trailing 0x01 marks a compressed public key (BIP-32 keys are always compressed).
     payload.push(0x01);
     // bsv58::encode is raw base58 — the double-SHA256 checksum is the caller's job.
-    let checksum = Sha256::digest(Sha256::digest(&payload));
+    let checksum = Sha256::digest(Sha256::digest(payload.as_slice()));
     payload.extend_from_slice(&checksum[..4]);
-    Ok(bsv58::encode(&payload))
+    Ok(bsv58::encode(payload.as_slice()))
 }
 
 /// Walks a relative path (`0'/1`) on top of `master`.

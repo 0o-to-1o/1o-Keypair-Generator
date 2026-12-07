@@ -22,6 +22,8 @@ use hmac::{Hmac, KeyInit, Mac};
 use ripemd::Ripemd160;
 use secp256k1::{PublicKey, Scalar, SecretKey};
 use sha2::{Digest, Sha256, Sha512};
+use std::ops::Deref;
+use zeroize::{Zeroize, Zeroizing};
 
 /// `xprv` prefix (mainnet).
 pub const MAINNET_PRIVATE: [u8; 4] = [0x04, 0x88, 0xad, 0xe4];
@@ -60,10 +62,10 @@ pub fn hash160(data: &[u8]) -> [u8; 20] {
 /// and of a P2PKH address.
 #[must_use]
 pub fn base58check(payload: &[u8]) -> String {
-    let mut bytes = Vec::with_capacity(payload.len() + 4);
+    let mut bytes = Zeroizing::new(Vec::with_capacity(payload.len() + 4));
     bytes.extend_from_slice(payload);
     bytes.extend_from_slice(&double_sha256(payload)[..4]);
-    bsv58::encode(&bytes)
+    bsv58::encode(bytes.as_slice())
 }
 
 fn base58check_decode(text: &str) -> Result<Vec<u8>> {
@@ -88,9 +90,38 @@ fn hmac_sha512(key: &[u8], data: &[u8]) -> [u8; 64] {
     out
 }
 
+/// Best-effort owner for a secp256k1 key; copies made elsewhere are not erased by this guard.
+pub struct ErasingSecretKey(SecretKey);
+
+impl ErasingSecretKey {
+    pub(crate) fn new(key: SecretKey) -> Self {
+        Self(key)
+    }
+}
+
+impl Deref for ErasingSecretKey {
+    type Target = SecretKey;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Drop for ErasingSecretKey {
+    fn drop(&mut self) {
+        self.0.non_secure_erase();
+    }
+}
+
 /// An extended key, private or public, as its 78-byte payload.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ExtendedKey(pub [u8; 78]);
+
+impl Drop for ExtendedKey {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
 
 impl std::fmt::Debug for ExtendedKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -110,12 +141,14 @@ impl ExtendedKey {
                 "a BIP-32 seed is between 128 and 512 bit long",
             ));
         }
-        let i = hmac_sha512(b"Bitcoin seed", seed);
+        let i = Zeroizing::new(hmac_sha512(b"Bitcoin seed", seed));
         let (left, right) = i.split_at(32);
-        let mut private = [0u8; 32];
+        let mut private = Zeroizing::new([0u8; 32]);
         private.copy_from_slice(left);
-        SecretKey::from_secret_bytes(private)
-            .map_err(|_| Error::Crypto("the seed does not yield a valid key".to_string()))?;
+        let _validated = ErasingSecretKey::new(
+            SecretKey::from_secret_bytes(*private)
+                .map_err(|_| Error::Crypto("the seed does not yield a valid key".to_string()))?,
+        );
 
         let mut raw = [0u8; 78];
         raw[0..4].copy_from_slice(&private_version);
@@ -123,7 +156,7 @@ impl ExtendedKey {
         // 5..9 fingerprint and 9..13 child number stay zero for a master key.
         raw[13..45].copy_from_slice(right);
         raw[45] = 0;
-        raw[46..78].copy_from_slice(&private);
+        raw[46..78].copy_from_slice(&*private);
         Ok(Self(raw))
     }
 
@@ -152,7 +185,7 @@ impl ExtendedKey {
     pub fn public_key(&self) -> Result<[u8; 33]> {
         if self.is_private() {
             let secret = self.secret_key()?;
-            Ok(PublicKey::from_secret_key(&secret).serialize())
+            Ok(PublicKey::from_secret_key(&secret.0).serialize())
         } else {
             let mut bytes = [0u8; 33];
             bytes.copy_from_slice(&self.0[45..78]);
@@ -160,15 +193,17 @@ impl ExtendedKey {
         }
     }
 
-    fn secret_key(&self) -> Result<SecretKey> {
+    fn secret_key(&self) -> Result<ErasingSecretKey> {
         if !self.is_private() {
             return Err(Error::invalid(
                 "this extended key is public — it has no private part",
             ));
         }
-        let mut bytes = [0u8; 32];
+        let mut bytes = Zeroizing::new([0u8; 32]);
         bytes.copy_from_slice(&self.0[46..78]);
-        SecretKey::from_secret_bytes(bytes).map_err(crypto_error)
+        SecretKey::from_secret_bytes(*bytes)
+            .map(ErasingSecretKey::new)
+            .map_err(crypto_error)
     }
 
     /// One BIP-32 step (`CKDpriv`).
@@ -178,25 +213,28 @@ impl ExtendedKey {
     /// the two cases BIP-32 says to skip to the next index.
     pub fn derive_child(&self, index: u32) -> Result<Self> {
         let parent = self.secret_key()?;
-        let parent_public = PublicKey::from_secret_key(&parent).serialize();
+        let parent_public = PublicKey::from_secret_key(&parent.0).serialize();
 
-        let mut data = Vec::with_capacity(37);
+        let mut data = Zeroizing::new(Vec::with_capacity(37));
         if index >= HARDENED_OFFSET {
             data.push(0);
-            data.extend_from_slice(&parent.to_secret_bytes());
+            let parent_bytes = Zeroizing::new(parent.0.to_secret_bytes());
+            data.extend_from_slice(&*parent_bytes);
         } else {
             data.extend_from_slice(&parent_public);
         }
         data.extend_from_slice(&index.to_be_bytes());
 
-        let i = hmac_sha512(&self.0[13..45], &data);
+        let i = Zeroizing::new(hmac_sha512(&self.0[13..45], &data));
         let (left, right) = i.split_at(32);
-        let mut tweak_bytes = [0u8; 32];
+        let mut tweak_bytes = Zeroizing::new([0u8; 32]);
         tweak_bytes.copy_from_slice(left);
-        let tweak = Scalar::from_be_bytes(tweak_bytes)
+        let tweak = Scalar::from_be_bytes(*tweak_bytes)
             .map_err(|_| Error::Crypto("IL is not below the curve order".to_string()))?;
         let child = parent
+            .0
             .add_tweak(&tweak)
+            .map(ErasingSecretKey::new)
             .map_err(|_| Error::Crypto("the child key is invalid (zero)".to_string()))?;
 
         let depth = self
@@ -214,7 +252,8 @@ impl ExtendedKey {
         raw[9..13].copy_from_slice(&index.to_be_bytes());
         raw[13..45].copy_from_slice(right);
         raw[45] = 0;
-        raw[46..78].copy_from_slice(&child.to_secret_bytes());
+        let child_bytes = Zeroizing::new(child.0.to_secret_bytes());
+        raw[46..78].copy_from_slice(&*child_bytes);
         Ok(Self(raw))
     }
 
@@ -280,7 +319,8 @@ impl ExtendedKey {
     /// When the key is not private or the public version cannot be chosen.
     pub fn neuter(&self, public_version: [u8; 4]) -> Result<Self> {
         let public_key = self.public_key()?;
-        let mut raw = self.0;
+        let mut raw = [0u8; 78];
+        raw[..45].copy_from_slice(&self.0[..45]);
         raw[0..4].copy_from_slice(&public_version);
         raw[45..78].copy_from_slice(&public_key);
         Ok(Self(raw))
@@ -297,8 +337,9 @@ impl ExtendedKey {
     /// # Errors
     /// On bad characters, a bad checksum, or a payload that is not 78 bytes.
     pub fn decode(text: &str) -> Result<Self> {
-        let payload = base58check_decode(text.trim())?;
+        let payload = Zeroizing::new(base58check_decode(text.trim())?);
         let raw: [u8; 78] = payload
+            .as_slice()
             .try_into()
             .map_err(|_| Error::invalid("an extended key payload is 78 bytes"))?;
         // Key data is either `0x00 ‖ 32` or a compressed point — everything else is garbage.

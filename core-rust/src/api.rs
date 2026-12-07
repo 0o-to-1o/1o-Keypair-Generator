@@ -11,6 +11,7 @@
 
 use crate::{Error, Result, backup, bip39, derive, ecdh, entropy};
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 /// JS → Rust for `generate`.
 #[derive(Debug, Clone, Deserialize)]
@@ -145,6 +146,52 @@ pub struct RangeAddresses {
 pub struct ImportRequest {
     /// The file's text, exactly as read — parsing is the core's job, not the UI's.
     pub json: String,
+}
+
+/// JS → Rust for `derive_from_seed`: the BIP-39 seed arrives already computed.
+///
+/// Why this exists: the seed is the only step of a derivation that Zeta implements as well, so the
+/// dev switch (`OO_KEYPAIR_BACKEND=zeta`) lets Zeta hash the seed and Rust do the curve arithmetic.
+/// The app never invents a seed — it passes on what the chosen backend produced.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeedDeriveRequest {
+    /// 64-byte BIP-39 seed, hex. A different length is refused instead of being padded.
+    pub seed_hex: String,
+    #[serde(default = "root_path")]
+    pub path: String,
+    #[serde(default)]
+    pub base_path: Option<String>,
+    #[serde(default)]
+    pub bracket_child: bool,
+    #[serde(default)]
+    pub network: derive::Network,
+}
+
+/// JS → Rust for `derive_range_from_seed`: the same listing, from an already computed seed.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeedRangeRequest {
+    pub seed_hex: String,
+    #[serde(default = "root_path")]
+    pub path: String,
+    #[serde(default)]
+    pub base_path: Option<String>,
+    #[serde(default)]
+    pub network: derive::Network,
+    #[serde(default = "range_limit")]
+    pub limit: usize,
+}
+
+/// Decodes the `seedHex` of a seed-based request: exactly the 64 bytes BIP-39 defines.
+fn seed_bytes(seed_hex: &str) -> Result<Zeroizing<[u8; 64]>> {
+    let decoded = hex::decode(seed_hex.trim())
+        .map_err(|error| Error::invalid(format!("the seed is not valid hex: {error}")))?;
+    let bytes: [u8; 64] = decoded
+        .as_slice()
+        .try_into()
+        .map_err(|_| Error::invalid(format!("a BIP-39 seed is 64 bytes, got {}", decoded.len())))?;
+    Ok(Zeroizing::new(bytes))
 }
 
 /// JS → Rust for `build_backup`.
@@ -286,19 +333,41 @@ fn validate_with_custom_wordlist(
 }
 
 pub fn derive_keypair(request: &DeriveRequest) -> Result<derive::Derived> {
-    // `path` may be relative (`path/0/0/`) and carry a scan range (`[0:0;1:0]`) — both are
-    // resolved here, once for both transports.
-    let path = if request.bracket_child {
-        derive::resolve_child_path(request.base_path.as_deref(), &request.path)?
-    } else {
-        derive::resolve_path(request.base_path.as_deref(), &request.path)?
-    };
+    let path = resolved_path(
+        request.bracket_child,
+        request.base_path.as_deref(),
+        &request.path,
+    )?;
     derive::derive(
         &request.mnemonic,
         &request.passphrase,
         &path,
         request.network,
     )
+}
+
+/// The same keypair from an already computed seed — the Zeta-backed half of the dev switch.
+///
+/// # Errors
+/// A seed that is not 64 bytes of hex, or any path error the mnemonic route would also raise.
+pub fn derive_keypair_from_seed(request: &SeedDeriveRequest) -> Result<derive::Derived> {
+    let seed = seed_bytes(&request.seed_hex)?;
+    let path = resolved_path(
+        request.bracket_child,
+        request.base_path.as_deref(),
+        &request.path,
+    )?;
+    derive::derive_from_seed(&seed[..], &path, request.network)
+}
+
+/// `path` may be relative (`path/0/0/`) and carry a scan range (`[0:0;1:0]`) — both are resolved
+/// here, once for every transport and for both seed sources.
+fn resolved_path(bracket_child: bool, base_path: Option<&str>, path: &str) -> Result<String> {
+    if bracket_child {
+        derive::resolve_child_path(base_path, path)
+    } else {
+        derive::resolve_path(base_path, path)
+    }
 }
 
 pub fn derive_payment_key(request: &ecdh::EcdhRequest) -> Result<ecdh::EcdhDerived> {
@@ -315,20 +384,51 @@ pub fn derive_ecdh_range(request: &ecdh::EcdhRangeRequest) -> Result<ecdh::EcdhR
 /// The seed is hashed **once**: PBKDF2 is the expensive part of a derivation, and a 20-row list
 /// would otherwise pay it 20 times.
 pub fn derive_range(request: &RangeRequest) -> Result<RangeAddresses> {
-    let limit = request.limit.clamp(1, RANGE_MAX);
-    if !derive::has_bracket(&request.path) {
+    let seed = Zeroizing::new(bip39::mnemonic_to_seed(
+        &request.mnemonic,
+        &request.passphrase,
+    )?);
+    range_addresses(
+        &seed[..],
+        request.base_path.as_deref(),
+        &request.path,
+        request.limit,
+        request.network,
+    )
+}
+
+/// The same listing from an already computed seed (see [`derive_keypair_from_seed`]).
+pub fn derive_range_from_seed(request: &SeedRangeRequest) -> Result<RangeAddresses> {
+    let seed = seed_bytes(&request.seed_hex)?;
+    range_addresses(
+        &seed[..],
+        request.base_path.as_deref(),
+        &request.path,
+        request.limit,
+        request.network,
+    )
+}
+
+fn range_addresses(
+    seed: &[u8],
+    base_path: Option<&str>,
+    path: &str,
+    limit: usize,
+    network: derive::Network,
+) -> Result<RangeAddresses> {
+    let limit = limit.clamp(1, RANGE_MAX);
+    if !derive::has_bracket(path) {
         return Err(Error::invalid(
             "the path carries no scan range — write type:index in brackets, e.g. m/44'/0'/0'/[0:0;1:0]",
         ));
     }
 
-    let scan = derive::resolve_child_range(request.base_path.as_deref(), &request.path, limit)?;
-    let seed = bip39::mnemonic_to_seed(&request.mnemonic, &request.passphrase)?;
+    let scan = derive::resolve_child_range(base_path, path, limit)?;
 
     let mut addresses = Vec::with_capacity(scan.points.len());
     for (path_type, index) in scan.points {
-        let path = derive::child_path(&scan.base, path_type, index);
-        let derived = derive::derive_from_seed(&seed, &path, request.network)?;
+        let child = derive::child_path(&scan.base, path_type, index);
+        let derived = derive::derive_from_seed(seed, &child, network)?;
         addresses.push(RangeAddress {
             path: derived.path,
             path_type,
@@ -409,9 +509,21 @@ pub fn call(operation: &str, payload: &str) -> std::result::Result<String, Strin
                 .map_err(|e| e.to_string())
                 .and_then(to_json)
         }
+        "derive_from_seed" => {
+            let request: SeedDeriveRequest = parse(payload)?;
+            derive_keypair_from_seed(&request)
+                .map_err(|e| e.to_string())
+                .and_then(to_json)
+        }
         "derive_range" => {
             let request: RangeRequest = parse(payload)?;
             derive_range(&request)
+                .map_err(|e| e.to_string())
+                .and_then(to_json)
+        }
+        "derive_range_from_seed" => {
+            let request: SeedRangeRequest = parse(payload)?;
+            derive_range_from_seed(&request)
                 .map_err(|e| e.to_string())
                 .and_then(to_json)
         }
@@ -451,7 +563,7 @@ pub fn call(operation: &str, payload: &str) -> std::result::Result<String, Strin
             to_json(entropy_estimate(request.method, &request.payload))
         }
         other => Err(format!(
-            "unknown operation '{other}' — one of generate, validate, derive, derive_range, derive_ecdh, derive_ecdh_range, build_backup, import_backup, entropy_estimate"
+            "unknown operation '{other}' — one of generate, validate, derive, derive_from_seed, derive_range, derive_range_from_seed, derive_ecdh, derive_ecdh_range, build_backup, import_backup, entropy_estimate"
         )),
     }
 }
@@ -463,7 +575,9 @@ pub fn operations() -> &'static [&'static str] {
         "generate",
         "validate",
         "derive",
+        "derive_from_seed",
         "derive_range",
+        "derive_range_from_seed",
         "derive_ecdh",
         "derive_ecdh_range",
         "build_backup",
@@ -651,6 +765,97 @@ mod tests {
                 "{operation} is not wired: {error}"
             );
         }
+    }
+
+    /// The seed-based route is the Zeta dev switch's other half: whatever produced the seed, the
+    /// key must be the one the mnemonic route yields. If these diverge, the switch silently shows
+    /// a different wallet.
+    #[test]
+    fn a_seed_derives_the_same_key_as_the_mnemonic() {
+        let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+        let seed = bip39::mnemonic_to_seed(phrase, "TREZOR").unwrap();
+
+        let from_mnemonic = derive_keypair(&DeriveRequest {
+            mnemonic: phrase.to_string(),
+            passphrase: "TREZOR".to_string(),
+            path: "m/0'/0/0".to_string(),
+            base_path: None,
+            bracket_child: false,
+            network: derive::Network::Mainnet,
+        })
+        .unwrap();
+
+        let from_seed = derive_keypair_from_seed(&SeedDeriveRequest {
+            seed_hex: hex::encode(seed),
+            path: "m/0'/0/0".to_string(),
+            base_path: None,
+            bracket_child: false,
+            network: derive::Network::Mainnet,
+        })
+        .unwrap();
+
+        assert_eq!(from_seed.xprv, from_mnemonic.xprv);
+        assert_eq!(from_seed.address, from_mnemonic.address);
+        assert_eq!(
+            from_seed.master_fingerprint,
+            from_mnemonic.master_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_range_from_a_seed_matches_the_mnemonic_route() {
+        let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+        let seed = bip39::mnemonic_to_seed(phrase, "").unwrap();
+        let path = "m/44'/0'/0'/[0:0-2;1:0]";
+
+        let from_mnemonic = derive_range(&RangeRequest {
+            mnemonic: phrase.to_string(),
+            passphrase: String::new(),
+            path: path.to_string(),
+            base_path: None,
+            network: derive::Network::Mainnet,
+            limit: 20,
+        })
+        .unwrap();
+        let from_seed = derive_range_from_seed(&SeedRangeRequest {
+            seed_hex: hex::encode(seed),
+            path: path.to_string(),
+            base_path: None,
+            network: derive::Network::Mainnet,
+            limit: 20,
+        })
+        .unwrap();
+
+        assert_eq!(from_seed.addresses.len(), from_mnemonic.addresses.len());
+        for (a, b) in from_seed.addresses.iter().zip(&from_mnemonic.addresses) {
+            assert_eq!(a.path, b.path);
+            assert_eq!(a.address, b.address);
+        }
+    }
+
+    /// A seed of the wrong size is the one mistake a second backend can make. Padding or hashing
+    /// it would produce a valid-looking wallet for a seed nobody has.
+    #[test]
+    fn a_seed_of_the_wrong_length_is_refused() {
+        let error = derive_keypair_from_seed(&SeedDeriveRequest {
+            seed_hex: "00".repeat(32),
+            path: "m/".to_string(),
+            base_path: None,
+            bracket_child: false,
+            network: derive::Network::Mainnet,
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("64 bytes"), "{error}");
+
+        let error = derive_keypair_from_seed(&SeedDeriveRequest {
+            seed_hex: "zz".to_string(),
+            path: "m/".to_string(),
+            base_path: None,
+            bracket_child: false,
+            network: derive::Network::Mainnet,
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("not valid hex"), "{error}");
     }
 
     /// The same numbers `tests/check-wasm-parity.mjs` pins against the browser artefact.

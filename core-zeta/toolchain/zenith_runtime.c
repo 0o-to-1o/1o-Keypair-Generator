@@ -64,8 +64,41 @@ static const uint32_t CRC32C_TABLE[256] = {
 
 /* ───── Existing Zeta runtime functions ───── */
 
-void* runtime_malloc(long size) { if (size <= 0) return NULL; return malloc((size_t)size); }
-void runtime_free(void* ptr) { free(ptr); }
+/* The translated code allocates for **every aggregate return** and never calls `runtime_free`. With
+ * plain `malloc` that is ~1.5–2 µs of allocator overhead per point operation, which is more than the
+ * arithmetic — and it made the timing harness measure the allocator, not the curve (see `TODO.md`, P0).
+ *
+ * A bump arena over 64 MiB chunks makes each allocation ~20 ns and, just as important, deterministic.
+ * Nothing is reclaimed: this runtime is for the native comparator and the timing harness, which are
+ * short-lived processes. The WebAssembly build has its own allocator (`zeta_runtime.c`) and is not
+ * affected. */
+#define ZB_CHUNK (64u * 1024u * 1024u)
+#define ZB_ALIGN 16u
+
+static unsigned char* zb_cur = NULL;
+static size_t zb_left = 0;
+
+static void* zb_alloc(size_t size) {
+    size_t need = (size + (ZB_ALIGN - 1)) & ~(size_t)(ZB_ALIGN - 1);
+    if (need > zb_left) {
+        size_t chunk = need > ZB_CHUNK ? need : ZB_CHUNK;
+        unsigned char* block = (unsigned char*)malloc(chunk);
+        if (!block) return NULL;
+        zb_cur = block;
+        zb_left = chunk;
+    }
+    void* out = zb_cur;
+    zb_cur += need;
+    zb_left -= need;
+    return out;
+}
+
+void* runtime_malloc(long size) {
+    if (size <= 0) return NULL;
+    return zb_alloc((size_t)size);
+}
+
+void runtime_free(void* ptr) { (void)ptr; } /* see above: bump arena, nothing is reclaimed */
 
 void println_i64(long val) { printf("%ld\n", val); }
 void print_i64(long val) { printf("%ld", val); }
@@ -76,6 +109,30 @@ long get_time_us(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000000L + ts.tv_nsec / 1000L;
+}
+
+/* Nanoseconds on a clock that is never adjusted — `CLOCK_MONOTONIC_RAW` on Linux, `CLOCK_MONOTONIC`
+ * elsewhere. A µs clock rounds ~2 ms of work to 3 significant digits, which is the same order as the
+ * signal the timing harness is supposed to see. */
+long get_time_ns(void) {
+#ifdef CLOCK_MONOTONIC_RAW
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
+    return ts.tv_sec * 1000000000L + ts.tv_nsec;
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000000000L + ts.tv_nsec;
+#endif
+}
+
+/* Which timing path to run, from `TIMING_ONLY` (`-1` = all). One path per process: the translated code
+ * allocates per aggregate return and never frees it, so a full run of every path is what pushed the
+ * harness into the OOM killer. */
+long timing_only(void) {
+    const char* v = getenv("TIMING_ONLY");
+    if (!v) return -1;
+    return (long)atol(v);
 }
 
 /* ───── POSIX File I/O ───── */

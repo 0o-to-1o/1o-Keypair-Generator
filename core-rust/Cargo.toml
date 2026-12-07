@@ -37,6 +37,7 @@ serde = { version = "1", features = ["derive"] }
 # network, format, …) instead of alphabetical — a human opens these files.
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
+zeroize = "1"
 
 # `mlock`/`mmap`/`syscall` for `seal` — Linux and Android only. The browser build has no such
 # thing (and no `libc`), and on Windows a plain copy is used, so this stays a target dependency

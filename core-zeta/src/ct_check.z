@@ -1,0 +1,102 @@
+// Correctness gate for the constant-time multiplication in `vendor/zeta-crypto/ct.z`.
+//
+// `pj_mul_ct` is a rewrite of the multiplication that every key goes through, so it is checked against
+// **two independent references** before it is allowed near a key:
+//
+//   * `pj_mul(k, P)` — the GLV path, itself verified by the parity corpus;
+//   * `pj_mul_naive(k, P)` — plain double-and-add, no GLV, no table.
+//
+// Plus the cases a random scalar never hits: 1, 2, 3, n−1, and `n−1` on the base point (where the
+// result is `−G`, i.e. the y-coordinate flips). Output is one verdict per line, `1` = ok; a single `0`
+// fails the run.
+//
+// Build and run natively: `bash core-zeta/compare/build-timing.sh ct_check`.
+
+extern fn println_i64(v: i64) -> i64;
+
+const N_RANDOM: i64 = 40;
+
+fn scalar_for(i: i64) -> P8 {
+    let mut s: i64 = 0x9E3779B97F4A7C15 + i * 0x2545F4914F6CDD1D;
+    let mut w: [i64; 8] = [0; 8];
+    let mut j: i64 = 0;
+    while j < 8 {
+        s = s * 6364136223846793005 + 1442695040888963407;
+        w[j] = (s >> 24) & 0xFFFFFFFF;
+        j = j + 1;
+    }
+    let k: P8 = n_mod(pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]));
+    if n_is_valid(k) != 1 {
+        return n_one();
+    }
+    return k;
+}
+
+// Compare through the 33-byte encoding: `Pt` is a struct of limbs, `!=` on it is not a value compare.
+fn same(a: PtJ, b: PtJ) -> i64 {
+    let ba: i64 = runtime_malloc(40);
+    let bb: i64 = runtime_malloc(40);
+    pubkey33_bytes(ba, pj_to_affine(a));
+    pubkey33_bytes(bb, pj_to_affine(b));
+    if io_buf_eq(ba, bb, 33) == 0 {
+        return 1;
+    }
+    return 0;
+}
+
+fn check(k: P8, p: Pt) -> i64 {
+    let ct: PtJ = pj_mul_ct(k, p);
+    if same(ct, pj_mul(k, p)) == 0 {
+        return 0;
+    }
+    if same(ct, pj_mul_naive(k, p)) == 0 {
+        return 0;
+    }
+    return 1;
+}
+
+fn main() -> i64 {
+    let g: Pt = pt_g();
+    let p: Pt = pj_to_affine(pt_mul_g_tbl(scalar_for(9)));
+
+    // Edge cases first: the smallest scalars are where a windowed recoder typically breaks.
+    println_i64(check(n_one(), g));
+    println_i64(check(n_one(), p));
+    let two: P8 = scalar_add_mod_n(n_one(), n_one());
+    println_i64(check(two, p));
+    let three: P8 = scalar_add_mod_n(two, n_one());
+    println_i64(check(three, p));
+    let half: P8 = n_half();
+    println_i64(check(half, p));
+    let nm1: P8 = n_sub_mod_probe(n_pack(), n_one());
+    println_i64(check(nm1, g));
+    println_i64(check(nm1, p));
+
+    // The base point through the fixed-base wrapper.
+    println_i64(check_g(n_one()));
+    println_i64(check_g(scalar_for(3)));
+
+    // Random scalars on a random point.
+    let mut i: i64 = 0;
+    while i < N_RANDOM {
+        println_i64(check(scalar_for(i), p));
+        i = i + 1;
+    }
+    return 0;
+}
+
+fn check_g(k: P8) -> i64 {
+    let a: i64 = runtime_malloc(40);
+    let b: i64 = runtime_malloc(40);
+    pubkey33_bytes(a, pt_mul_g_ct(k));
+    pubkey33_bytes(b, pj_to_affine(pt_mul_g_tbl(k)));
+    if io_buf_eq(a, b, 33) == 0 {
+        return 1;
+    }
+    return 0;
+}
+
+// `n − b` for b small: plain subtraction of the order, no wraparound expected.
+fn n_sub_mod_probe(a: P8, b: P8) -> P8 {
+    return n_sub(a, b);
+}

@@ -428,7 +428,9 @@ pub fn bip39_phrase_sha512(n: i64, x: I6) -> Q8 {
 
 
 
-pub fn bip39_seed(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> Q8 {
+// The keyed HMAC states of the phrase itself: the mnemonic is the PBKDF2 *password*, so its
+// SHA-512 (or, above 128 bytes, its SHA-512 digest) is HMAC-padded once and reused by every round.
+pub fn bip39_phrase_states(n: i64, x: I6) -> Q16 {
 
     let mut ph: [u8; 224] = [0; 224];
     let mut pl: i64 = 0;
@@ -474,27 +476,60 @@ pub fn bip39_seed(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> Q8 {
         i = i + 1;
     }
 
+    return hmac512_states(kx[0], kx[1], kx[2], kx[3], kx[4], kx[5], kx[6], kx[7], kx[8], kx[9], kx[10], kx[11], kx[12], kx[13], kx[14], kx[15]);
+}
 
 
-    let y0 = kx[0];
-    let y1 = kx[1];
-    let y2 = kx[2];
-    let y3 = kx[3];
-    let y4 = kx[4];
-    let y5 = kx[5];
-    let y6 = kx[6];
-    let y7 = kx[7];
-    let y8 = kx[8];
-    let y9 = kx[9];
-    let y10 = kx[10];
-    let y11 = kx[11];
-    let y12 = kx[12];
-    let y13 = kx[13];
-    let y14 = kx[14];
-    let y15 = kx[15];
-    let st = hmac512_states(y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15);
+// Salt as eight packed words — the original 16-byte passphrase ABI.
+pub fn bip39_seed_salt(n: i64, x: I6, s0: i64, s1: i64, s2: i64, s3: i64, s4: i64, s5: i64, s6: i64, s7: i64, slen: i64) -> Q8 {
+    let st = bip39_phrase_states(n, x);
+    return pbkdf2_sha512_64(st.a, st.b, s0, s1, s2, s3, s4, s5, s6, s7, slen, BIP39_RUNDEN);
+}
 
 
+// Salt ("mnemonic" ‖ passphrase, or whatever the caller built) of any length at `salt`.
+pub fn bip39_seed_mem(n: i64, x: I6, salt: i64, slen: i64) -> Q8 {
+    let st = bip39_phrase_states(n, x);
+    return pbkdf2_sha512_64_mem(st.a, st.b, salt, slen, BIP39_RUNDEN);
+}
+
+
+// Phrase **and** salt from host memory: what a host adapter needs, because it holds the sentence as
+// text and has no word indices (and no second copy of the wordlist).
+//
+// `pptr`/`plen` = the NFKD-normalised sentence (single spaces), `saltptr`/`slen` = "mnemonic" ‖
+// NFKD(passphrase). The phrase is the HMAC **key**, so up to 128 bytes go in directly and a longer
+// one (a 24-word sentence is ~187 bytes) is hashed first — the HMAC rule for keys above the block
+// size, and the same thing `bip39_phrase_states` does for a long sentence.
+pub fn bip39_seed_phrase_mem(pptr: i64, plen: i64, saltptr: i64, slen: i64) -> Q8 {
+    let mut kb: [u8; 128] = [0; 128];
+    let mut i: i64 = 0;
+    if plen <= 128 {
+        while i < plen {
+            kb[i] = (mem_get8(pptr, i) & 0xFF) as u8;
+            i = i + 1;
+        }
+    } else {
+        let h = sha512_mem(pack8q(IV_A, IV_B, IV_C, IV_D, IV_E, IV_F, IV_G, IV_H), pptr, plen);
+        let db: [i64; 8] = [qa(h), qb(h), qc(h), qd(h), qe(h), qf(h), qg(h), qh(h)];
+        while i < 64 {
+            kb[i] = ((db[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+            i = i + 1;
+        }
+    }
+    let mut kx: [i64; 16] = [0; 16];
+    i = 0;
+    while i < 16 {
+        let o: i64 = i * 8;
+        kx[i] = (kb[o] << 56) | (kb[o + 1] << 48) | (kb[o + 2] << 40) | (kb[o + 3] << 32) | (kb[o + 4] << 24) | (kb[o + 5] << 16) | (kb[o + 6] << 8) | kb[o + 7];
+        i = i + 1;
+    }
+    let st = hmac512_states(kx[0], kx[1], kx[2], kx[3], kx[4], kx[5], kx[6], kx[7], kx[8], kx[9], kx[10], kx[11], kx[12], kx[13], kx[14], kx[15]);
+    return pbkdf2_sha512_64_mem(st.a, st.b, saltptr, slen, BIP39_RUNDEN);
+}
+
+
+pub fn bip39_seed(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> Q8 {
     let mut sb: [i64; 8] = [0; 8];
     sb[0] = 0x6d6e656d6f6e6963;
     if plen > 0 {
@@ -503,15 +538,41 @@ pub fn bip39_seed(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> Q8 {
     if plen > 8 {
         sb[2] = p1;
     }
-    let s0 = sb[0];
-    let s1 = sb[1];
-    let s2 = sb[2];
-    let s3 = sb[3];
-    let s4 = sb[4];
-    let s5 = sb[5];
-    let s6 = sb[6];
-    let s7 = sb[7];
-    return pbkdf2_sha512_64(st.a, st.b, s0, s1, s2, s3, s4, s5, s6, s7, 8 + plen, BIP39_RUNDEN);
+    return bip39_seed_salt(n, x, sb[0], sb[1], sb[2], sb[3], sb[4], sb[5], sb[6], sb[7], 8 + plen);
+}
+
+
+// Passphrase as UTF-8 **already NFKD-normalised** in host memory at `paddr` (`plen` bytes).
+// The caller normalises: this unit has no Unicode tables, and BIP-39 requires NFKD on both the
+// mnemonic and the passphrase before they enter PBKDF2.
+//
+// No length cap: the salt goes through `bip39_seed_mem`, which hashes it over as many SHA-512
+// blocks as it needs. Cost per extra 128 bytes is one compression in the *first* PBKDF2 round only;
+// the 2048 rounds always hash 64 bytes.
+pub fn bip39_seed_bytes(n: i64, x: I6, paddr: i64, plen: i64) -> Q8 {
+    let salt: i64 = runtime_malloc(plen + 9);
+    mem_set8(salt, 0, 0x6d);
+    mem_set8(salt, 1, 0x6e);
+    mem_set8(salt, 2, 0x65);
+    mem_set8(salt, 3, 0x6d);
+    mem_set8(salt, 4, 0x6f);
+    mem_set8(salt, 5, 0x6e);
+    mem_set8(salt, 6, 0x69);
+    mem_set8(salt, 7, 0x63);
+    let mut i: i64 = 0;
+    while i < plen {
+        mem_set8(salt, 8 + i, mem_get8(paddr, i) & 0xFF);
+        i = i + 1;
+    }
+    let seed: Q8 = bip39_seed_mem(n, x, salt, 8 + plen);
+
+    // The salt holds the passphrase — overwrite it before returning.
+    i = 0;
+    while i < 8 + plen {
+        mem_set8(salt, i, 0);
+        i = i + 1;
+    }
+    return seed;
 }
 
 
@@ -522,4 +583,154 @@ pub fn bip39_seed_print(n: i64, x: I6, p0: i64, p1: i64, plen: i64) -> i64 {
     snprintf(buf + 128, 2, "%c", 10);
     print_str(buf);
     return 0;
+}
+
+
+// ── word indices and the checksum — deliberately without any wordlist ────────────────────────
+//
+// BIP-39 turns entropy into words through a *list*, and the list is the only part that differs
+// between English, Japanese and a user's own file. So the list stays in the host, where the words
+// are shown and where a custom list already lives, and this unit does the part that is identical
+// everywhere: append ENT/32 bits of SHA-256(entropy) and cut the result into 11-bit groups.
+//
+// An index list is the interchange format: the host maps index → word (and word → index) with the
+// list it holds, so a custom wordlist needs no code here at all.
+
+fn bip39_digest_byte(h: P8, j: i64) -> i64 {
+    let mut w: i64 = fa(h) as i64;
+    if j / 4 == 1 {
+        w = fb(h) as i64;
+    }
+    if j / 4 == 2 {
+        w = fc(h) as i64;
+    }
+    if j / 4 == 3 {
+        w = fd(h) as i64;
+    }
+    if j / 4 == 4 {
+        w = fe(h) as i64;
+    }
+    if j / 4 == 5 {
+        w = ff(h) as i64;
+    }
+    if j / 4 == 6 {
+        w = fg(h) as i64;
+    }
+    if j / 4 == 7 {
+        w = fh(h) as i64;
+    }
+    return (w >> (24 - 8 * (j % 4))) & 0xFF;
+}
+
+fn bip39_entropy_bit(ent: i64, ent_len: i64, h: P8, i: i64) -> i64 {
+    let eb: i64 = ent_len * 8;
+    if i < eb {
+        return (mem_get8(ent, i / 8) >> (7 - (i % 8))) & 1;
+    }
+    let k: i64 = i - eb;
+    return (bip39_digest_byte(h, k / 8) >> (7 - (k % 8))) & 1;
+}
+
+// Entropy (16/20/24/28/32 bytes) → one index per **two bytes, big-endian** at `out`.
+// Status: 0 ok, 2 out-of-range length. The caller knows how many words: `len*3/4`.
+pub fn bip39_entropy_to_indices(ent: i64, ent_len: i64, out: i64) -> i64 {
+    if ent_len < 16 {
+        return 2;
+    }
+    if ent_len > 32 {
+        return 2;
+    }
+    if ent_len % 4 != 0 {
+        return 2;
+    }
+    let h: P8 = sha256_bytes(ent, ent_len);
+    let words: i64 = (ent_len * 8 + ent_len / 4) / 11;
+    let mut w: i64 = 0;
+    while w < words {
+        let mut v: i64 = 0;
+        let mut k: i64 = 0;
+        while k < 11 {
+            v = (v << 1) | bip39_entropy_bit(ent, ent_len, h, w * 11 + k);
+            k = k + 1;
+        }
+        mem_set8(out, 2 * w, (v >> 8) & 0xFF);
+        mem_set8(out, 2 * w + 1, v & 0xFF);
+        w = w + 1;
+    }
+    return 0;
+}
+
+fn bip39_index_at(ptr: i64, w: i64) -> i64 {
+    let hi: i64 = mem_get8(ptr, 2 * w) & 0xFF;
+    let lo: i64 = mem_get8(ptr, 2 * w + 1) & 0xFF;
+    return (hi << 8) | lo;
+}
+
+fn bip39_index_bit(ptr: i64, i: i64) -> i64 {
+    let w: i64 = i / 11;
+    let k: i64 = i - w * 11;
+    return (bip39_index_at(ptr, w) >> (10 - k)) & 1;
+}
+
+// Verifies the checksum of an index list (12/15/18/21/24 entries, two bytes each, big-endian).
+// Status: 0 matches, 3 does not, 2 word count is not a BIP-39 length.
+pub fn bip39_check_indices(ptr: i64, words: i64) -> i64 {
+    if words < 12 {
+        return 2;
+    }
+    if words > 24 {
+        return 2;
+    }
+    if words % 3 != 0 {
+        return 2;
+    }
+    let total: i64 = words * 11;
+    let cs: i64 = total / 33;
+    let ent_bits: i64 = total - cs;
+    let ent_len: i64 = ent_bits / 8;
+
+    let mut bad: i64 = 0;
+    let mut w: i64 = 0;
+    while w < words {
+        let idx: i64 = bip39_index_at(ptr, w);
+        if idx > 2047 {
+            bad = 1;
+        }
+        w = w + 1;
+    }
+    if bad != 0 {
+        return 3;
+    }
+
+    let ent: i64 = runtime_malloc(ent_len);
+    let mut i: i64 = 0;
+    while i < ent_len {
+        let mut byte: i64 = 0;
+        let mut k: i64 = 0;
+        while k < 8 {
+            byte = (byte << 1) | bip39_index_bit(ptr, i * 8 + k);
+            k = k + 1;
+        }
+        mem_set8(ent, i, byte);
+        i = i + 1;
+    }
+    let h: P8 = sha256_bytes(ent, ent_len);
+
+    i = 0;
+    while i < cs {
+        let want: i64 = (bip39_digest_byte(h, i / 8) >> (7 - (i % 8))) & 1;
+        let got: i64 = bip39_index_bit(ptr, ent_bits + i);
+        bad = bad | (want ^ got);
+        i = i + 1;
+    }
+
+    i = 0;
+    while i < ent_len {
+        mem_set8(ent, i, 0);
+        i = i + 1;
+    }
+    if bad == 0 {
+        return 0;
+    }
+    return 3;
 }

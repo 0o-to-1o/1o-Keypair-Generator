@@ -215,33 +215,99 @@ pub fn hmac512_round64(st_in: Q8, st_out: Q8, buf_a: i64, buf_b: i64, m0: i64, m
 
 
 
-pub fn pbkdf2_sha512_64(st_in: Q8, st_out: Q8, s0: i64, s1: i64, s2: i64, s3: i64, s4: i64, s5: i64, s6: i64, s7: i64, slen: i64, runden: i64) -> Q8 {
-    let sb: [i64; 8] = [s0, s1, s2, s3, s4, s5, s6, s7];
-    let mut b: [u8; 72] = [0; 72];
-    let mut i: i64 = 0;
-    while i < slen {
-        b[i] = ((sb[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
-        i = i + 1;
-    }
-    b[slen + 3] = 0x01;
-    let mut m: [i64; 8] = [0; 8];
-    i = 0;
-    while i < 8 {
-        let o: i64 = i * 8;
-        m[i] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
-        i = i + 1;
-    }
-    let p0 = m[0];
-    let p1 = m[1];
-    let p2 = m[2];
-    let p3 = m[3];
-    let p4 = m[4];
-    let p5 = m[5];
-    let p6 = m[6];
-    let p7 = m[7];
+// ── variable-length salt ────────────────────────────────────────────────────────────────────
+//
+// PBKDF2 hashes the message `salt ‖ 0x00000001` once for the first round; every later round hashes
+// exactly 64 bytes (`hmac512_round64`). So an arbitrarily long salt needs **one** hash over N
+// blocks — nothing else. Without this, the salt had to fit a single 128-byte block and the
+// passphrase was capped at 52 bytes.
 
+// SHA-512 over `mlen` bytes at `buf`, continuing from `st_in`, where `absorbed` bytes have already
+// been compressed into that state. A final partial block is padded with 0x80, zeros and the 64-bit
+// big-endian bit length (one or two blocks, as the length needs).
+//
+// The length field counts `absorbed` + `mlen`; getting it wrong yields a perfectly plausible but
+// wrong digest.
+pub fn sha512_mem_at(st_in: Q8, buf: i64, mlen: i64, absorbed: i64) -> Q8 {
+    let mut st = st_in;
+    let full: i64 = mlen / 128;
+    let mut blk: i64 = 0;
+    while blk < full {
+        let mut w: [i64; 16] = [0; 16];
+        let mut i: i64 = 0;
+        while i < 16 {
+            let o: i64 = blk * 128 + i * 8;
+            w[i] = (mem_get8(buf, o) << 56) | (mem_get8(buf, o + 1) << 48) | (mem_get8(buf, o + 2) << 40) | (mem_get8(buf, o + 3) << 32) | (mem_get8(buf, o + 4) << 24) | (mem_get8(buf, o + 5) << 16) | (mem_get8(buf, o + 6) << 8) | mem_get8(buf, o + 7);
+            i = i + 1;
+        }
+        st = sha512_compress(qa(st), qb(st), qc(st), qd(st), qe(st), qf(st), qg(st), qh(st), w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
+        blk = blk + 1;
+    }
 
-    let mut u = hmac512_1block(st_in, st_out, p0, p1, p2, p3, p4, p5, p6, p7, slen + 4);
+    let rem: i64 = mlen - full * 128;
+    let mut t: [u8; 256] = [0; 256];
+    let mut i2: i64 = 0;
+    while i2 < rem {
+        t[i2] = (mem_get8(buf, full * 128 + i2)) as u8;
+        i2 = i2 + 1;
+    }
+    t[rem] = 0x80;
+    let mut tl: i64 = 128;
+    if rem >= 112 {
+        tl = 256;
+    }
+    let bits: i64 = (mlen + absorbed) * 8;
+    let lo: i64 = tl - 8;
+    t[lo] = (bits >> 56) & 0xFF;
+    t[lo + 1] = (bits >> 48) & 0xFF;
+    t[lo + 2] = (bits >> 40) & 0xFF;
+    t[lo + 3] = (bits >> 32) & 0xFF;
+    t[lo + 4] = (bits >> 24) & 0xFF;
+    t[lo + 5] = (bits >> 16) & 0xFF;
+    t[lo + 6] = (bits >> 8) & 0xFF;
+    t[lo + 7] = bits & 0xFF;
+
+    let mut k: i64 = 0;
+    while k < tl {
+        let mut w: [i64; 16] = [0; 16];
+        let mut i: i64 = 0;
+        while i < 16 {
+            let o: i64 = k + i * 8;
+            w[i] = (t[o] << 56) | (t[o + 1] << 48) | (t[o + 2] << 40) | (t[o + 3] << 32) | (t[o + 4] << 24) | (t[o + 5] << 16) | (t[o + 6] << 8) | t[o + 7];
+            i = i + 1;
+        }
+        st = sha512_compress(qa(st), qb(st), qc(st), qd(st), qe(st), qf(st), qg(st), qh(st), w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
+        k = k + 128;
+    }
+    return st;
+}
+
+// A plain SHA-512 of `mlen` bytes at `buf` — the general case, nothing absorbed yet.
+pub fn sha512_mem(st_in: Q8, buf: i64, mlen: i64) -> Q8 {
+    return sha512_mem_at(st_in, buf, mlen, 0);
+}
+
+// HMAC-SHA512 over `mlen` bytes at `buf` with the keyed states of `hmac512_states`. The inner hash
+// continues from a state that already absorbed the 128-byte ipad block; the outer one always covers
+// exactly the 64-byte inner digest, so it stays one block (same as `hmac512_1block`).
+pub fn hmac512_mem(st_in: Q8, st_out: Q8, buf: i64, mlen: i64) -> Q8 {
+    let inner = sha512_mem_at(st_in, buf, mlen, 128);
+    let mut ow: [i64; 16] = [0; 16];
+    ow[0] = qa(inner);
+    ow[1] = qb(inner);
+    ow[2] = qc(inner);
+    ow[3] = qd(inner);
+    ow[4] = qe(inner);
+    ow[5] = qf(inner);
+    ow[6] = qg(inner);
+    ow[7] = qh(inner);
+    ow[8] = 0x8000000000000000;
+    ow[15] = 0x0000000000000600;
+    return sha512_compress(qa(st_out), qb(st_out), qc(st_out), qd(st_out), qe(st_out), qf(st_out), qg(st_out), qh(st_out), ow[0], ow[1], ow[2], ow[3], ow[4], ow[5], ow[6], ow[7], ow[8], ow[9], ow[10], ow[11], ow[12], ow[13], ow[14], ow[15]);
+}
+
+// The PBKDF2 iteration loop, shared by both salt forms: `u` is the first HMAC output (U1).
+pub fn pbkdf2_iterate(st_in: Q8, st_out: Q8, u: Q8, runden: i64) -> Q8 {
     let mut t0: i64 = qa(u);
     let mut t1: i64 = qb(u);
     let mut t2: i64 = qc(u);
@@ -250,9 +316,6 @@ pub fn pbkdf2_sha512_64(st_in: Q8, st_out: Q8, s0: i64, s1: i64, s2: i64, s3: i6
     let mut t5: i64 = qf(u);
     let mut t6: i64 = qg(u);
     let mut t7: i64 = qh(u);
-
-
-
 
     let buf_a: i64 = runtime_malloc(64);
     let buf_b: i64 = runtime_malloc(64);
@@ -288,4 +351,59 @@ pub fn pbkdf2_sha512_64(st_in: Q8, st_out: Q8, s0: i64, s1: i64, s2: i64, s3: i6
         r = r + 1;
     }
     return pack8q(t0, t1, t2, t3, t4, t5, t6, t7);
+}
+
+// PBKDF2-HMAC-SHA512, 64 bytes out, salt of any length at `salt` (host memory).
+pub fn pbkdf2_sha512_64_mem(st_in: Q8, st_out: Q8, salt: i64, slen: i64, runden: i64) -> Q8 {
+    // Message of the first round: the salt followed by the big-endian block counter 1.
+    let m: i64 = runtime_malloc(slen + 4);
+    let mut i: i64 = 0;
+    while i < slen {
+        mem_set8(m, i, mem_get8(salt, i) & 0xFF);
+        i = i + 1;
+    }
+    mem_set8(m, slen, 0);
+    mem_set8(m, slen + 1, 0);
+    mem_set8(m, slen + 2, 0);
+    mem_set8(m, slen + 3, 1);
+
+    let u: Q8 = hmac512_mem(st_in, st_out, m, slen + 4);
+
+    i = 0;
+    while i < slen + 4 {
+        mem_set8(m, i, 0);
+        i = i + 1;
+    }
+    return pbkdf2_iterate(st_in, st_out, u, runden);
+}
+
+
+pub fn pbkdf2_sha512_64(st_in: Q8, st_out: Q8, s0: i64, s1: i64, s2: i64, s3: i64, s4: i64, s5: i64, s6: i64, s7: i64, slen: i64, runden: i64) -> Q8 {
+    let sb: [i64; 8] = [s0, s1, s2, s3, s4, s5, s6, s7];
+    let mut b: [u8; 72] = [0; 72];
+    let mut i: i64 = 0;
+    while i < slen {
+        b[i] = ((sb[i / 8] >> (56 - 8 * (i % 8))) & 0xFF) as u8;
+        i = i + 1;
+    }
+    b[slen + 3] = 0x01;
+    let mut m: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        m[i] = (b[o] << 56) | (b[o + 1] << 48) | (b[o + 2] << 40) | (b[o + 3] << 32) | (b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7];
+        i = i + 1;
+    }
+    let p0 = m[0];
+    let p1 = m[1];
+    let p2 = m[2];
+    let p3 = m[3];
+    let p4 = m[4];
+    let p5 = m[5];
+    let p6 = m[6];
+    let p7 = m[7];
+
+
+    let u = hmac512_1block(st_in, st_out, p0, p1, p2, p3, p4, p5, p6, p7, slen + 4);
+    return pbkdf2_iterate(st_in, st_out, u, runden);
 }

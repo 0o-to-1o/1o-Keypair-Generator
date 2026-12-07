@@ -67,7 +67,9 @@ mod tests {
             "generate",
             "validate",
             "derive",
+            "derive_from_seed",
             "derive_range",
+            "derive_range_from_seed",
             "derive_ecdh",
             "derive_ecdh_range",
             "build_backup",
@@ -81,6 +83,20 @@ mod tests {
         }
         let unique: std::collections::HashSet<&str> = listed.iter().copied().collect();
         assert_eq!(unique.len(), listed.len(), "an operation is listed twice");
+    }
+
+    /// The Zeta dev switch routes the seed step around the mnemonic, so the browser build must
+    /// answer the two seed-based operations as well — otherwise the switch fails only at runtime,
+    /// in the one build where nobody has a Rust call stack to look at.
+    #[test]
+    fn the_seed_operations_are_in_the_browser_surface() {
+        let listed = operations();
+        for operation in ["derive_from_seed", "derive_range_from_seed"] {
+            assert!(
+                listed.split(',').any(|name| name == operation),
+                "{operation} is missing from the wasm surface"
+            );
+        }
     }
 
     #[test]

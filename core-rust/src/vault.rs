@@ -37,7 +37,7 @@ pub fn build(request: &BackupRequest) -> Result<String> {
     )?;
     let master = derive::master(&mnemonic, &request.passphrase, request.network)?;
     let wif = derive::wif_for(
-        &derive::derive_identity_secret(
+        &*derive::derive_identity_secret(
             &mnemonic,
             &request.passphrase,
             &request.path,

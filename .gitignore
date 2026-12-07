@@ -18,6 +18,9 @@ public/downloads/
 # The WebAssembly module is built, not committed (`npm run wasm:build`)
 public/wasm/
 
+# The Zeta seed module is built, not committed (`npm run zeta:wasm`) — a dev artefact
+public/zeta/
+
 # Rust / Tauri
 target/
 src-tauri/target/

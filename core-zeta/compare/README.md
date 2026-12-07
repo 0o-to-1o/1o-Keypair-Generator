@@ -7,7 +7,7 @@ npm run test:zeta
 npm run test:zeta:nobuild
 ```
 
-The first command generates eight cases, compiles the vendored Zeta sources, and compares 16
+The first command generates seventeen cases, compiles the vendored Zeta sources, and compares 16
 fields per case. The second reuses the Linux binary in `ZETA_BUILD_DIR` (default:
 `/tmp/1o-keypair-generator-zeta`).
 
@@ -16,10 +16,16 @@ from `archlinux`. Linux runs the build natively.
 
 The test covers:
 
-- BIP-39 mnemonic-to-seed conversion.
+- BIP-39 mnemonic-to-seed conversion, including passphrase lengths from 0 to 500 bytes (the salt
+  spans several SHA-512 blocks) and Unicode passphrases whose NFKD form differs from what was typed.
 - BIP-32 root and child key derivation, extended keys, addresses, and fingerprints.
 - BRC-42 shared secret, tweak, identity key, and payment address.
 - Counter and child-address suffixes, optional nonces, and both mainnet and testnet.
+
+`k8`–`k16` pin only the seed against the oracle: the point of those cases is that the passphrase
+reaches PBKDF2 unchanged, so the following stages are compared between Rust and Zeta (which must
+agree on all 16 fields anyway). `k12` repeats a long passphrase on a 24-word phrase; `k13`–`k16`
+push the salt across one, two and many 128-byte blocks.
 
 Each field must agree across Rust, Zeta, and the frozen oracle. The source-built native comparator
 also verifies that the derived private key and public point represent the same identity.

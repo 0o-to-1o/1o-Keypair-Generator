@@ -9,6 +9,7 @@
  * build cannot drift apart: only `invoke('…')` versus `call('…', json)` differs.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { bip39SeedHex, deriveEcdhRecord, deriveKeyRecord } from './zeta-backend.ts';
 
 export type Network = 'mainnet' | 'testnet';
 export type ExportFormat = 'HD' | 'NON-HD' | 'vault';
@@ -233,13 +234,44 @@ export function isShellAvailable(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
+/**
+ * Which implementation hashes the BIP-39 seed.
+ *
+ * `rust` is production: one binary, one implementation. `zeta` is a **dev switch** (`npm run
+ * keypair:zeta`, i.e. `VITE_KEYPAIR_BACKEND=zeta`) that takes the seed from the Zeta WebAssembly
+ * module and the curve arithmetic from Rust, and compares the two results on every derivation. It
+ * exists to find out whether Zeta agrees with Rust on real phrases — not to ship.
+ */
+export type SeedBackend = 'rust' | 'zeta';
+
+export function seedBackend(): SeedBackend {
+  return import.meta.env.VITE_KEYPAIR_BACKEND === 'zeta' ? 'zeta' : 'rust';
+}
+
+/** The request a seed-based derivation takes — everything but the phrase. */
+interface SeedRequest {
+  seedHex: string;
+  path: string;
+  basePath?: string;
+  bracketChild?: boolean;
+  network: Network;
+}
+
+/** A seed-based range listing: the same scan, from an already hashed seed. */
+interface SeedRangeRequest extends SeedRequest {
+  limit?: number;
+}
+
 // --- transport ------------------------------------------------------------------------------
 
 interface Backend {
   generate(wordCount: number, language: MnemonicLanguage, entropy: EntropyRequest): Promise<GeneratedMnemonic>;
   validate(mnemonic: string, customWordlist?: readonly string[]): Promise<MnemonicValidation>;
   derive(request: CommonRequest): Promise<DerivedKey>;
+  /** The same key from a seed another backend hashed (the Zeta dev switch). */
+  deriveFromSeed(request: SeedRequest): Promise<DerivedKey>;
   deriveRange(request: RangeRequest): Promise<RangeAddresses>;
+  deriveRangeFromSeed(request: SeedRangeRequest): Promise<RangeAddresses>;
   deriveEcdh(request: EcdhRequest): Promise<EcdhDerived>;
   deriveEcdhRange(request: EcdhRangeRequest): Promise<EcdhRangeAddresses>;
   buildBackup(request: CommonRequest & { format: ExportFormat }): Promise<BackupOutput>;
@@ -262,7 +294,9 @@ const tauriBackend: Backend = {
     invoke('generate_mnemonic', { request: { wordCount, language, entropy } }),
   validate: (mnemonic, customWordlist) => invoke('validate_mnemonic', { request: { mnemonic, customWordlist } }),
   derive: request => invoke('derive_keypair', { request }),
+  deriveFromSeed: request => invoke('derive_keypair_from_seed', { request }),
   deriveRange: request => invoke('derive_range', { request }),
+  deriveRangeFromSeed: request => invoke('derive_range_from_seed', { request }),
   deriveEcdh: request => invoke('derive_ecdh', { request }),
   deriveEcdhRange: request => invoke('derive_ecdh_range', { request }),
   buildBackup: request => invoke('build_backup', { request }),
@@ -330,7 +364,9 @@ const wasmBackend: Backend = {
   generate: (wordCount, language, entropy) => wasmCall('generate', { wordCount, language, entropy }),
   validate: (mnemonic, customWordlist) => wasmCall('validate', { mnemonic, customWordlist }),
   derive: request => wasmCall('derive', request),
+  deriveFromSeed: request => wasmCall('derive_from_seed', request),
   deriveRange: request => wasmCall('derive_range', request),
+  deriveRangeFromSeed: request => wasmCall('derive_range_from_seed', request),
   deriveEcdh: request => wasmCall('derive_ecdh', request),
   deriveEcdhRange: request => wasmCall('derive_ecdh_range', request),
   buildBackup: request =>
@@ -409,6 +445,81 @@ export function backend(): Backend {
   return resolved;
 }
 
+/**
+ * The seed-based route. On `zeta` the phrase is hashed **and** the whole key record is derived by
+ * Zeta (`mz_bip39_seed`, `mz_derive_key`); Rust derives the same thing and the two are compared
+ * field by field. A disagreement throws instead of showing a plausible key. There is no silent
+ * fallback — a missing module is reported as such (`npm run zeta:wasm`).
+ */
+async function deriveThroughSeed(request: CommonRequest, seed: string): Promise<DerivedKey> {
+  const fromRust = await backend().derive(request);
+  const record = await deriveKeyRecord(seed, fromRust.path, request.network === 'testnet' ? 1 : 0);
+
+  const fromZeta: DerivedKey = {
+    path: fromRust.path,
+    xprv: record.xprv ?? '',
+    xpub: record.xpub ?? '',
+    address: record.address ?? '',
+    publicKey: record.publickey ?? '',
+    masterFingerprint: record.fpmaster ?? '',
+    depth: Number(record.depth ?? '0'),
+    network: request.network,
+  };
+
+  // Compare before anything reaches the page. The xprv is a secret, so a mismatch names the field
+  // and the path — never the expected and the actual value.
+  const differs = (name: string, left: string | number, right: string | number): void => {
+    if (String(left).toLowerCase() === String(right).toLowerCase()) return;
+    throw new Error(
+      `Zeta and Rust derive a different ${name} at ${fromRust.path}. Refusing to show a key from either side.`,
+    );
+  };
+  differs('xprv', fromZeta.xprv, fromRust.xprv);
+  differs('xpub', fromZeta.xpub, fromRust.xpub);
+  differs('address', fromZeta.address, fromRust.address);
+  differs('public key', fromZeta.publicKey, fromRust.publicKey);
+  differs('depth', fromZeta.depth, fromRust.depth);
+  differs('master fingerprint', fromZeta.masterFingerprint, fromRust.masterFingerprint);
+
+  return fromZeta;
+}
+
+async function deriveRangeThroughSeed(request: RangeRequest, seed: string): Promise<RangeAddresses> {
+  const seedRequest: SeedRangeRequest = {
+    seedHex: seed,
+    path: request.path,
+    basePath: request.basePath,
+    network: request.network,
+    limit: request.limit,
+  };
+  const fromZeta = await backend().deriveRangeFromSeed(seedRequest);
+  const fromRust = await backend().deriveRange(request);
+  if (fromZeta.addresses.length !== fromRust.addresses.length) {
+    throw new Error('the Zeta seed produced a different number of scan rows than Rust');
+  }
+  for (const [index, row] of fromZeta.addresses.entries()) {
+    if (row.address !== fromRust.addresses[index]?.address) {
+      throw new Error(
+        `the Zeta seed and the Rust seed disagree on scan row ${index} ` +
+          `(${row.address} vs ${fromRust.addresses[index]?.address})`,
+      );
+    }
+  }
+
+  // Every row through the full Zeta record as well: the seed path above only proves that the *seed*
+  // is right, this proves `xprv`/`xpub`/address per row. The scan is capped, so the cost is bounded —
+  // the row count is what `limit` says, and a derivation is ~1 ms.
+  for (const row of fromRust.addresses) {
+    const record = await deriveKeyRecord(seed, row.path, request.network === 'testnet' ? 1 : 0);
+    if ((record.address ?? '').toLowerCase() !== row.address.toLowerCase()) {
+      throw new Error(
+        `Zeta and Rust derive a different address at ${row.path}. Refusing to show a key from either side.`,
+      );
+    }
+  }
+  return fromZeta;
+}
+
 export const api = {
   generate(wordCount: number, language: MnemonicLanguage, entropy: EntropyRequest): Promise<GeneratedMnemonic> {
     return backend().generate(wordCount, language, entropy);
@@ -418,17 +529,55 @@ export const api = {
     return backend().validate(mnemonic, customWordlist ? [...customWordlist] : undefined);
   },
 
-  derive(request: CommonRequest): Promise<DerivedKey> {
-    return backend().derive(request);
+  async derive(request: CommonRequest): Promise<DerivedKey> {
+    if (seedBackend() !== 'zeta') {
+      return backend().derive(request);
+    }
+    return deriveThroughSeed(request, await bip39SeedHex(request.mnemonic, request.passphrase));
   },
 
   /** Every address of a `[…]` scan range — the list under the bracket field. */
-  deriveRange(request: RangeRequest): Promise<RangeAddresses> {
-    return backend().deriveRange(request);
+  async deriveRange(request: RangeRequest): Promise<RangeAddresses> {
+    if (seedBackend() !== 'zeta') {
+      return backend().deriveRange(request);
+    }
+    return deriveRangeThroughSeed(request, await bip39SeedHex(request.mnemonic, request.passphrase));
   },
 
-  deriveEcdh(request: EcdhRequest): Promise<EcdhDerived> {
-    return backend().deriveEcdh(request);
+  /**
+   * The BRC-42 payment key. On `zeta` the shared secret, the tweak and the payment key are computed by
+   * Zeta as well (the invoice text comes from the Rust result, because the BRC-29 wording is policy),
+   * and every field is compared before the key is shown. The object returned is the Rust one — it holds
+   * the WIFs, which are an encoding, not a derivation.
+   */
+  async deriveEcdh(request: EcdhRequest): Promise<EcdhDerived> {
+    const fromRust = await backend().deriveEcdh(request);
+    if (seedBackend() !== 'zeta') return fromRust;
+
+    const seed = await bip39SeedHex(request.mnemonic, request.passphrase);
+    const record = await deriveEcdhRecord(
+      seed,
+      request.path,
+      fromRust.counterpartyPublicKey,
+      fromRust.invoice,
+      request.network === 'testnet' ? 1 : 0,
+    );
+    const pairs: [string, string | undefined, string | undefined][] = [
+      ['shared secret', record.shared, fromRust.sharedSecret],
+      ['tweak', record.tweak, fromRust.tweak],
+      ['identity public key', record.ipk, fromRust.identityPublicKey],
+      ['identity address', record.iaddr, fromRust.identityAddress],
+      ['payment public key', record.pubkey, fromRust.publicKey],
+      ['payment address', record.address, fromRust.address],
+      ['counterparty address', record.caddr, fromRust.counterpartyAddress],
+    ];
+    for (const [label, zeta, rust] of pairs) {
+      if (String(zeta ?? '').toLowerCase() === String(rust ?? '').toLowerCase()) continue;
+      throw new Error(
+        `Zeta and Rust derive a different ${label} for this payment. Refusing to show a key from either side.`,
+      );
+    }
+    return fromRust;
   },
 
   /** A suffix scan — one payment address per suffix, for recovering a lost payment. */

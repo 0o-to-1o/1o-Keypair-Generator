@@ -1,0 +1,1078 @@
+// Host ABI of the Zeta keypair module — what `bash core-zeta/build.sh` links into
+// `build/keypair_generator.wasm`.
+//
+// The host (`src/services/zeta-backend.ts`, and `scripts/check-zeta-wasm.mjs` in Node) allocates a
+// buffer with `runtime_malloc`, writes the bytes, calls one entry point and reads a result buffer.
+// Memory is a bump allocator, so the host calls `zeta_arena_reset` before every call and overwrites
+// its own buffers afterwards.
+//
+// Two rules hold for everything here, because a wrong seed is worse than a crash:
+//   * an unusable input yields a status code, never a plausible-looking zero result;
+//   * nothing is truncated, padded, case-folded or substituted. The host normalises (NFKD) and
+//     lowercases, because it is the side that knows the locale.
+
+const MZ_OK: i64 = 0;
+const MZ_PHRASE_EMPTY: i64 = 1;
+const MZ_ARGUMENT_RANGE: i64 = 2;
+const MZ_NOT_IMPLEMENTED: i64 = 90;
+
+
+
+// BIP-39 seed: 64 bytes, big-endian, written to `out64`.
+//
+//   phrase_ptr/phrase_len  NFKD-normalised sentence, UTF-8, single spaces (12…24 words)
+//   pass_ptr/pass_len      NFKD-normalised passphrase, UTF-8 — any length, 0 is valid
+//
+// The salt is built here ("mnemonic" ‖ passphrase) and overwritten before returning; the caller
+// still owns `phrase_ptr` and `pass_ptr`.
+fn mz_bip39_seed(phrase_ptr: i64, phrase_len: i64, pass_ptr: i64, pass_len: i64, out64: i64) -> i64 {
+    if phrase_len <= 0 {
+        return MZ_PHRASE_EMPTY;
+    }
+    if phrase_len > 8192 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if pass_len < 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if pass_len > 65536 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if phrase_ptr == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out64 == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if pass_len > 0 && pass_ptr == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+
+    let salt: i64 = runtime_malloc(pass_len + 8);
+    mem_set8(salt, 0, 0x6d);
+    mem_set8(salt, 1, 0x6e);
+    mem_set8(salt, 2, 0x65);
+    mem_set8(salt, 3, 0x6d);
+    mem_set8(salt, 4, 0x6f);
+    mem_set8(salt, 5, 0x6e);
+    mem_set8(salt, 6, 0x69);
+    mem_set8(salt, 7, 0x63);
+    let mut i: i64 = 0;
+    while i < pass_len {
+        mem_set8(salt, 8 + i, mem_get8(pass_ptr, i) & 0xFF);
+        i = i + 1;
+    }
+
+    let seed: Q8 = bip39_seed_phrase_mem(phrase_ptr, phrase_len, salt, pass_len + 8);
+
+    // The salt holds the passphrase — overwrite it before the buffer can be reused.
+    i = 0;
+    while i < pass_len + 8 {
+        mem_set8(salt, i, 0);
+        i = i + 1;
+    }
+
+    i = 0;
+    while i < 8 {
+        let mut w: i64 = qa(seed);
+        if i == 1 {
+            w = qb(seed);
+        }
+        if i == 2 {
+            w = qc(seed);
+        }
+        if i == 3 {
+            w = qd(seed);
+        }
+        if i == 4 {
+            w = qe(seed);
+        }
+        if i == 5 {
+            w = qf(seed);
+        }
+        if i == 6 {
+            w = qg(seed);
+        }
+        if i == 7 {
+            w = qh(seed);
+        }
+        let o: i64 = i * 8;
+        mem_set8(out64, o, (w >> 56) & 0xFF);
+        mem_set8(out64, o + 1, (w >> 48) & 0xFF);
+        mem_set8(out64, o + 2, (w >> 40) & 0xFF);
+        mem_set8(out64, o + 3, (w >> 32) & 0xFF);
+        mem_set8(out64, o + 4, (w >> 24) & 0xFF);
+        mem_set8(out64, o + 5, (w >> 16) & 0xFF);
+        mem_set8(out64, o + 6, (w >> 8) & 0xFF);
+        mem_set8(out64, o + 7, w & 0xFF);
+        i = i + 1;
+    }
+    return MZ_OK;
+}
+
+// Derivation: seed (hex) + path (text) → the compressed public key at that path, written to
+// `out33`.
+//
+// This is the same chain the parity test exercises (`root_from_seed`, `ckdpriv_child`,
+// `pt_mul_g_tbl`) and that agrees with `core-rust` on every corpus case — the derivation happens
+// **here**, not in Rust. `npm run test:zeta` is the proof.
+//
+// Status: 0 ok, 2 argument out of range, 4 a path segment is not a number, 5 the derivation failed
+// (`IL >= n` or a zero child), 6 the seed is not whole hex of 16…64 bytes.
+fn mz_hex_value(c: i64) -> i64 {
+    if c >= 48 {
+        if c <= 57 {
+            return c - 48;
+        }
+    }
+    if c >= 97 {
+        if c <= 102 {
+            return c - 87;
+        }
+    }
+    if c >= 65 {
+        if c <= 70 {
+            return c - 55;
+        }
+    }
+    return -1;
+}
+
+fn mz_be64(buf: i64, off: i64) -> i64 {
+    let b0: i64 = mem_get8(buf, off) & 0xFF;
+    let b1: i64 = mem_get8(buf, off + 1) & 0xFF;
+    let b2: i64 = mem_get8(buf, off + 2) & 0xFF;
+    let b3: i64 = mem_get8(buf, off + 3) & 0xFF;
+    let b4: i64 = mem_get8(buf, off + 4) & 0xFF;
+    let b5: i64 = mem_get8(buf, off + 5) & 0xFF;
+    let b6: i64 = mem_get8(buf, off + 6) & 0xFF;
+    let b7: i64 = mem_get8(buf, off + 7) & 0xFF;
+    return (b0 << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7;
+}
+
+fn mz_derive_pubkey(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, out33: i64) -> i64 {
+    if seed_hex_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out33 == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if path_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len < 32 {
+        return 6;
+    }
+    if seed_hex_len > 128 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len % 2 != 0 {
+        return 6;
+    }
+
+    let slen: i64 = seed_hex_len / 2;
+    let seed: i64 = runtime_malloc(slen + 8);
+    let mut i: i64 = 0;
+    while i < slen {
+        let hi: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i + 1));
+        if hi < 0 {
+            return 6;
+        }
+        if lo < 0 {
+            return 6;
+        }
+        mem_set8(seed, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+
+    // Seed as eight big-endian words (what `root_from_seed` hashes), zero past the length.
+    let mut w: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        let mut b0: i64 = 0;
+        let mut b1: i64 = 0;
+        let mut b2: i64 = 0;
+        let mut b3: i64 = 0;
+        let mut b4: i64 = 0;
+        let mut b5: i64 = 0;
+        let mut b6: i64 = 0;
+        let mut b7: i64 = 0;
+        if o < slen {
+            b0 = mem_get8(seed, o) & 0xFF;
+        }
+        if o + 1 < slen {
+            b1 = mem_get8(seed, o + 1) & 0xFF;
+        }
+        if o + 2 < slen {
+            b2 = mem_get8(seed, o + 2) & 0xFF;
+        }
+        if o + 3 < slen {
+            b3 = mem_get8(seed, o + 3) & 0xFF;
+        }
+        if o + 4 < slen {
+            b4 = mem_get8(seed, o + 4) & 0xFF;
+        }
+        if o + 5 < slen {
+            b5 = mem_get8(seed, o + 5) & 0xFF;
+        }
+        if o + 6 < slen {
+            b6 = mem_get8(seed, o + 6) & 0xFF;
+        }
+        if o + 7 < slen {
+            b7 = mem_get8(seed, o + 7) & 0xFF;
+        }
+        w[i] = (b0 << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7;
+        i = i + 1;
+    }
+
+    // Path first, derivation second: "m/44'/0'/0'/0/0" (leading `m` optional, `'`, `h` and `H` all
+    // mean hardened, `/` in any amount).
+    let mut steps: [i64; 16] = [0; 16];
+    let mut n: i64 = 0;
+    let mut digits: i64 = 0;
+    let mut idx: i64 = 0;
+    let mut j: i64 = 0;
+    // A leading `m`/`M` is a name, not a segment.
+    if path_len > 0 {
+        let c0: i64 = mem_get8(path_buf, 0);
+        if c0 == 109 {
+            j = 1;
+        }
+        if c0 == 77 {
+            j = 1;
+        }
+    }
+    while j < path_len {
+        let c: i64 = mem_get8(path_buf, j);
+        let mut is_digit: i64 = 0;
+        if c >= 48 {
+            if c <= 57 {
+                is_digit = 1;
+            }
+        }
+        if is_digit == 1 {
+            idx = idx * 10 + (c - 48);
+            digits = digits + 1;
+            j = j + 1;
+        } else {
+            let mut hardened: i64 = 0;
+            if c == 39 {
+                hardened = 1;
+            }
+            if c == 104 {
+                hardened = 1;
+            }
+            if c == 72 {
+                hardened = 1;
+            }
+            if digits > 0 {
+                if hardened == 1 {
+                    idx = idx + 0x80000000;
+                }
+                if n > 15 {
+                    return MZ_ARGUMENT_RANGE;
+                }
+                steps[n] = idx;
+                n = n + 1;
+                idx = 0;
+                digits = 0;
+            } else {
+                // A separator is fine; anything else is not a path we understand.
+                if c != 47 {
+                    return 4;
+                }
+            }
+            j = j + 1;
+        }
+    }
+    if digits > 0 {
+        if n > 15 {
+            return MZ_ARGUMENT_RANGE;
+        }
+        steps[n] = idx;
+        n = n + 1;
+    }
+
+    let r: Q8 = root_from_seed(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], slen);
+    let mut priv: P8 = root_key(r);
+    let mut cc0: i64 = root_chaincode_0(r);
+    let mut cc1: i64 = root_chaincode_1(r);
+    let mut cc2: i64 = root_chaincode_2(r);
+    let mut cc3: i64 = root_chaincode_3(r);
+    let st: i64 = runtime_malloc(64);
+
+    i = 0;
+    while i < n {
+        if ckdpriv_child(cc0, cc1, cc2, cc3, priv, steps[i], st) != 0 {
+            return 5;
+        }
+        priv = p8_from_buf(st, 0);
+        cc0 = mz_be64(st, 32);
+        cc1 = mz_be64(st, 40);
+        cc2 = mz_be64(st, 48);
+        cc3 = mz_be64(st, 56);
+        i = i + 1;
+    }
+
+    let q: Pt = pj_to_affine(pj_mul_g_ct(priv));
+    pubkey33_bytes(out33, q);
+
+    // The seed and the intermediate key are secrets — overwrite them before returning.
+    i = 0;
+    while i < slen + 8 {
+        mem_set8(seed, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 64 {
+        mem_set8(st, i, 0);
+        i = i + 1;
+    }
+    return MZ_OK;
+}
+
+// ── The full key record ────────────────────────────────────────────────────────────────────────
+//
+// `mz_derive_pubkey` returns the point; a wallet needs more (xprv, xpub, address, depth, parent
+// fingerprint). This entry point writes the whole record as **text** into the caller's buffer, one
+// `key=value` line each, NUL-terminated:
+//
+//   xprv=<111>            xpub=<111>          address=<26…35>
+//   publickey=<66 hex>    depth=<0…16>        fingerprint=<8 hex>
+//
+// Text because the parts are text anyway (`xprv_serialize`, `b58_encode82`,
+// `public_key_address` all produce characters); a binary layout would only add an encoding step on
+// both sides. The caller compares the line values with Rust before showing anything.
+//
+// `net`: 0 = mainnet, 1 = testnet — version bytes, address prefix and it is never guessed.
+//
+// Status: 0 ok, 2 argument out of range, 4 a path segment is not a number, 5 the derivation failed
+// (`IL >= n` or a zero child), 6 the seed is not whole hex, 7 `out_cap` is too small.
+const MZ_OUTPUT_SMALL: i64 = 7;
+const MZ_HEX_BAD: i64 = -1;
+
+fn mz_put(buf: i64, pos: i64, cap: i64, c: i64) -> i64 {
+    if pos < 0 {
+        return -1;
+    }
+    if pos >= cap {
+        return -1;
+    }
+    mem_set8(buf, pos, c & 0xFF);
+    return pos + 1;
+}
+
+// Up to eight characters in one call, `0` meaning "stop" — labels without a string type.
+fn mz_puts(buf: i64, pos: i64, cap: i64, a: i64, b: i64, c: i64, d: i64, e: i64, f: i64, g: i64, h: i64) -> i64 {
+    let mut p: i64 = pos;
+    if a != 0 {
+        p = mz_put(buf, p, cap, a);
+    }
+    if b != 0 {
+        p = mz_put(buf, p, cap, b);
+    }
+    if c != 0 {
+        p = mz_put(buf, p, cap, c);
+    }
+    if d != 0 {
+        p = mz_put(buf, p, cap, d);
+    }
+    if e != 0 {
+        p = mz_put(buf, p, cap, e);
+    }
+    if f != 0 {
+        p = mz_put(buf, p, cap, f);
+    }
+    if g != 0 {
+        p = mz_put(buf, p, cap, g);
+    }
+    if h != 0 {
+        p = mz_put(buf, p, cap, h);
+    }
+    return p;
+}
+
+fn mz_put_n(buf: i64, pos: i64, cap: i64, src: i64, len: i64, limit: i64) -> i64 {
+    let mut p: i64 = pos;
+    let mut n: i64 = len;
+    if n > limit {
+        n = limit;
+    }
+    let mut i: i64 = 0;
+    while i < n {
+        p = mz_put(buf, p, cap, mem_get8(src, i));
+        i = i + 1;
+    }
+    return p;
+}
+
+fn mz_hex_digit(v: i64) -> i64 {
+    if v < 10 {
+        return 48 + v;
+    }
+    return 87 + v;
+}
+
+fn mz_put_hex(buf: i64, pos: i64, cap: i64, src: i64, len: i64) -> i64 {
+    let mut p: i64 = pos;
+    let mut i: i64 = 0;
+    while i < len {
+        let b: i64 = mem_get8(src, i) & 0xFF;
+        p = mz_put(buf, p, cap, mz_hex_digit(b >> 4));
+        p = mz_put(buf, p, cap, mz_hex_digit(b & 0x0F));
+        i = i + 1;
+    }
+    return p;
+}
+
+fn mz_put_hex32(buf: i64, pos: i64, cap: i64, v: i64) -> i64 {
+    let mut p: i64 = pos;
+    let mut s: i64 = 28;
+    while s >= 0 {
+        p = mz_put(buf, p, cap, mz_hex_digit((v >> s) & 0x0F));
+        s = s - 4;
+    }
+    return p;
+}
+
+fn mz_put_dec(buf: i64, pos: i64, cap: i64, v: i64) -> i64 {
+    let mut p: i64 = pos;
+    let mut d: i64 = 1;
+    let mut x: i64 = v;
+    while x >= 10 {
+        d = d * 10;
+        x = x / 10;
+    }
+    x = v;
+    while d > 0 {
+        p = mz_put(buf, p, cap, 48 + ((x / d) % 10));
+        d = d / 10;
+    }
+    return p;
+}
+
+// xpub: the same 78-byte payload as xprv, but the point instead of `0x00 || priv`.
+fn mz_xpub_serialize(version: i64, depth: i64, fp: i64, child: i64, cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, p78: i64, p82: i64, out_chars: i64) -> i64 {
+    xprv_put32(version, p78, 0);
+    mem_set8(p78, 4, depth & 0xFF);
+    xprv_put32(fp, p78, 5);
+    xprv_put32(child, p78, 9);
+    xprv_put64(cc0, p78, 13);
+    xprv_put64(cc1, p78, 21);
+    xprv_put64(cc2, p78, 29);
+    xprv_put64(cc3, p78, 37);
+    let pb: i64 = runtime_malloc(40);
+    pubkey33_bytes(pb, q);
+    let mut i: i64 = 0;
+    while i < 33 {
+        mem_set8(p78, 45 + i, mem_get8(pb, i));
+        i = i + 1;
+    }
+    xprv_with_checksum(p78, p82);
+    return b58_encode82(p82, out_chars);
+}
+
+fn mz_derive_key(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, net: i64, out_buf: i64, out_cap: i64) -> i64 {
+    if seed_hex_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if path_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len < 32 {
+        return 6;
+    }
+    if seed_hex_len > 128 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len % 2 != 0 {
+        return 6;
+    }
+    if net < 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if net > 1 {
+        return MZ_ARGUMENT_RANGE;
+    }
+
+    let slen: i64 = seed_hex_len / 2;
+    let seed: i64 = runtime_malloc(slen + 8);
+    let mut i: i64 = 0;
+    while i < slen {
+        let hi: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i + 1));
+        if hi < 0 {
+            return 6;
+        }
+        if lo < 0 {
+            return 6;
+        }
+        mem_set8(seed, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+
+    let mut w: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        let mut b0: i64 = 0;
+        let mut b1: i64 = 0;
+        let mut b2: i64 = 0;
+        let mut b3: i64 = 0;
+        let mut b4: i64 = 0;
+        let mut b5: i64 = 0;
+        let mut b6: i64 = 0;
+        let mut b7: i64 = 0;
+        if o < slen {
+            b0 = mem_get8(seed, o) & 0xFF;
+        }
+        if o + 1 < slen {
+            b1 = mem_get8(seed, o + 1) & 0xFF;
+        }
+        if o + 2 < slen {
+            b2 = mem_get8(seed, o + 2) & 0xFF;
+        }
+        if o + 3 < slen {
+            b3 = mem_get8(seed, o + 3) & 0xFF;
+        }
+        if o + 4 < slen {
+            b4 = mem_get8(seed, o + 4) & 0xFF;
+        }
+        if o + 5 < slen {
+            b5 = mem_get8(seed, o + 5) & 0xFF;
+        }
+        if o + 6 < slen {
+            b6 = mem_get8(seed, o + 6) & 0xFF;
+        }
+        if o + 7 < slen {
+            b7 = mem_get8(seed, o + 7) & 0xFF;
+        }
+        w[i] = (b0 << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7;
+        i = i + 1;
+    }
+
+    // Path: same grammar as `mz_derive_pubkey`, at most sixteen segments.
+    let mut steps: [i64; 16] = [0; 16];
+    let mut n: i64 = 0;
+    let mut digits: i64 = 0;
+    let mut idx: i64 = 0;
+    let mut j: i64 = 0;
+    if path_len > 0 {
+        let c0: i64 = mem_get8(path_buf, 0);
+        if c0 == 109 {
+            j = 1;
+        }
+        if c0 == 77 {
+            j = 1;
+        }
+    }
+    while j < path_len {
+        let c: i64 = mem_get8(path_buf, j);
+        let mut is_digit: i64 = 0;
+        if c >= 48 {
+            if c <= 57 {
+                is_digit = 1;
+            }
+        }
+        if is_digit == 1 {
+            idx = idx * 10 + (c - 48);
+            digits = digits + 1;
+            j = j + 1;
+        } else {
+            let mut hardened: i64 = 0;
+            if c == 39 {
+                hardened = 1;
+            }
+            if c == 104 {
+                hardened = 1;
+            }
+            if c == 72 {
+                hardened = 1;
+            }
+            if digits > 0 {
+                if hardened == 1 {
+                    idx = idx + 0x80000000;
+                }
+                if n > 15 {
+                    return MZ_ARGUMENT_RANGE;
+                }
+                steps[n] = idx;
+                n = n + 1;
+                idx = 0;
+                digits = 0;
+            } else {
+                if c != 47 {
+                    return 4;
+                }
+            }
+            j = j + 1;
+        }
+    }
+    if digits > 0 {
+        if n > 15 {
+            return MZ_ARGUMENT_RANGE;
+        }
+        steps[n] = idx;
+        n = n + 1;
+    }
+
+    let r: Q8 = root_from_seed(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], slen);
+    let mut priv: P8 = root_key(r);
+    let mut q: Pt = root_pubkey(r);
+    let mut cc0: i64 = root_chaincode_0(r);
+    let mut cc1: i64 = root_chaincode_1(r);
+    let mut cc2: i64 = root_chaincode_2(r);
+    let mut cc3: i64 = root_chaincode_3(r);
+    let mfp: i64 = fa(public_key33_hash160(q));
+
+    let st: i64 = runtime_malloc(64);
+    let mut fp_parent: i64 = 0;
+    let mut depth: i64 = 0;
+    let mut child: i64 = 0;
+    i = 0;
+    while i < n {
+        fp_parent = fa(public_key33_hash160(q));
+        child = steps[i];
+        if ckdpriv_child(cc0, cc1, cc2, cc3, priv, steps[i], st) != 0 {
+            return 5;
+        }
+        priv = p8_from_buf(st, 0);
+        cc0 = mz_be64(st, 32);
+        cc1 = mz_be64(st, 40);
+        cc2 = mz_be64(st, 48);
+        cc3 = mz_be64(st, 56);
+        q = pj_to_affine(pj_mul_g_ct(priv));
+        depth = depth + 1;
+        i = i + 1;
+    }
+    if depth == 0 {
+        fp_parent = 0;
+        child = 0;
+    }
+
+    let mut vp: i64 = 0x0488ADE4;
+    let mut vu: i64 = 0x0488B21E;
+    let mut netcode: i64 = 0;
+    if net == 1 {
+        vp = 0x04358394;
+        vu = 0x043587CF;
+        netcode = 1;
+    }
+
+    let p78: i64 = runtime_malloc(80);
+    let p82: i64 = runtime_malloc(84);
+    let ch: i64 = runtime_malloc(128);
+    let pb: i64 = runtime_malloc(40);
+
+    let mut p: i64 = 0;
+    // xprv
+    p = mz_puts(out_buf, p, out_cap, 120, 112, 114, 118, 61, 0, 0, 0);
+    let n1: i64 = xprv_serialize(vp, depth, fp_parent, child, cc0, cc1, cc2, cc3, priv, p78, p82, ch);
+    p = mz_put_n(out_buf, p, out_cap, ch, n1, 128);
+    p = mz_put(out_buf, p, out_cap, 10);
+    // xpub
+    p = mz_puts(out_buf, p, out_cap, 120, 112, 117, 98, 61, 0, 0, 0);
+    let n2: i64 = mz_xpub_serialize(vu, depth, fp_parent, child, cc0, cc1, cc2, cc3, q, p78, p82, ch);
+    p = mz_put_n(out_buf, p, out_cap, ch, n2, 128);
+    p = mz_put(out_buf, p, out_cap, 10);
+    // address: read the S8 characters directly — `text_in` would pull `snprintf` into the module.
+    p = mz_puts(out_buf, p, out_cap, 97, 100, 100, 114, 101, 115, 115, 61);
+    let a: S8 = public_key_address(q, netcode);
+    let mut alen: i64 = text_len(a);
+    if alen > 40 {
+        alen = 40;
+    }
+    i = 0;
+    while i < alen {
+        p = mz_put(out_buf, p, out_cap, schar(a, i));
+        i = i + 1;
+    }
+    p = mz_put(out_buf, p, out_cap, 10);
+    // public key
+    p = mz_puts(out_buf, p, out_cap, 112, 117, 98, 108, 105, 99, 107, 101);
+    p = mz_puts(out_buf, p, out_cap, 121, 61, 0, 0, 0, 0, 0, 0);
+    pubkey33_bytes(pb, q);
+    p = mz_put_hex(out_buf, p, out_cap, pb, 33);
+    p = mz_put(out_buf, p, out_cap, 10);
+    // depth
+    p = mz_puts(out_buf, p, out_cap, 100, 101, 112, 116, 104, 61, 0, 0);
+    p = mz_put_dec(out_buf, p, out_cap, depth);
+    p = mz_put(out_buf, p, out_cap, 10);
+    // parent fingerprint, then the master fingerprint — a wallet needs both
+    p = mz_puts(out_buf, p, out_cap, 102, 112, 97, 114, 101, 110, 116, 61);
+    p = mz_put_hex32(out_buf, p, out_cap, fp_parent);
+    p = mz_put(out_buf, p, out_cap, 10);
+    p = mz_puts(out_buf, p, out_cap, 102, 112, 109, 97, 115, 116, 101, 114);
+    p = mz_puts(out_buf, p, out_cap, 61, 0, 0, 0, 0, 0, 0, 0);
+    p = mz_put_hex32(out_buf, p, out_cap, mfp);
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    if p < 0 {
+        return MZ_OUTPUT_SMALL;
+    }
+    if p >= out_cap {
+        return MZ_OUTPUT_SMALL;
+    }
+    mem_set8(out_buf, p, 0);
+
+    // Everything secret leaves this function only in the caller's buffer.
+    i = 0;
+    while i < slen + 8 {
+        mem_set8(seed, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 64 {
+        mem_set8(st, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 82 {
+        mem_set8(p82, i, 0);
+        i = i + 1;
+    }
+    return MZ_OK;
+}
+
+// ── BRC-42 / BRC-29 payment key ────────────────────────────────────────────────────────────────
+//
+// Derives the payment key for a counterparty. The **invoice text is built by the caller**: the
+// `2-<level>-<protocol>-<prefix> <suffix>` wording (BRC-29) versus `prefix/suffix` (our raw form) is
+// policy, not cryptography, and the host already knows both. This function only hashes what it is
+// given, which is also what makes the two formats comparable in one place.
+//
+// Writes `key=value` lines like `mz_derive_key`:
+//
+//   shared=<66 hex>      tweak=<64 hex>        ipk=<66 hex>     iaddr=<address>
+//   pubkey=<66 hex>      address=<address>     caddr=<address>
+//
+// `cp33` is the counterparty public key, 33 bytes compressed. `net`: 0 mainnet, 1 testnet.
+//
+// Status: 0 ok, 2 argument out of range, 4 path segment not a number, 5 derivation failed,
+// 6 seed not whole hex, 7 output buffer too small, 8 the counterparty key is not a valid point.
+const MZ_BAD_POINT: i64 = 8;
+
+// An `S8` address/string into the record buffer — `schar` reads the packed characters directly.
+fn mz_put_addr(buf: i64, pos: i64, cap: i64, s: S8) -> i64 {
+    let mut p: i64 = pos;
+    let mut n: i64 = text_len(s);
+    if n > 48 {
+        n = 48;
+    }
+    let mut i: i64 = 0;
+    while i < n {
+        p = mz_put(buf, p, cap, schar(s, i));
+        i = i + 1;
+    }
+    return p;
+}
+
+fn mz_ecdh(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, cp33: i64, inv_buf: i64, inv_len: i64, net: i64, out_buf: i64, out_cap: i64) -> i64 {
+    if seed_hex_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if path_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if cp33 == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if inv_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len < 32 {
+        return 6;
+    }
+    if seed_hex_len > 128 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len % 2 != 0 {
+        return 6;
+    }
+    if inv_len <= 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if net < 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if net > 1 {
+        return MZ_ARGUMENT_RANGE;
+    }
+
+    let slen: i64 = seed_hex_len / 2;
+    let seed: i64 = runtime_malloc(slen + 8);
+    let mut i: i64 = 0;
+    while i < slen {
+        let hi: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i + 1));
+        if hi < 0 {
+            return 6;
+        }
+        if lo < 0 {
+            return 6;
+        }
+        mem_set8(seed, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+
+    let mut w: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        let mut b0: i64 = 0;
+        let mut b1: i64 = 0;
+        let mut b2: i64 = 0;
+        let mut b3: i64 = 0;
+        let mut b4: i64 = 0;
+        let mut b5: i64 = 0;
+        let mut b6: i64 = 0;
+        let mut b7: i64 = 0;
+        if o < slen {
+            b0 = mem_get8(seed, o) & 0xFF;
+        }
+        if o + 1 < slen {
+            b1 = mem_get8(seed, o + 1) & 0xFF;
+        }
+        if o + 2 < slen {
+            b2 = mem_get8(seed, o + 2) & 0xFF;
+        }
+        if o + 3 < slen {
+            b3 = mem_get8(seed, o + 3) & 0xFF;
+        }
+        if o + 4 < slen {
+            b4 = mem_get8(seed, o + 4) & 0xFF;
+        }
+        if o + 5 < slen {
+            b5 = mem_get8(seed, o + 5) & 0xFF;
+        }
+        if o + 6 < slen {
+            b6 = mem_get8(seed, o + 6) & 0xFF;
+        }
+        if o + 7 < slen {
+            b7 = mem_get8(seed, o + 7) & 0xFF;
+        }
+        w[i] = (b0 << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7;
+        i = i + 1;
+    }
+
+    let mut steps: [i64; 16] = [0; 16];
+    let mut nsteps: i64 = 0;
+    let mut digits: i64 = 0;
+    let mut idx: i64 = 0;
+    let mut j: i64 = 0;
+    if path_len > 0 {
+        let c0: i64 = mem_get8(path_buf, 0);
+        if c0 == 109 {
+            j = 1;
+        }
+        if c0 == 77 {
+            j = 1;
+        }
+    }
+    while j < path_len {
+        let c: i64 = mem_get8(path_buf, j);
+        let mut is_digit: i64 = 0;
+        if c >= 48 {
+            if c <= 57 {
+                is_digit = 1;
+            }
+        }
+        if is_digit == 1 {
+            idx = idx * 10 + (c - 48);
+            digits = digits + 1;
+            j = j + 1;
+        } else {
+            let mut hardened: i64 = 0;
+            if c == 39 {
+                hardened = 1;
+            }
+            if c == 104 {
+                hardened = 1;
+            }
+            if c == 72 {
+                hardened = 1;
+            }
+            if digits > 0 {
+                if hardened == 1 {
+                    idx = idx + 0x80000000;
+                }
+                if nsteps > 15 {
+                    return MZ_ARGUMENT_RANGE;
+                }
+                steps[nsteps] = idx;
+                nsteps = nsteps + 1;
+                idx = 0;
+                digits = 0;
+            } else {
+                if c != 47 {
+                    return 4;
+                }
+            }
+            j = j + 1;
+        }
+    }
+    if digits > 0 {
+        if nsteps > 15 {
+            return MZ_ARGUMENT_RANGE;
+        }
+        steps[nsteps] = idx;
+        nsteps = nsteps + 1;
+    }
+
+    // Counterparty point.
+    let cpb: i64 = runtime_malloc(40);
+    i = 0;
+    while i < 33 {
+        mem_set8(cpb, i, mem_get8(cp33, i));
+        i = i + 1;
+    }
+    let prefix: i64 = mem_get8(cpb, 0);
+    if prefix != 2 {
+        if prefix != 3 {
+            return MZ_BAD_POINT;
+        }
+    }
+    let cp: Pt = pt_decompress(p8_from_buf(cpb, 1), prefix - 2);
+
+    let r: Q8 = root_from_seed(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], slen);
+    let mut priv: P8 = root_key(r);
+    let mut cc0: i64 = root_chaincode_0(r);
+    let mut cc1: i64 = root_chaincode_1(r);
+    let mut cc2: i64 = root_chaincode_2(r);
+    let mut cc3: i64 = root_chaincode_3(r);
+    let st: i64 = runtime_malloc(64);
+    i = 0;
+    while i < nsteps {
+        if ckdpriv_child(cc0, cc1, cc2, cc3, priv, steps[i], st) != 0 {
+            return 5;
+        }
+        priv = p8_from_buf(st, 0);
+        cc0 = mz_be64(st, 32);
+        cc1 = mz_be64(st, 40);
+        cc2 = mz_be64(st, 48);
+        cc3 = mz_be64(st, 56);
+        i = i + 1;
+    }
+
+    let own_q: Pt = pj_to_affine(pj_mul_g_ct(priv));
+    let shared_q: Pt = ecdh_point(priv, cp);
+    let t: P8 = brc42_tweak(priv, cp, inv_buf, inv_len);
+    let pay_q: Pt = pj_to_affine(pj_add_mixed_f(pj_mul_g_ct(t), own_q));
+
+    let mut netcode: i64 = 0;
+    if net == 1 {
+        netcode = 1;
+    }
+
+    let sb: i64 = runtime_malloc(40);
+    let pb: i64 = runtime_malloc(40);
+    let tk: i64 = runtime_malloc(40);
+    let mut p: i64 = 0;
+
+    p = mz_puts(out_buf, p, out_cap, 115, 104, 97, 114, 101, 100, 61, 0);
+    pubkey33_bytes(sb, shared_q);
+    p = mz_put_hex(out_buf, p, out_cap, sb, 33);
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 116, 119, 101, 97, 107, 61, 0, 0);
+    n_to32(t, tk, 0);
+    p = mz_put_hex(out_buf, p, out_cap, tk, 32);
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 105, 112, 107, 61, 0, 0, 0, 0);
+    pubkey33_bytes(pb, own_q);
+    p = mz_put_hex(out_buf, p, out_cap, pb, 33);
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 105, 97, 100, 100, 114, 61, 0, 0);
+    p = mz_put_addr(out_buf, p, out_cap, public_key_address(own_q, netcode));
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 112, 117, 98, 107, 101, 121, 61, 0);
+    pubkey33_bytes(pb, pay_q);
+    p = mz_put_hex(out_buf, p, out_cap, pb, 33);
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 97, 100, 100, 114, 101, 115, 115, 61);
+    p = mz_put_addr(out_buf, p, out_cap, public_key_address(pay_q, netcode));
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    p = mz_puts(out_buf, p, out_cap, 99, 97, 100, 100, 114, 61, 0, 0);
+    p = mz_put_addr(out_buf, p, out_cap, public_key_address(cp, netcode));
+    p = mz_put(out_buf, p, out_cap, 10);
+
+    if p < 0 {
+        return MZ_OUTPUT_SMALL;
+    }
+    if p >= out_cap {
+        return MZ_OUTPUT_SMALL;
+    }
+    mem_set8(out_buf, p, 0);
+
+    i = 0;
+    while i < slen + 8 {
+        mem_set8(seed, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 64 {
+        mem_set8(st, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 40 {
+        mem_set8(tk, i, 0);
+        i = i + 1;
+    }
+    return MZ_OK;
+}
+
+// Entropy (16/20/24/28/32 bytes) → 11-bit word **indices**, one per two bytes big-endian at `out`.
+//
+// No wordlist is involved, on purpose: the host maps index → word with whatever list it holds —
+// English, Japanese or the user's own file — which is exactly what makes a custom wordlist work
+// without a rebuild here. Status: 0 ok, 2 an argument is out of range.
+fn mz_bip39_entropy_to_indices(ent_ptr: i64, ent_len: i64, out_ptr: i64) -> i64 {
+    if ent_ptr == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out_ptr == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if ent_len < 16 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if ent_len > 32 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if ent_len % 4 != 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    return bip39_entropy_to_indices(ent_ptr, ent_len, out_ptr);
+}
+
+// The checksum of an index list (12…24 entries, two bytes each big-endian): 0 matches, 3 does not.
+// The host has already mapped its words to indices, so any list works here too.
+fn mz_bip39_check_indices(idx_ptr: i64, words: i64) -> i64 {
+    if idx_ptr == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if words < 12 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if words > 24 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if words % 3 != 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    return bip39_check_indices(idx_ptr, words);
+}

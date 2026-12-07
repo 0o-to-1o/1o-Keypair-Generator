@@ -22,6 +22,7 @@
 //! `TypescriptSV` and the paymail service implement the same three rules; this module exists
 //! so a reviewer can read them without a wallet around them.
 
+use crate::bip32::ErasingSecretKey;
 use crate::bip32::p2pkh_address;
 use crate::derive::{self, Network, hash160};
 use crate::{Error, Result, bip39};
@@ -30,6 +31,7 @@ use secp256k1::ecdh::shared_secret_point;
 use secp256k1::{PublicKey, Scalar, SecretKey};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
+use zeroize::Zeroizing;
 
 /// BRC-29 protocol ID: `2-3241645161d8-<prefix> <suffix>` is what paymail payments use.
 pub const BRC29_PROTOCOL_ID: &str = "3241645161d8";
@@ -329,7 +331,7 @@ pub fn with_extras(invoice: String, random: &str) -> String {
 /// The 33-byte compressed shared point, as BRC-42 specifies it.
 pub fn shared_secret(counterparty: &PublicKey, our_private: &SecretKey) -> [u8; 33] {
     // `shared_secret_point` returns x‖y (64 bytes, no prefix); the parity byte comes from y.
-    let xy = shared_secret_point(counterparty, our_private);
+    let xy = Zeroizing::new(shared_secret_point(counterparty, our_private));
     let mut compressed = [0u8; 33];
     compressed[0] = 0x02 | (xy[63] & 1);
     compressed[1..].copy_from_slice(&xy[..32]);
@@ -341,9 +343,9 @@ pub fn tweak(shared_secret: &[u8; 33], invoice: &str) -> Result<Scalar> {
     let mut mac = Hmac::<Sha256>::new_from_slice(shared_secret)
         .map_err(|error| Error::Crypto(format!("HMAC key rejected: {error}")))?;
     mac.update(invoice.as_bytes());
-    let digest = mac.finalize().into_bytes();
+    let digest = Zeroizing::new(<[u8; 32]>::from(mac.finalize().into_bytes()));
 
-    Scalar::from_be_bytes(digest.into()).map_err(|_| {
+    Scalar::from_be_bytes(*digest).map_err(|_| {
         Error::Crypto(
             "the HMAC output is not a valid scalar (it is ≥ the curve order) — a different invoice or key will work"
                 .to_string(),
@@ -379,10 +381,12 @@ pub fn child_private_from(
     our_private: &SecretKey,
     counterparty: &PublicKey,
     invoice: &str,
-) -> Result<SecretKey> {
-    let scalar = tweak(&shared_secret(counterparty, our_private), invoice)?;
+) -> Result<ErasingSecretKey> {
+    let shared = Zeroizing::new(shared_secret(counterparty, our_private));
+    let scalar = tweak(&shared, invoice)?;
     our_private
         .add_tweak(&scalar)
+        .map(ErasingSecretKey::new)
         .map_err(|error| Error::Crypto(format!("adding the tweak failed: {error}")))
 }
 
@@ -392,7 +396,8 @@ pub fn child_public_from(
     counterparty: &PublicKey,
     invoice: &str,
 ) -> Result<PublicKey> {
-    let scalar = tweak(&shared_secret(counterparty, our_private), invoice)?;
+    let shared = Zeroizing::new(shared_secret(counterparty, our_private));
+    let scalar = tweak(&shared, invoice)?;
     counterparty
         .add_exp_tweak(&scalar)
         .map_err(|error| Error::Crypto(format!("adding the tweak failed: {error}")))
@@ -429,11 +434,12 @@ pub fn derive(request: &EcdhRequest) -> Result<EcdhDerived> {
     )?;
     let identity_public = PublicKey::from_secret_key(&identity);
 
-    let shared = shared_secret(&counterparty, &identity);
+    let shared = Zeroizing::new(shared_secret(&counterparty, &identity));
     let scalar = tweak(&shared, &invoice)?;
 
     let child_private = identity
         .add_tweak(&scalar)
+        .map(ErasingSecretKey::new)
         .map_err(|error| Error::Crypto(format!("adding the tweak failed: {error}")))?;
     // Recipient side: the child *public* key is our own identity key plus `tweak·G`.
     // (The counterparty reaches the same point as `our_public + tweak·G` — that is the
@@ -453,11 +459,12 @@ pub fn derive(request: &EcdhRequest) -> Result<EcdhDerived> {
     }
 
     let address = address_for(&child_public, request.network);
+    let tweak_bytes = Zeroizing::new(scalar.to_be_bytes());
 
     Ok(EcdhDerived {
         invoice,
-        shared_secret: hex::encode(shared),
-        tweak: hex::encode(scalar.to_be_bytes()),
+        shared_secret: hex::encode(shared.as_slice()),
+        tweak: hex::encode(tweak_bytes.as_slice()),
         identity_wif: derive::wif_for(&identity, request.network)?,
         identity_public_key: hex::encode(identity_public.serialize()),
         identity_address: address_for(&identity_public, request.network),
@@ -488,10 +495,13 @@ pub fn derive_range(request: &EcdhRangeRequest) -> Result<EcdhRangeAddresses> {
     let template = suffix_template(&request.suffix_template);
     let counterparty = parse_public_key(&request.counterparty_public_key)?;
 
-    let seed = bip39::mnemonic_to_seed(&request.mnemonic, &request.passphrase)?;
-    let identity = derive::identity_secret_from_seed(&seed, &request.path, request.network)?;
+    let seed = Zeroizing::new(bip39::mnemonic_to_seed(
+        &request.mnemonic,
+        &request.passphrase,
+    )?);
+    let identity = derive::identity_secret_from_seed(&seed[..], &request.path, request.network)?;
     let identity_public = PublicKey::from_secret_key(&identity);
-    let shared = shared_secret(&counterparty, &identity);
+    let shared = Zeroizing::new(shared_secret(&counterparty, &identity));
     let nonce_base = request
         .nonce_base_path
         .trim()
@@ -515,6 +525,7 @@ pub fn derive_range(request: &EcdhRangeRequest) -> Result<EcdhRangeAddresses> {
         let scalar = tweak(&shared, &invoice)?;
         let child_private = identity
             .add_tweak(&scalar)
+            .map(ErasingSecretKey::new)
             .map_err(|error| Error::Crypto(format!("adding the tweak failed: {error}")))?;
         let child_public = PublicKey::from_secret_key(&child_private);
 
@@ -525,7 +536,7 @@ pub fn derive_range(request: &EcdhRangeRequest) -> Result<EcdhRangeAddresses> {
         // profiles, match ids) names no nonce slot, so the row says nothing rather than showing an
         // address that belongs to a different idea.
         let nonce_address = if suffix_is_index(&suffix, index) {
-            derive::derive_from_seed(&seed, &format!("{nonce_base}/{index}"), request.network)?
+            derive::derive_from_seed(&seed[..], &format!("{nonce_base}/{index}"), request.network)?
                 .address
         } else {
             String::new()

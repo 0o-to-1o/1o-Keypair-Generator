@@ -1,0 +1,487 @@
+// Timing harness for the scalar multiplication — the *measurement* behind every "variable time" claim
+// in `README.md` and `TODO.md`. Not part of the app, not part of the parity test: this program answers
+// one question with numbers instead of an assertion:
+//
+//     does the time per multiplication depend on the scalar?
+//
+// Protocol, in the order it matters:
+//
+//   1. **Interleaved** — one round over all cases per path, repeated, and the minimum per case is kept.
+//      Measuring all rounds of case 0, then all of case 1, would let machine drift land on one case
+//      and read as a scalar dependency.
+//   2. **Nanoseconds** (`get_time_ns`) instead of microseconds: ~2 ms of work at µs resolution rounds
+//      away the 0.1 ms that is the whole signal.
+//   3. **Warm-up pass** over every path before the first measured round (cold cache, ramping clock).
+//   4. The runner pins the process and repeats the binary; see `compare/timing.mjs`.
+//
+// Paths measured:
+//
+//   1. `pt_mul_g_tbl`   — precomputed table, the BIP-32 derivation (`mz_derive_key`)
+//   2. `pj_mul_g`       — plain double-and-add with a branch per bit
+//   3. `pj_mul(k, G)`   — the GLV path ECDH takes
+//   4. `pj_mul_naive`   — the same multiplication without GLV, to test whether GLV is the problem
+//   5. `ecdh_point`     — the shared secret of one BRC-42 payment
+//   6. `brc42_derive_pub`  — one complete suffix-scan row (invoice + shared secret + table multiply)
+//   7. `brc42_derive_priv` — the spending side of that row
+//
+// Output: header (`N_CASES`, `N_ITERS`) then one block of `N_CASES` nanosecond totals per path, in the
+// order above. `compare/timing.mjs` converts to per-call figures and reports median and IQR.
+//
+// A flat row does **not** prove constant time (one machine, integer counters); it says the leak is
+// below what this harness can see. A row that stays flat across two independent runs and keeps its
+// slow cases is the bar a change has to clear.
+
+extern fn get_time_ns() -> i64;
+extern fn println_i64(v: i64) -> i64;
+extern fn timing_only() -> i64;
+
+const N_CASES: i64 = 24;
+const N_ITERS: i64 = 16;
+const N_WARM: i64 = 2;
+const N_ROUNDS: i64 = 3;
+// The constant-time paths allocate far more per call (a select per bit on top of the point ops), so
+// they get fewer samples. They run in their own process anyway — see `TIMING_ONLY` in
+// `toolchain/zenith_runtime.c`.
+const N_ITERS_CT: i64 = 4;
+const N_ROUNDS_CT: i64 = 2;
+const PREFIX_LEN: i64 = 8;
+const NEVER: i64 = 0x7FFFFFFFFFFFFFFF;
+
+// Deterministic, valid scalars spread over the whole group: an LCG fills the eight limbs, `n_mod`
+// brings the value below the curve order, and `n_is_valid` rejects the (rare) zero.
+fn scalar_for(i: i64) -> P8 {
+    let mut s: i64 = 0x9E3779B97F4A7C15 + i * 0x2545F4914F6CDD1D;
+    let mut w: [i64; 8] = [0; 8];
+    let mut j: i64 = 0;
+    while j < 8 {
+        s = s * 6364136223846793005 + 1442695040888963407;
+        w[j] = (s >> 24) & 0xFFFFFFFF;
+        j = j + 1;
+    }
+    let k: P8 = n_mod(pack8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]));
+    if n_is_valid(k) != 1 {
+        return n_one();
+    }
+    return k;
+}
+
+// "0o-to-1o" — the real invoice prefix, so the HMAC sees the production length.
+fn prefix_buf() -> i64 {
+    let b: i64 = runtime_malloc(16);
+    mem_set8(b, 0, 48);
+    mem_set8(b, 1, 111);
+    mem_set8(b, 2, 45);
+    mem_set8(b, 3, 116);
+    mem_set8(b, 4, 111);
+    mem_set8(b, 5, 45);
+    mem_set8(b, 6, 49);
+    mem_set8(b, 7, 111);
+    return b;
+}
+
+// A fixed counterparty point: with the secret varying per case, any spread in rows 5–7 can only come
+// from the secret.
+fn counterparty() -> Pt {
+    return pj_to_affine(pt_mul_g_tbl(scalar_for(N_CASES + 7)));
+}
+
+// One measured body per path. Each takes the case index, so it derives everything it needs from the
+// index and cannot be hoisted out of the caller's loop.
+
+fn one_table(i: i64) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pt_mul_g_tbl(k));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        acc = acc + pj_z(pt_mul_g_tbl(k));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_double_and_add(i: i64) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pj_mul_g(k));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        acc = acc + pj_z(pj_mul_g(k));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_glv(i: i64) -> i64 {
+    let k: P8 = scalar_for(i);
+    let g: Pt = pt_g();
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pj_mul(k, g));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        acc = acc + pj_z(pj_mul(k, g));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_naive(i: i64, p: Pt) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pj_mul_naive(k, p));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        acc = acc + pj_z(pj_mul_naive(k, p));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_ecdh(i: i64, p: Pt) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pt_x(ecdh_point(k, p));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        acc = acc + pt_x(ecdh_point(k, p));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_brc42_pub(i: i64, p: Pt) -> i64 {
+    let k: P8 = scalar_for(i);
+    let pfx: i64 = prefix_buf();
+    let inv: i64 = runtime_malloc(64);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        let len: i64 = ecdh_invoice(inv, pfx, PREFIX_LEN, i, 0, 0);
+        acc = acc + pt_x(brc42_derive_pub(k, p, inv, len));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        let len: i64 = ecdh_invoice(inv, pfx, PREFIX_LEN, i, 0, 0);
+        acc = acc + pt_x(brc42_derive_pub(k, p, inv, len));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_brc42_priv(i: i64, p: Pt) -> i64 {
+    let k: P8 = scalar_for(i);
+    let pfx: i64 = prefix_buf();
+    let inv: i64 = runtime_malloc(64);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        let len: i64 = ecdh_invoice(inv, pfx, PREFIX_LEN, i, 0, 0);
+        acc = acc + fa(brc42_derive_priv(k, p, inv, len));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS {
+        let len: i64 = ecdh_invoice(inv, pfx, PREFIX_LEN, i, 0, 0);
+        acc = acc + fa(brc42_derive_priv(k, p, inv, len));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+// One measurement driver per path: rounds outside, cases inside, minimum per case. The interleaving is
+// the point — engine drift then hits every case equally instead of one.
+
+fn one_ct(i: i64, p: Pt) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pj_mul_ct(k, p));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS_CT {
+        acc = acc + pj_z(pj_mul_ct(k, p));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn one_gct(i: i64) -> i64 {
+    let k: P8 = scalar_for(i);
+    let mut acc: i64 = 0;
+    let mut w: i64 = 0;
+    while w < N_WARM {
+        acc = acc + pj_z(pj_mul_g_ct(k));
+        w = w + 1;
+    }
+    let t0: i64 = get_time_ns();
+    let mut n: i64 = 0;
+    while n < N_ITERS_CT {
+        acc = acc + pj_z(pj_mul_g_ct(k));
+        n = n + 1;
+    }
+    let t1: i64 = get_time_ns();
+    if acc == 123456789 {
+        println_i64(acc);
+    }
+    return t1 - t0;
+}
+
+fn report_ct(p: Pt) -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS_CT {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_ct(i, p);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_gct() -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS_CT {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_gct(i);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_table() -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_table(i);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_double_and_add() -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_double_and_add(i);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_glv() -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_glv(i);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_naive(p: Pt) -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_naive(i, p);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_ecdh(p: Pt) -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_ecdh(i, p);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_brc42_pub(p: Pt) -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_brc42_pub(i, p);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn report_brc42_priv(p: Pt) -> i64 {
+    let mut best: [i64; 24] = [NEVER; 24];
+    let mut r: i64 = 0;
+    while r < N_ROUNDS {
+        let mut i: i64 = 0;
+        while i < N_CASES {
+            let t: i64 = one_brc42_priv(i, p);
+            if t < best[i] { best[i] = t; }
+            i = i + 1;
+        }
+        r = r + 1;
+    }
+    let mut i: i64 = 0;
+    while i < N_CASES { println_i64(best[i]); i = i + 1; }
+    return 0;
+}
+
+fn main() -> i64 {
+    let p: Pt = counterparty();
+    let only: i64 = timing_only();
+
+    println_i64(N_CASES);
+    println_i64(N_ITERS);
+
+    // One path per process when `TIMING_ONLY` is set: the translated code allocates per aggregate
+    // return and never frees it, so running every path in one process is what hit the OOM killer.
+    // The selected path is warmed up first, so round 1 is not the cold one.
+    if only == 0 { one_table(0); return report_table(); }
+    if only == 1 { one_double_and_add(0); return report_double_and_add(); }
+    if only == 2 { one_glv(0); return report_glv(); }
+    if only == 3 { one_naive(0, p); return report_naive(p); }
+    if only == 4 { one_ecdh(0, p); return report_ecdh(p); }
+    if only == 5 { one_brc42_pub(0, p); return report_brc42_pub(p); }
+    if only == 6 { one_brc42_priv(0, p); return report_brc42_priv(p); }
+    if only == 7 { one_ct(0, p); return report_ct(p); }
+    if only == 8 { one_gct(0); return report_gct(); }
+
+    // No selector: warm up every path, then run them all (small inputs only — see the note above).
+    one_table(0);
+    one_double_and_add(0);
+    one_glv(0);
+    one_naive(0, p);
+    one_ecdh(0, p);
+    one_brc42_pub(0, p);
+    one_brc42_priv(0, p);
+    one_ct(0, p);
+    one_gct(0);
+
+    report_table();
+    report_double_and_add();
+    report_glv();
+    report_naive(p);
+    report_ecdh(p);
+    report_brc42_pub(p);
+    report_brc42_priv(p);
+    report_ct(p);
+    report_gct();
+
+    return 0;
+}

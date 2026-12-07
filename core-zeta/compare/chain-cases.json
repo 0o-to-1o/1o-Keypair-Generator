@@ -329,6 +329,177 @@
         "suffixMode": "counter",
         "suffixText": "7"
       }
+    },
+    {
+      "id": "k8",
+      "label": "Passphrase at the old 16-byte boundary",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "0123456789abcdef",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "c8f9157066a6ab1d79818a9e098bba97a3f123290874958fa92cf678ae6fa6f17290509240a2ec4eb6a69b02734ada0ce68d91a4670215e8bb9a37556859bfa5"
+      }
+    },
+    {
+      "id": "k9",
+      "label": "Passphrase one byte past the old limit (17 bytes)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "0123456789abcdefg",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "217ca1346d0c5b79636cb05126ab85d1bfc234e54742575bf083261df204f4e966cfa16b797a7a64f04d39060c5bf168a535641ba1e5a2b7c41da273865a90c1"
+      }
+    },
+    {
+      "id": "k10",
+      "label": "Longest passphrase one salt block can hold (52 bytes)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "7a59ac2bd10950f6d23b7c8178e8f51de9078415b84c275231101554a90a5c66b1dd9b4c7294276c6e27cd4ea700472cd24d047844e92488553491abcadd786b"
+      }
+    },
+    {
+      "id": "k11",
+      "label": "Unicode passphrase whose NFKD form differs from what was typed",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "caf\u00e9 \ufb01",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "19f90ea729062357f00e86cad8a80b435fd4acc9b99c49c7ca1332be16fa035dc87d336b6d28eab2320e75e45cadaf752b47f483b78ad1965eb4f3bee2c8d752"
+      }
+    },
+    {
+      "id": "k12",
+      "label": "24-word mnemonic with the 52-byte passphrase (the two limits are independent)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "passphrase": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "ef40619740033bad6c684e9e48bedd52aa1946caf6ec0fbbd54df582f84698035b32a6dcf65de5dd42ea49390ba34be3457ac9ec8461f46059bd505eb75b149e"
+      }
+    },
+    {
+      "id": "k13",
+      "label": "64-byte passphrase (second SHA-512 salt block)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "955853a751c6f890e2d9148de9b645d06dec6d42b494cdd1f9a989243f4f11b5a2ca659ebc0e6c1938a6c973cf683937696e66dabbf7a331a0700a13f9bb2d67"
+      }
+    },
+    {
+      "id": "k14",
+      "label": "200-byte passphrase (three salt blocks)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "7cfc307d0994ced7b858e5df54de808a7b9a309619b53e0996e840afb6d707ec1eeb1cd3d0aca3b235cdb80f4840abdf264dce88717ea1420eaaed7dad0f068d"
+      }
+    },
+    {
+      "id": "k15",
+      "label": "500-byte passphrase (many salt blocks)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "2a004476f21cb7cc2c21d9c69e126f03666dcbf3ad85dc3332c52a3fa23465adaba9c9779d622951671c360c1febf8ed913e7627dfcd8795de2a6cfa7af7c766"
+      }
+    },
+    {
+      "id": "k16",
+      "label": "120-byte Unicode passphrase after NFKD (é → e + U+0301)",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "éééééééééééééééééééééééééééééééééééééééé",
+      "path": "m/0'/0/0",
+      "net": "main",
+      "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+      "prefix": "0o-to-1o",
+      "suffix": "7",
+      "suffixMode": "counter",
+      "suffixIndex": null,
+      "suffixText": "7",
+      "nonce": "",
+      "steps": [2147483648, 0, 0],
+      "expected": {
+        "seedHex": "e981deb6bc283b49adb6ad7bf8647935df15942fbbcc4881e370313d53bf0ec6160946556af369aa83304e247561238a7c12703579407d1e3e693892b2ec1997"
+      }
     }
   ]
 }

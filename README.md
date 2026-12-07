@@ -66,15 +66,19 @@ npm run check:types
 ```
 
 `core-rust/` contains the production Rust implementation. `core-zeta/` contains vendored Zeta
-sources for parity tests only; it is not a product backend. Running `npm run test:zeta` requires
-Linux x86_64 (or WSL on Windows), LLVM 21, and a C compiler. The required Zeta sources and compiler
-are included in the repository; the native parity test also needs zstd/zlib development libraries.
-See [`core-zeta/README.md`](core-zeta/README.md).
+sources for parity tests; it is not a product backend, with one deliberate exception: `npm run
+keypair:zeta` starts the app on a dev switch that lets Zeta hash the BIP-39 seed while Rust derives
+the keys, comparing both before anything is shown (`npm run zeta:wasm` builds that module,
+`npm run check:zeta-wasm` tests it in Node). Released builds never set the switch. Running
+`npm run test:zeta` requires Linux x86_64 (or WSL on Windows), LLVM 21, and a C compiler. The
+required Zeta sources and compiler are included in the repository; the native parity test also needs
+zstd/zlib development libraries. See [`core-zeta/README.md`](core-zeta/README.md).
 
 ## Project layout
 
 - `core-rust/` — cryptography and key derivation.
-- `core-zeta/` — vendored Zeta parity sources and tools; not used by the app.
+- `core-zeta/` — vendored Zeta parity sources, plus the optional seed module behind
+  `npm run keypair:zeta`; not part of a release build.
 - `wasm/` — WebAssembly interface to the Rust core.
 - `src-tauri/` — Tauri desktop and Android shell.
 - `src/` — Aurelia frontend.

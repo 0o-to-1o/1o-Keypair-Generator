@@ -1,27 +1,238 @@
-name: ci-zeta
+name: zeta
+
+# Rust **and** Zeta, side by side — the point is that anyone can download both modules and compare
+# them, instead of believing a README.
+#
+#   parity — the native comparison: every case of `core-zeta/compare/chain-cases.json` through
+#            `core-rust`, the vendored Zeta code and an independent Python oracle (the same run as
+#            `npm run test:zeta` on a laptop).
+#   wasm   — two `.wasm` files built from that corpus: `keypair_generator-rust.wasm`
+#            (`wasm/src/lib.rs` via wasm-bindgen) and `keypair_generator-zeta.wasm`
+#            (`core-zeta/src/entry.z` via the pinned zetac). The Zeta module is additionally
+#            executed against every recorded seed before it is uploaded.
+#
+# Triggered by changes to either cryptography source, not on every push: one run builds a
+# 40 000-line Zeta translation unit (several minutes). `release_tag` attaches the two modules to an
+# existing release, so a user can fetch them without a GitHub account.
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release tag to attach both .wasm files to (empty = artifacts only)'
+        type: string
+        default: ''
+  push:
+    branches: [test, main]
+    paths:
+      - 'core-zeta/**'
+      - 'core-rust/src/**'
+      - 'wasm/src/**'
+      - 'scripts/build-wasm.mjs'
+      - 'scripts/build-zeta-wasm.mjs'
+      - 'scripts/check-zeta-wasm.mjs'
+      - '.github/workflows/ci-zeta.yml'
+  pull_request:
+    paths:
+      - 'core-zeta/**'
+      - 'core-rust/src/**'
+      - 'wasm/src/**'
+      - 'scripts/build-wasm.mjs'
+      - 'scripts/build-zeta-wasm.mjs'
+      - 'scripts/check-zeta-wasm.mjs'
+      - '.github/workflows/ci-zeta.yml'
 
-# Read-only — this run builds nothing and publishes nothing.
+# Read-only by default; only the release job asks for more.
 permissions:
   contents: read
 
+concurrency:
+  group: zeta-${{ github.ref }}
+  # A push may supersede an older build of the same ref; a dispatched release job may not.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+env:
+  NODE_VERSION: '26.12.1'
+
 jobs:
-  zeta-parity:
-    name: Zeta parity
+  parity:
+    name: parity (rust / zeta / oracle)
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+
       - uses: dtolnay/rust-toolchain@stable
+
       - uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
-      - name: Install native dependencies
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: LLVM 21 (llc) and the native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential libzstd-dev zlib1g-dev wget
-          wget https://apt.llvm.org/llvm.sh
+          wget -q https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 21
-      - run: npm run test:zeta
+
+      # Linux runs the comparator natively; only Windows goes through WSL (`compare/run.mjs`).
+      - name: compare every case (fails on one deviating field)
+        run: |
+          set -o pipefail
+          npm run test:zeta | tee zeta-parity.txt
+
+      - name: put the result on the run page
+        if: always()
+        run: |
+          {
+            echo '### Rust ↔ Zeta parity'
+            echo ''
+            echo '```'
+            tail -n 12 zeta-parity.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zeta-parity-report
+          path: zeta-parity.txt
+          if-no-files-found: warn
+
+  wasm:
+    name: modules (rust + zeta)
+    runs-on: ubuntu-24.04
+    # Measured locally: the Zeta unit (40 395 lines) takes ~66 min through zetac + llc + wasm-ld on
+    # one core-bound process (the native comparator needs ~8 min for the same sources). 40 would
+    # have killed it; the Rust module and the corpus check add a few minutes.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - name: LLVM 21 (llc, wasm-ld) and the native build dependencies
+        run: |
+          sudo apt-get update
+          # `llvm.sh` adds the apt.llvm.org repository first — `lld-21` only exists after that.
+          wget -q https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21
+          # `wasm-ld` ships with lld, `llc` with llvm; installing lld explicitly keeps this honest
+          # even if a future llvm.sh stops pulling it in.
+          sudo apt-get install -y build-essential lld-21 libzstd-dev zlib1g-dev
+
+      # `scripts/build-wasm.mjs` refuses a module whose wasm-bindgen schema differs from the CLI's.
+      # There is no committed lockfile, so the crate version is only known after a first build —
+      # hence the CLI is installed here, from `Cargo.lock`, instead of pinned in the workflow.
+      - name: rust module (wasm-bindgen CLI pinned to the crate)
+        run: |
+          set -euo pipefail
+          cargo build -p keypair-generator-wasm --target wasm32-unknown-unknown --release
+          version=$(node -e '
+            const lock = require("fs").readFileSync("Cargo.lock", "utf8");
+            const block = lock.split("[[package]]").find(p => /^name = "wasm-bindgen"$/m.test(p));
+            console.log(block.match(/^version = "([^"]+)"/m)[1]);
+          ')
+          echo "wasm-bindgen $version"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+          npm run wasm:build
+
+      # The pinned Linux x86_64 compiler in `core-zeta/toolchain/` — no cargo involved.
+      - name: zeta module (zetac + llc + wasm-ld)
+        run: npm run zeta:wasm
+
+      # The browser cannot tell us this: instantiate the built module and check every recorded seed.
+      - name: run the zeta module against the corpus
+        run: npm run check:zeta-wasm
+
+      # ... and the part that matters for key generation: the point Zeta multiplies out itself.
+      - name: derive every corpus key inside zeta
+        run: npm run derive:zeta
+
+      # ... and the payment keys (BRC-42): shared secret, tweak, payment address.
+      - name: derive every corpus payment key inside zeta
+        run: npm run ecdh:zeta
+
+      - name: stage both modules for comparison
+        run: |
+          set -euo pipefail
+          mkdir -p dist-compare
+          cp public/wasm/keypair_generator_wasm_bg.wasm dist-compare/keypair_generator-rust.wasm
+          cp public/zeta/keypair_generator.wasm dist-compare/keypair_generator-zeta.wasm
+          cd dist-compare
+          sha256sum ./*.wasm > SHA256SUMS.txt
+          cat > COMPARE.md <<'TEXT'
+          # Rust vs Zeta — the same key derivation, two backends
+
+          Both modules answer the same corpus of `core-zeta/compare/chain-cases.json`
+          (mnemonic → seed, BIP-32 child, BRC-42 payment key).
+
+          | File                          | Built from                                    | Toolchain                  |
+          | ----------------------------- | --------------------------------------------- | -------------------------- |
+          | `keypair_generator-rust.wasm` | `wasm/src/lib.rs` → `core-rust/`              | `cargo` + `wasm-bindgen`   |
+          | `keypair_generator-zeta.wasm` | `core-zeta/src/entry.z` + `core-zeta/vendor/` | pinned `zetac` + `llc` + `wasm-ld` |
+
+          `SHA256SUMS.txt` covers both modules. Reproduce with `npm run wasm:build` (Rust) and
+          `npm run zeta:wasm` (Zeta), then `npm run test:zeta` for the field-by-field comparison
+          against the independent oracle.
+          TEXT
+          ls -l
+
+      - name: put the exports on the run page
+        run: |
+          {
+            echo '### Modules'
+            echo ''
+            echo '```'
+            node core-zeta/toolchain/wasm_inspect.mjs dist-compare/keypair_generator-zeta.wasm
+            echo '```'
+            echo ''
+            echo '```'
+            tail -n 6 dist-compare/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: keypair-generator-wasm-rust-vs-zeta
+          path: dist-compare/
+          if-no-files-found: error
+
+  publish:
+    name: attach both modules to a release
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: wasm
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: keypair-generator-wasm-rust-vs-zeta
+          path: dist-compare
+
+      - name: upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ls -l dist-compare
+          gh release upload "$TAG" \
+            dist-compare/keypair_generator-rust.wasm \
+            dist-compare/keypair_generator-zeta.wasm \
+            dist-compare/SHA256SUMS.txt \
+            dist-compare/COMPARE.md \
+            --clobber --repo "$GITHUB_REPOSITORY"

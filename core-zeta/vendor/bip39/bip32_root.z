@@ -59,7 +59,7 @@ pub fn root_pubkey(il_ir: Q8) -> Pt {
 
 
 
-    return pj_to_affine(pt_mul_g_tbl(root_key(il_ir)));
+    return pj_to_affine(pj_mul_g_ct(root_key(il_ir)));
 }
 
 

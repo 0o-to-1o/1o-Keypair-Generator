@@ -1,5 +1,8 @@
 ; Minimal WASM host: a bump allocator and the byte-access functions used by the Zeta module.
 ; The allocator starts at 16 MiB; the linker reserves enough initial memory for the module.
+; The host calls `zeta_arena_reset` before each entry point, so the bump start is the only
+; bookkeeping needed — and `runtime_free` really overwrites, because a released buffer may have
+; carried a passphrase or a seed.
 @zc_bump = internal global i64 16777216
 
 ; Exhausting the reserved linear memory traps instead of silently corrupting data.
@@ -7,21 +10,53 @@
 define i64 @runtime_malloc(i64 %n) {
 entry:
   %start = load i64, ptr @zc_bump
-  %end = add i64 %start, %n
+  %positive = icmp sgt i64 %n, 0
+  %size = select i1 %positive, i64 %n, i64 1
+  %user = add i64 %start, 16
+  %header_addr = add i64 %user, -8
+  %header = inttoptr i64 %header_addr to ptr
+  store i64 %size, ptr %header, align 8
+  %end = add i64 %user, %size
   %end16 = add i64 %end, 15
   %end_al = and i64 %end16, -16
   store i64 %end_al, ptr @zc_bump
-  ret i64 %start
+  ret i64 %user
 }
 
-; The compiler may declare runtime_free even though the generated code does not call it.
 define void @runtime_free(i64 %p) {
 entry:
+  %is_null = icmp eq i64 %p, 0
+  br i1 %is_null, label %done, label %load_size
+
+load_size:
+  %header_addr = add i64 %p, -8
+  %header = inttoptr i64 %header_addr to ptr
+  %size = load i64, ptr %header, align 8
+  br label %wipe
+
+wipe:
+  %idx = phi i64 [ 0, %load_size ], [ %next, %body ]
+  %finished = icmp uge i64 %idx, %size
+  br i1 %finished, label %clear_header, label %body
+
+body:
+  %addr = add i64 %p, %idx
+  %byte = inttoptr i64 %addr to ptr
+  store volatile i8 0, ptr %byte, align 1
+  %next = add i64 %idx, 1
+  br label %wipe
+
+clear_header:
+  store volatile i64 0, ptr %header, align 8
+  br label %done
+
+done:
   ret void
 }
 
 define i64 @zeta_arena_reset() {
 entry:
+  store i64 16777216, ptr @zc_bump
   ret i64 0
 }
 
@@ -35,22 +70,5 @@ entry:
   ret i64 %p
 }
 
-; Keep byte accesses out of callers so native and WASM builds use equivalent call boundaries.
-define i64 @mem_get8(i64 %base, i64 %idx) noinline {
-entry:
-  %p = add i64 %base, %idx
-  %a = inttoptr i64 %p to ptr
-  %v = load i8, ptr %a
-  %r = zext i8 %v to i64
-  ret i64 %r
-}
-
-; The generated declaration returns the written value as i64.
-define i64 @mem_set8(i64 %base, i64 %idx, i64 %val) noinline {
-entry:
-  %p = add i64 %base, %idx
-  %a = inttoptr i64 %p to ptr
-  %b = trunc i64 %val to i8
-  store i8 %b, ptr %a
-  ret i64 %val
-}
+; `mem_get8`/`mem_set8` live in `wasm_host_mem.ll` only — defining them here as well made
+; `wasm-ld` stop with "duplicate symbol" (both objects are linked into the module).

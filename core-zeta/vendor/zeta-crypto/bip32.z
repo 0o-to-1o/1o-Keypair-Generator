@@ -52,7 +52,7 @@ pub fn ckdpub_child(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> 
 
 
 
-    let r = pj_add_mixed_f(pt_mul_g_tbl(il), q);
+    let r = pj_add_mixed_f(pj_mul_g_ct(il), q);
     return pj_to_affine(r);
 }
 

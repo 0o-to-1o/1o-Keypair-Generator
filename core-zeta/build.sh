@@ -69,6 +69,7 @@ append_sources() {
     append_sources "$CRYPTO" crypto
     append_sources "$LAYER" mahnour
     append_sources "$BIP39" bip39
+    echo "// == abi.z"; cat "$HERE/src/abi.z"
     echo "// == entry.z"; cat "$HERE/src/entry.z"
 } > "$UNIT"
 
@@ -87,9 +88,17 @@ grep -q '^define .*@main' "$BASE.ir" || {
 "$LLC" -march=wasm32 -O3 -filetype=obj "$BASE.ir" -o "$BASE.wasm.o"
 "$LLC" -march=wasm32 -O3 -filetype=obj "$HOST_ALLOC" -o "$BASE.host_alloc.o"
 "$LLC" -march=wasm32 -O3 -filetype=obj "$HOST_MEM" -o "$BASE.host_mem.o"
+# `-z stack-size=8 MiB`: the seed path fits in `wasm-ld`'s 64 KiB default, the curve arithmetic does
+# not. Too small a stack shows up as `memory access out of bounds` on the *first* derivation and on
+# every call after it, which reads like a wrong pointer rather than a full stack.
 "$WASM_LD" --no-entry --allow-undefined \
-    --export=main --export=mz_derive_pubkey \
-    --initial-memory=268435456 \
+    --export=main --export=mz_bip39_seed --export=mz_derive_pubkey --export=mz_derive_key \
+    --export=mz_ecdh \
+    --export=mz_bip39_entropy_to_indices --export=mz_bip39_check_indices \
+    --export=runtime_malloc --export=zeta_arena_reset --export=zeta_arena_live \
+    --export-memory \
+    --initial-memory=67108864 \
+    -z stack-size=8388608 \
     "$BASE.wasm.o" "$BASE.host_alloc.o" "$BASE.host_mem.o" -o "$BASE.wasm"
 echo "WASM: $(stat -c%s "$BASE.wasm") bytes"
 node "$INSPECT" "$BASE.wasm"

@@ -1,0 +1,87 @@
+// Word **indices** and the checksum, without a wordlist — the B side of the Zeta work.
+//
+// BIP-39 turns entropy into words through a list, and the list is the only part that differs
+// between English, Japanese and a user's own file. So the list stays in the host (where the words
+// are shown and where a custom list already lives) and this program exercises the part that is the
+// same everywhere:
+//
+//   entropy → SHA-256 → append ENT/32 bits → cut into 11-bit indices
+//   indices → rebuild the entropy → SHA-256 → compare the trailing bits
+//
+// Output per case (all integers, one per line): entropy length, word count, status, 24 index slots
+// (two bytes each, big-endian), the checksum verdict for the list, and the verdict after flipping
+// one bit. `compare/indices.mjs` recomputes the same indices from `node:crypto` and maps them to
+// words with `core-rust/data/english.txt`, so neither half trusts the other.
+
+extern fn println_i64(v: i64) -> i64;
+
+const VECTORS: i64 = 5;
+
+fn hex_val(c: i64) -> i64 {
+    if c >= 48 {
+        if c <= 57 {
+            return c - 48;
+        }
+    }
+    if c >= 97 {
+        return c - 87;
+    }
+    return c - 55;
+}
+
+fn parse_hex(src: i64, out: i64, len: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < len {
+        let hi: i64 = hex_val(mem_get8(src, 2 * i));
+        let lo: i64 = hex_val(mem_get8(src, 2 * i + 1));
+        mem_set8(out, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+    return 0;
+}
+
+fn run_case(hex: i64, ent_len: i64) -> i64 {
+    let ent: i64 = runtime_malloc(ent_len);
+    let out: i64 = runtime_malloc(2 * 24);
+    let mut i: i64 = 0;
+    while i < 24 {
+        mem_set8(out, 2 * i, 0);
+        mem_set8(out, 2 * i + 1, 0);
+        i = i + 1;
+    }
+    parse_hex(hex, ent, ent_len);
+
+    let words: i64 = ent_len * 3 / 4;
+    let status: i64 = bip39_entropy_to_indices(ent, ent_len, out);
+
+    println_i64(ent_len);
+    println_i64(words);
+    println_i64(status);
+    i = 0;
+    while i < 24 {
+        println_i64((mem_get8(out, 2 * i) & 0xFF) * 256 + (mem_get8(out, 2 * i + 1) & 0xFF));
+        i = i + 1;
+    }
+    println_i64(bip39_check_indices(out, words));
+
+    // Flip the lowest bit of the first index — it sits inside the entropy, so the recomputed
+    // checksum must stop matching the bits stored in the list.
+    mem_set8(out, 1, (mem_get8(out, 1) & 0xFF) ^ 1);
+    println_i64(bip39_check_indices(out, words));
+
+    i = 0;
+    while i < ent_len {
+        mem_set8(ent, i, 0);
+        i = i + 1;
+    }
+    return 0;
+}
+
+fn main() -> i64 {
+    run_case("00000000000000000000000000000000", 16);
+    run_case("7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f", 16);
+    run_case("80808080808080808080808080808080", 16);
+    run_case("ffffffffffffffffffffffffffffffff", 16);
+    run_case("0000000000000000000000000000000000000000000000000000000000000000", 32);
+    return 0;
+}

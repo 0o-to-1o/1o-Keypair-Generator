@@ -60,6 +60,11 @@ static void rt_oom(void) {
     abort();
 }
 
+static void rt_wipe(void *p, size_t n) {
+    volatile unsigned char *bytes = (volatile unsigned char *)p;
+    while (n--) *bytes++ = 0;
+}
+
 
 
 
@@ -121,26 +126,18 @@ static void *rt_alloc(size_t n) {
     return (void *)(b + 1);
 }
 
+static void rt_free(void *p);
+
 static void *rt_realloc(void *p, size_t n) {
     if (!p) return rt_alloc(n);
     rt_blk *b = ((rt_blk *)p) - 1;
-    
-    if (g_blocks == b) {
-        g_blocks = b->next;
-    } else {
-        rt_blk *cur = g_blocks;
-        while (cur && cur->next != b) cur = cur->next;
-        if (!cur) rt_oom(); 
-        cur->next = b->next;
-    }
-    i64 gen = b->gen;
-    rt_blk *nb = (rt_blk *)realloc(b, sizeof(rt_blk) + (n ? n : 1));
-    if (!nb) rt_oom();
-    nb->gen = gen;
-    nb->n = n;
-    nb->next = g_blocks;
-    g_blocks = nb;
-    return (void *)(nb + 1);
+    void *next = rt_alloc(n);
+    rt_blk *nb = ((rt_blk *)next) - 1;
+    nb->gen = b->gen;
+    size_t old_n = b->n;
+    if (old_n && n) memcpy(next, p, old_n < n ? old_n : n);
+    rt_free(p);
+    return next;
 }
 
 
@@ -155,6 +152,8 @@ static void rt_free(void *p) {
         if (!cur) return; 
         cur->next = b->next;
     }
+    rt_wipe(p, b->n ? b->n : 1);
+    rt_wipe(b, sizeof(*b));
     free(b);
 }
 
@@ -165,8 +164,11 @@ i64 zeta_arena_reset(void) {
     while (*pp) {
         rt_blk *b = *pp;
         if (b->gen == g_gen) {
-            *pp = b->next;
+            rt_blk *next = b->next;
+            rt_wipe(b + 1, b->n ? b->n : 1);
+            rt_wipe(b, sizeof(*b));
             free(b);
+            *pp = next;
             freed++;
         } else {
             pp = &b->next;

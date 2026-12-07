@@ -123,11 +123,87 @@ fn emit(k: i64) -> i64 {
     let nbuf: i64 = runtime_malloc(128);
     let ab: i64 = runtime_malloc(40);
 
-    // Stage 1: mnemonic to seed.
+    // Stage 1: mnemonic to seed. The passphrase travels as UTF-8 bytes that the caller has already
+    // NFKD-normalised (Rust normalises internally; the generator does it once, for both sides).
+    // Any length: the salt is hashed over as many SHA-512 blocks as it needs.
     let b: i64 = k * 6;
     let w: I6 = i6(C_WORD[b], C_WORD[b + 1], C_WORD[b + 2], C_WORD[b + 3], C_WORD[b + 4], C_WORD[b + 5]);
-    let p: i64 = k * 2;
-    let seed: Q8 = bip39_seed(C_WORDN[k], w, C_PASS[p], C_PASS[p + 1], C_PASSLEN[k]);
+    let plen: i64 = C_PASSLEN[k];
+    let passbuf: i64 = runtime_malloc(plen + 1);
+    let po: i64 = C_PASSOFF[k];
+    let mut pi: i64 = 0;
+    while pi < plen {
+        mem_set8(passbuf, pi, C_PASSB[po + pi]);
+        pi = pi + 1;
+    }
+    let seed: Q8 = bip39_seed_bytes(C_WORDN[k], w, passbuf, plen);
+    // The passphrase copy is not needed past PBKDF2 — overwrite it before the buffer is released.
+    pi = 0;
+    while pi < plen {
+        mem_set8(passbuf, pi, 0);
+        pi = pi + 1;
+    }
+
+    // The same seed through the host entry path that `entry.z` exports: sentence as text, salt built
+    // by the caller, `bip39_seed_phrase_mem`. Running it here proves the WASM-side path against the
+    // index-based one instead of trusting it (exit 72 means they disagree).
+    let phlen: i64 = C_PHRASELEN[k];
+    let pho: i64 = C_PHRASEOFF[k];
+    let phb: i64 = runtime_malloc(phlen + 1);
+    let slt: i64 = runtime_malloc(plen + 8);
+    let mut qi: i64 = 0;
+    while qi < phlen {
+        mem_set8(phb, qi, C_PHRASE[pho + qi]);
+        qi = qi + 1;
+    }
+    mem_set8(slt, 0, 0x6d);
+    mem_set8(slt, 1, 0x6e);
+    mem_set8(slt, 2, 0x65);
+    mem_set8(slt, 3, 0x6d);
+    mem_set8(slt, 4, 0x6f);
+    mem_set8(slt, 5, 0x6e);
+    mem_set8(slt, 6, 0x69);
+    mem_set8(slt, 7, 0x63);
+    qi = 0;
+    while qi < plen {
+        mem_set8(slt, 8 + qi, C_PASSB[po + qi] & 0xFF);
+        qi = qi + 1;
+    }
+    let alt: Q8 = bip39_seed_phrase_mem(phb, phlen, slt, plen + 8);
+    qi = 0;
+    while qi < plen + 8 {
+        mem_set8(slt, qi, 0);
+        qi = qi + 1;
+    }
+    qi = 0;
+    while qi < phlen {
+        mem_set8(phb, qi, 0);
+        qi = qi + 1;
+    }
+    if qa(alt) != qa(seed) {
+        return 72;
+    }
+    if qb(alt) != qb(seed) {
+        return 72;
+    }
+    if qc(alt) != qc(seed) {
+        return 72;
+    }
+    if qd(alt) != qd(seed) {
+        return 72;
+    }
+    if qe(alt) != qe(seed) {
+        return 72;
+    }
+    if qf(alt) != qf(seed) {
+        return 72;
+    }
+    if qg(alt) != qg(seed) {
+        return 72;
+    }
+    if qh(alt) != qh(seed) {
+        return 72;
+    }
 
     // Stage 2: derive the BIP-32 keypair at the selected path.
     let r = root_from_seed(

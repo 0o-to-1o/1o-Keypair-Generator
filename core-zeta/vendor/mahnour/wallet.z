@@ -90,7 +90,6 @@ pub fn public_key_scripthash_hex(q: Pt) -> S8 {
 pub fn child_address(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64, net: i64) -> S8 {
     return public_key_address(derive_child(cc0, cc1, cc2, cc3, q, idx), net);
 }
-
 pub fn child_scripthash_hex(cc0: i64, cc1: i64, cc2: i64, cc3: i64, q: Pt, idx: i64) -> S8 {
     return public_key_scripthash_hex(derive_child(cc0, cc1, cc2, cc3, q, idx));
 }

@@ -17,3 +17,4 @@ point_fused.z
 fe_inv.z
 pt_table.z
 bip32.z
+ct.z

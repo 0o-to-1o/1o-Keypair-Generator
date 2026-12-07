@@ -1,0 +1,135 @@
+// Prints the `mz_ecdh` record for the corpus cases the native build can check without a wasm rebuild.
+//
+// One line per case, `caseId|key=value|key=value|…` — `compare/ecdh.mjs` parses it and compares every
+// field against `chain-cases.json` (which also runs the same comparison through the built module).
+//
+// Build and run: `bash core-zeta/compare/build-timing.sh ecdh_check && /tmp/…/ecdh_check`
+
+extern fn print_str(s: i64) -> i64;
+extern fn println_i64(v: i64) -> i64;
+
+fn put(buf: i64, at: i64, c: i64) -> i64 {
+    mem_set8(buf, at, c);
+    return at + 1;
+}
+
+// Copy a NUL-terminated literal into `buf`; returns the length.
+fn cpy(buf: i64, src: i64) -> i64 {
+    let mut i: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        let c: i64 = mem_get8(src, i);
+        if c == 0 {
+            go = 0;
+        } else {
+            mem_set8(buf, i, c);
+            i = i + 1;
+        }
+    }
+    return i;
+}
+
+fn newline(buf: i64, at: i64) -> i64 {
+    let mut p: i64 = at;
+    p = put(buf, p, 10);
+    return p;
+}
+
+// Replace the newlines of a `key=value` record with `|` so the whole case is one output line.
+fn flatten(out: i64, buf: i64) -> i64 {
+    let mut i: i64 = 0;
+    let mut p: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        let c: i64 = mem_get8(out, i);
+        if c == 0 {
+            go = 0;
+        } else {
+            if c == 10 {
+                p = put(buf, p, 124);
+            } else {
+                p = put(buf, p, c);
+            }
+            i = i + 1;
+        }
+    }
+    p = put(buf, p, 0);
+    return p;
+}
+
+fn emit(id: i64, seed_hex: i64, path: i64, cp_hex: i64, invoice: i64, net: i64) -> i64 {
+    let sh: i64 = runtime_malloc(160);
+    let ph: i64 = runtime_malloc(64);
+    let ch: i64 = runtime_malloc(80);
+    let ih: i64 = runtime_malloc(96);
+    let cp: i64 = runtime_malloc(40);
+    let out: i64 = runtime_malloc(2048);
+    let line: i64 = runtime_malloc(2048);
+    let sl: i64 = cpy(sh, seed_hex);
+    let pl: i64 = cpy(ph, path);
+    let cl: i64 = cpy(ch, cp_hex);
+    let il: i64 = cpy(ih, invoice);
+    // `cp_hex` is the 66-character hex text: decode it to 33 bytes before it reaches `mz_ecdh`.
+    let mut i: i64 = 0;
+    while i < 33 {
+        let hi: i64 = mz_hex_value(mem_get8(ch, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(ch, 2 * i + 1));
+        mem_set8(cp, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+    let st: i64 = mz_ecdh(sh, sl, ph, pl, cp, ih, il, net, out, 2048);
+    print_str(id);
+    print_str(lit_bar());
+    if st != 0 {
+        // A refused input prints `status=N`, so a failure is visible instead of an empty line.
+        print_str(lit_status());
+        println_i64(st);
+        return 0;
+    }
+    flatten(out, line);
+    print_str(line);
+    print_str(lit_nl());
+    return 0;
+}
+
+fn lit_bar() -> i64 {
+    let b: i64 = runtime_malloc(4);
+    mem_set8(b, 0, 124);
+    mem_set8(b, 1, 0);
+    return b;
+}
+
+fn lit_nl() -> i64 {
+    let b: i64 = runtime_malloc(4);
+    mem_set8(b, 0, 10);
+    mem_set8(b, 1, 0);
+    return b;
+}
+
+fn lit_status() -> i64 {
+    let b: i64 = runtime_malloc(16);
+    cpy(b, "status=");
+    return b;
+}
+
+fn main() -> i64 {
+    // k0 — the standard 12-word vector with a counter suffix.
+    emit(
+        "k0",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/0'/0/0",
+        "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+        "0o-to-1o/7",
+        0,
+    );
+    // k4 — 5-level path, a different prefix and a third invoice segment.
+    emit(
+        "k4",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/44'/0'/0'/0/0",
+        "02756de182c5dd4b717ea87e693006da62dbb3cddaa4a5cad2ed1f5bbab755f0f5",
+        "subscription/42/[a1b2c3d4e5f60718293a4b5c6d7e8f90]",
+        0,
+    );
+    return 0;
+}

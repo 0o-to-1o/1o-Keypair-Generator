@@ -1,0 +1,138 @@
+// Constant-op-count scalar multiplication — the P1 work from `TODO.md`.
+//
+// The measured problem is **op count**, not memory: `pj_mul_g` and `pj_mul_naive` skip the add when the
+// bit is zero (`if bit == 1 { … }`), so a scalar with more set bits costs more time. That is the 12–18%
+// spread in `timing.z`, reproducible per case index.
+//
+// The fix here is the blunt, obviously-correct one: **always add, then choose**.
+//
+//     r = INF
+//     for i = 255 … 0:
+//         r  = 2r
+//         t  = r + P            (always executed)
+//         r  = select(r, t, bit) (branch-free, mask on the raw limbs)
+//
+// Every scalar therefore performs exactly 256 doublings and 256 mixed additions. The only remaining
+// scalar dependence is the number of *leading zero bits* (the accumulator is still `INF` there, and
+// `pj_add_mixed` returns early on `INF`) — for a uniformly random scalar the chance of more than a few
+// is ~2^-t, so it is not visible; it is written down here rather than glossed over.
+//
+// Cost: 256 dbl + 256 add, i.e. ~2× the average of plain double-and-add and ~3.5× the GLV path. For a
+// keypair generator that is a few milliseconds per key and not a reason to keep the leak.
+//
+// Selection works on the raw limbs (`pack4` of four i64 XOR/AND), so it never touches the arithmetic:
+// no field element is re-reduced and no branch is taken.
+
+// `mask` is 0 or -1 (all bits set). `-1` selects `b`.
+//
+// Written as a single struct literal on purpose: every function returning an aggregate costs an
+// allocation in the translated code, and a `join32`/`pack4` pair per limb turned this select into nine
+// allocations per call — 256 selects per multiplication, which is what pushed the harness into the OOM
+// killer the first time.
+fn p8_sel(a: P8, b: P8, mask: i64) -> P8 {
+    return P8 {
+        a: P64 { a: a.a.a ^ ((a.a.a ^ b.a.a) & mask), b: a.a.b ^ ((a.a.b ^ b.a.b) & mask) },
+        b: P64 { a: a.b.a ^ ((a.b.a ^ b.b.a) & mask), b: a.b.b ^ ((a.b.b ^ b.b.b) & mask) },
+    };
+}
+
+fn pt_sel(a: Pt, b: Pt, mask: i64) -> Pt {
+    return pt_make(p8_sel(pt_x(a), pt_x(b), mask), p8_sel(pt_y(a), pt_y(b), mask));
+}
+
+fn pj_sel(a: PtJ, b: PtJ, mask: i64) -> PtJ {
+    return pj_make(p8_sel(pj_x(a), pj_x(b), mask), p8_sel(pj_y(a), pj_y(b), mask), p8_sel(pj_z(a), pj_z(b), mask));
+}
+
+// Bit `i` of a 256-bit scalar, least significant word first (fh holds bits 0…31).
+fn ct_bit(k: P8, i: i64) -> i64 {
+    let w: i64 = i / 32;
+    let b: i64 = i % 32;
+    let mut x: i64 = 0;
+    if w == 0 { x = fh(k) as i64; }
+    if w == 1 { x = fg(k) as i64; }
+    if w == 2 { x = ff(k) as i64; }
+    if w == 3 { x = fe(k) as i64; }
+    if w == 4 { x = fd(k) as i64; }
+    if w == 5 { x = fc(k) as i64; }
+    if w == 6 { x = fb(k) as i64; }
+    if w == 7 { x = fa(k) as i64; }
+    return (x >> b) & 1;
+}
+
+// `k·P` with a fixed number of point operations.
+pub fn pj_mul_ct(k: P8, p: Pt) -> PtJ {
+    let mut r: PtJ = pj_inf();
+    let mut i: i64 = 255;
+    while i >= 0 {
+        r = pj_dbl(r);
+        let t: PtJ = pj_add_mixed(r, p);
+        r = pj_sel(r, t, 0 - ct_bit(k, i));
+        i = i - 1;
+    }
+    return r;
+}
+
+// `k·G` on the fixed base with the same fixed op count — no precomputed table, because a table lookup
+// indexes memory by a secret digit and that is the other half of the problem.
+pub fn pj_mul_g_ct(k: P8) -> PtJ {
+    return pj_mul_ct(k, pt_g());
+}
+
+// `k·P` in affine form, what the address code needs.
+pub fn pt_mul_ct(k: P8, p: Pt) -> Pt {
+    return pj_to_affine_ct(pj_mul_ct(k, p));
+}
+
+pub fn pt_mul_g_ct(k: P8) -> Pt {
+    return pj_to_affine_ct(pj_mul_g_ct(k));
+}
+
+// ── Constant-time inversion ───────────────────────────────────────────────────────────────────────
+//
+// `pj_to_affine` divides by Z with `fe_inv`, a binary extended-Euclid loop whose **iteration count**
+// depends on the value — the strongest single signal in the profile (TODO.md, P1). The fix does not
+// need a branch-free algorithm: the exponent `p−2` is public, so a plain square-and-multiply chain has
+// a fixed sequence of operations that no observer can correlate with the secret. What must not vary is
+// the *work*, and here it does not.
+//
+// p − 2 = FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFE FFFFFC2D
+fn fe_p_minus_2_word(w: i64) -> u32 {
+    if w == 0 {
+        return 0xFFFFFC2D;
+    }
+    if w == 1 {
+        return 0xFFFFFFFE;
+    }
+    return 0xFFFFFFFF;
+}
+
+fn fe_p_minus_2_bit(i: i64) -> i64 {
+    let w: i64 = i / 32;
+    let b: i64 = i % 32;
+    let x: i64 = fe_p_minus_2_word(w) as i64;
+    return (x >> b) & 1;
+}
+
+/** `a^(p−2) mod p`, i.e. `1/a` — fixed square-and-multiply over a public exponent. */
+pub fn fe_inv_ct(a: P8) -> P8 {
+    let mut r: P8 = fe_one();
+    let mut i: i64 = 255;
+    while i >= 0 {
+        r = fe_sqr(r);
+        let t: P8 = fe_mul(r, a);
+        r = p8_sel(r, t, 0 - fe_p_minus_2_bit(i));
+        i = i - 1;
+    }
+    return r;
+}
+
+/** `pj_to_affine` with the fixed-cost inversion above. */
+pub fn pj_to_affine_ct(p: PtJ) -> Pt {
+    let z: P8 = pj_z(p);
+    let zi: P8 = fe_inv_ct(z);
+    let zi2: P8 = fe_sqr(zi);
+    let x: P8 = fe_mul(pj_x(p), zi2);
+    let y: P8 = fe_mul(pj_y(p), fe_mul(zi2, zi));
+    return pt_make(x, y);
+}

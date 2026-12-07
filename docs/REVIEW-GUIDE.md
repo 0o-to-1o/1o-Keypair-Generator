@@ -73,8 +73,17 @@ These are the places where a design decision was made, not just code written:
 - **The `0o.card-backup` `[0:0;1:0]` suffix is written even though one key is derived.** It makes
   the file the root of an HD card for the wallet instead of a stray key. `m/0/` becomes
   `m/0/[0:0;1:0]`.
-- **No zeroisation** of secret buffers (see `SECURITY.md`). Adding `zeroize` would be a real
-  improvement and a small, contained change.
+- **Zeroisation is best-effort, and that is a review point.** `zeroize` clears the BIP-32 payload on
+  `Drop` (`bip32.rs`), scoped secp256k1 handles go through `non_secure_erase`, and seeds, salts,
+  HMAC output and the WIF payload live in `Zeroizing`. What this does **not** cover: copies the
+  compiler or `secp256k1` make, `String`s (mnemonic, passphrase, xprv, WIF), and everything that
+  crosses into JavaScript — a JS string cannot be wiped. See `SECURITY.md`, "Out of scope".
+- **The seed can come from a second backend, and every derivation checks it.**
+  `VITE_KEYPAIR_BACKEND=zeta` (`npm run keypair:zeta`) sends the mnemonic through the Zeta module
+  (`src/services/zeta-backend.ts`), then derives **twice** — once from the Zeta seed, once from the
+  phrase on Rust — and throws with both addresses if they differ, instead of showing either. The
+  reason to keep it is the check, not the speed: it is the only place where two independent
+  implementations of a wallet's first step run against the same input on the user's machine.
 - **BIP-32 is implemented here, not delegated.** `nour` 1.0.2 wrote the parent fingerprint as
   `SHA256d(pubkey)[0..4]` (the spec wants `HASH160`) and had to be corrected per level; the crate
   also pulls a socket stack, which does not build for `wasm32`. The 78-byte payload and the four

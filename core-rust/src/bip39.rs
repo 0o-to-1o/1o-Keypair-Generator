@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256, Sha512};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
+use zeroize::Zeroizing;
 
 /// Official BIP-39 wordlists supported by the generator.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -373,7 +374,7 @@ pub fn mnemonic_words_are_in_custom_wordlist(mnemonic: &str, custom_words: &[Str
 /// checked here, because that is [`mnemonic_to_entropy`]'s job and callers may deliberately
 /// accept a phrase they validated elsewhere.
 pub fn mnemonic_to_seed(mnemonic: &str, passphrase: &str) -> Result<[u8; SEED_LEN]> {
-    let normalized = normalize_mnemonic(mnemonic);
+    let normalized = Zeroizing::new(normalize_mnemonic(mnemonic));
     let word_count = normalized
         .split(' ')
         .filter(|word| !word.is_empty())
@@ -385,7 +386,10 @@ pub fn mnemonic_to_seed(mnemonic: &str, passphrase: &str) -> Result<[u8; SEED_LE
     }
 
     // BIP-39: salt = "mnemonic" + passphrase, both NFKD.
-    let salt = format!("mnemonic{}", passphrase.nfkd().collect::<String>());
+    let normalized_passphrase = Zeroizing::new(passphrase.nfkd().collect::<String>());
+    let mut salt = Zeroizing::new(String::with_capacity(8 + normalized_passphrase.len()));
+    salt.push_str("mnemonic");
+    salt.push_str(&normalized_passphrase);
     let mut seed = [0u8; SEED_LEN];
     pbkdf2::pbkdf2_hmac::<Sha512>(
         normalized.as_bytes(),
