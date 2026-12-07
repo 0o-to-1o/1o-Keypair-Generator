@@ -10,6 +10,12 @@ name: build-test
 #
 # Android stays local (`npm run keypair:signed:test -- --with-android`) because it needs the release keystore.
 #
+# **Two backends:** every platform builds twice — `rust` (the production path) and `zeta` (the
+# vendored LLVM stack). `VITE_KEYPAIR_BACKEND` is baked in at build time, so the Zeta legs need
+# `public/zeta/keypair_generator.wasm` **before** the frontend build; that module comes from the
+# `zeta-module` job, built once on x64 because the pinned compiler is a Linux x86_64 binary.
+# Zeta assets carry a `-zeta` suffix so both variants can live in the same release side by side.
+#
 # Signing: with `SIGNING_CERT` (the `.pfx` as Base64) the run signs and publishes `--signed`;
 # without the secret it builds unsigned and the manifest says `signed: false` — never "signed"
 # without proof (`scripts/sign-windows.mjs`, `scripts/publish-downloads.mjs`).
@@ -70,16 +76,72 @@ jobs:
             echo "::notice::new version $version — building $tag"
           fi
 
-  windows:
-    name: windows x64 (portable + installer)
+  # The Zeta module is one artifact for all platforms: the pinned `zetac-linux-x86_64` only runs on
+  # x86_64 Linux, and WSL on `windows-latest` is not reliable enough to be a build dependency.
+  # `core-zeta/build.sh` looks for `llc`/`wasm-ld` in `/usr/lib/llvm-21/bin` — the version the
+  # compiler emits IR for — so LLVM 21 comes from apt.llvm.org (Ubuntu 24.04 ships 18).
+  zeta-module:
+    name: zeta module (wasm, built once)
     needs: check
     if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: LLVM 21
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key |
+            sudo gpg --dearmor -o /usr/share/keyrings/llvm.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" |
+            sudo tee /etc/apt/sources.list.d/llvm-21.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends llvm-21
+          /usr/lib/llvm-21/bin/llc --version | head -3
+          /usr/lib/llvm-21/bin/wasm-ld --version
+
+      - run: npm install --no-audit --no-fund
+
+      # ~1 700 kB of wasm in about an hour; the exports are checked before it is passed on, so a
+      # module that lost an export fails here instead of in the browser.
+      - name: build the module
+        run: npm run zeta:wasm
+
+      - name: check the module
+        run: npm run check:zeta-wasm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zeta-module
+          path: public/zeta/
+          if-no-files-found: error
+
+  windows:
+    name: windows x64 (${{ matrix.backend }})
+    needs: [check, zeta-module]
+    # A broken Zeta module must not take the Rust build down with it — `zeta-module` is allowed to
+    # fail for the `rust` leg only.
+    if: ${{ needs.check.outputs.build == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [rust, zeta]
     env:
       SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
       SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+      VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        if: matrix.backend == 'zeta'
+        with:
+          name: zeta-module
+          path: public/zeta
 
       - uses: actions/setup-node@v7
         with:
@@ -124,21 +186,48 @@ jobs:
         if: env.SIGNING_CERT == ''
         run: node scripts/build-installer.mjs
 
+      # Both variants end up in the same release, so the file name has to say which one it is.
+      # Renaming keeps the signature intact — it covers the content, not the name — and
+      # `publish-downloads.mjs` only ever reads the directory.
+      - name: suffix the zeta artefacts
+        if: matrix.backend == 'zeta'
+        shell: pwsh
+        run: |
+          foreach ($dir in 'dist-portable', 'dist-bundles') {
+            if (-not (Test-Path $dir)) { continue }
+            Get-ChildItem $dir -File | ForEach-Object {
+              Rename-Item $_.FullName -NewName ($_.BaseName + '-zeta' + $_.Extension)
+            }
+          }
+          Get-ChildItem dist-portable, dist-bundles -File | ForEach-Object { $_.Name }
+
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-x64
+          name: windows-x64-${{ matrix.backend }}
           path: |
             dist-portable/
             dist-bundles/
           if-no-files-found: error
 
   linux-x64:
-    name: linux x64 (portable + AppImage/deb)
-    needs: check
-    if: needs.check.outputs.build == 'true'
+    name: linux x64 (${{ matrix.backend }})
+    needs: [check, zeta-module]
+    if: ${{ needs.check.outputs.build == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [rust, zeta]
+    env:
+      VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        if: matrix.backend == 'zeta'
+        with:
+          name: zeta-module
+          path: public/zeta
 
       - name: Tauri system dependencies
         run: |
@@ -164,9 +253,22 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
+      - name: suffix the zeta artefacts
+        if: matrix.backend == 'zeta'
+        shell: bash
+        run: |
+          for dir in dist-portable dist-bundles; do
+            [ -d "$dir" ] || continue
+            for f in "$dir"/*; do
+              [ -f "$f" ] || continue
+              mv -- "$f" "${f%.*}-zeta.${f##*.}"
+            done
+          done
+          ls -1 dist-portable dist-bundles
+
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-x64
+          name: linux-x64-${{ matrix.backend }}
           path: |
             dist-portable/
             dist-bundles/
@@ -176,12 +278,26 @@ jobs:
   # or a self-hosted runner (e.g. the Pi). This job is therefore opt-in: set the repository
   # variable `KEYGEN_ARM64=true` once a runner exists — otherwise it would queue forever.
   linux-arm64:
-    name: linux arm64 (portable + AppImage/deb)
-    needs: check
-    if: ${{ needs.check.outputs.build == 'true' && vars.KEYGEN_ARM64 == 'true' }}
+    name: linux arm64 (${{ matrix.backend }})
+    needs: [check, zeta-module]
+    if: ${{ needs.check.outputs.build == 'true' && vars.KEYGEN_ARM64 == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
     runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [rust, zeta]
+    env:
+      VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v7
+
+      # The module is architecture independent — the same wasm runs on x64 and arm64, which is the
+      # whole point of building it once.
+      - uses: actions/download-artifact@v8
+        if: matrix.backend == 'zeta'
+        with:
+          name: zeta-module
+          path: public/zeta
 
       - name: Tauri system dependencies
         run: |
@@ -207,9 +323,22 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
+      - name: suffix the zeta artefacts
+        if: matrix.backend == 'zeta'
+        shell: bash
+        run: |
+          for dir in dist-portable dist-bundles; do
+            [ -d "$dir" ] || continue
+            for f in "$dir"/*; do
+              [ -f "$f" ] || continue
+              mv -- "$f" "${f%.*}-zeta.${f##*.}"
+            done
+          done
+          ls -1 dist-portable dist-bundles
+
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-arm64
+          name: linux-arm64-${{ matrix.backend }}
           path: |
             dist-portable/
             dist-bundles/
@@ -273,7 +402,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease `
               --title "1o Keypair Generator $version (test)" `
-              --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer."
+              --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer. Two backends: the production Rust build and the Zeta build (`-zeta` in the file name)."
             if ($LASTEXITCODE -ne 0) { throw "could not create release $tag" }
           }
           $signature = if ($env:SIGNING_CERT) { '--signed' } else { '--unsigned' }
