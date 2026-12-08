@@ -1,4 +1,4 @@
-﻿# Security policy
+# Security policy
 
 This is a **key generator**: whoever reads the phrase reads the money. Treat every bug report
 about derivation, entropy or export as security-relevant.
@@ -6,7 +6,7 @@ about derivation, entropy or export as security-relevant.
 ## Supported versions
 
 `0.6.x` — the current release line. It is the first line whose key derivation can run on the Zeta
-backend as well as on the Rust core (`npm run keypair:zeta`, see "The Zeta derivation path" below);
+backend as well as on the Rust core (`npm run keypair:web:dev:zeta`, see "The Zeta derivation path" below);
 `0.5.x` is the previous line and stays supported. Every earlier build was a test-channel artefact of
 the same project.
 
@@ -55,7 +55,7 @@ tests).
   the private key in BIP-32 `CKDpriv`, address derivation and BRC-42 ECDH. PBKDF2/HMAC/SHA-512 —
   i.e. mnemonic → seed — are data-independent and fine. ECDSA signing (`n_inv_fast`) is
   variable-time too; this app never signs. See `core-zeta/README.md` for the per-function split.
-- **The Zeta path is the derivation now, Rust is the check.** `npm run keypair:zeta` hashes the
+- **The Zeta path is the derivation now, Rust is the check.** `npm run keypair:web:dev:zeta` hashes the
   phrase, derives the record and formats `xprv`/`xpub`/address on Zeta (`mz_bip39_seed`,
   `mz_derive_key`); Rust derives the same thing and all six fields must agree or nothing is shown.
   The Zeta buffer lives in a second WebAssembly instance in the same page as the UI, it is wiped after
@@ -97,7 +97,7 @@ stub. What each side owns:
 | suffix scan (up to 2 000 rows)             | yes                          | **yes** (`mz_ecdh_range`)                 |
 | backup / vault files                       | yes (permanently, see below) | no                                        |
 
-How the app uses it (`npm run keypair:zeta`): Zeta hashes the phrase, derives the key record and
+How the app uses it (`npm run keypair:web:dev:zeta`): Zeta hashes the phrase, derives the key record and
 formats `xprv`, `xpub` and the address itself, and derives the single BRC-42 payment key
 (`shared`, `tweak`, payment point, both addresses). Rust derives the same thing from the same phrase
 and the two are compared field by field — six fields for the card key, seven for the payment key. The

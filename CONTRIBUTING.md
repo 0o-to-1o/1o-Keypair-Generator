@@ -41,15 +41,17 @@ Requirements:
 
 ```bash
 npm install
-npm run dev            # the page in the browser (Vite, Rust WASM backend)
-npm run keypair:zeta   # the same page with VITE_KEYPAIR_BACKEND=zeta — builds both modules first
-npm run desktop:dev    # the same page inside the Tauri shell
+npm run keypair:web:dev:rust   # the page in the browser, Rust backend
+npm run keypair:module:zeta    # once: the Zeta module (long — see below)
+npm run keypair:web:dev:zeta   # the same page on the Zeta backend
+npm run keypair:desktop:dev:zeta
 ```
 
-`npm run keypair:zeta` always rebuilds the **Rust** module too: the Zeta path asks Rust for
-`derive_from_seed`, so a stale Rust artefact turns the switch into "unknown operation". Expect the
-first Zeta build to take a long time — `zetac` needs ~90 minutes on this 40 k-line unit — and
-`--no-build` to reuse an existing `public/zeta/keypair_generator.wasm`.
+`keypair:web:dev:zeta` builds nothing by itself: without `public/zeta/keypair_generator.wasm` it stops
+with the command that makes it. The Zeta path also asks Rust for `derive_from_seed`, so a stale Rust
+artefact turns the switch into "unknown operation" — `npm run keypair:web:build:zeta` and the desktop
+builds always build the Rust wasm first. Expect the first Zeta build to take a long time — `zetac`
+needs about 90 minutes in WSL on this 40 k-line unit.
 
 ## Before you open a pull request
 

@@ -1,4 +1,4 @@
-﻿# Review guide
+# Review guide
 
 A reading order for someone who wants to check this app rather than use it. Everything that can be
 wrong about "where does a wallet's key come from" is in `core-rust/`; everything else is plumbing.
@@ -79,7 +79,7 @@ These are the places where a design decision was made, not just code written:
   compiler or `secp256k1` make, `String`s (mnemonic, passphrase, xprv, WIF), and everything that
   crosses into JavaScript — a JS string cannot be wiped. See `SECURITY.md`, "Out of scope".
 - **The seed can come from a second backend, and every derivation checks it.**
-  `VITE_KEYPAIR_BACKEND=zeta` (`npm run keypair:zeta`) sends the mnemonic through the Zeta module
+  `VITE_KEYPAIR_BACKEND=zeta` (`npm run keypair:web:dev:zeta`) sends the mnemonic through the Zeta module
   (`src/services/zeta-backend.ts`), then derives **twice** — once from the Zeta seed, once from the
   phrase on Rust — and throws with both addresses if they differ, instead of showing either. The
   reason to keep it is the check, not the speed: it is the only place where two independent

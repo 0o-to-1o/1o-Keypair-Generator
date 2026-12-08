@@ -235,12 +235,12 @@ export function isShellAvailable(): boolean {
 }
 
 /**
- * Which implementation hashes the BIP-39 seed.
+ * Which implementation derives.
  *
- * `rust` is production: one binary, one implementation. `zeta` is a **dev switch** (`npm run
- * keypair:zeta`, i.e. `VITE_KEYPAIR_BACKEND=zeta`) that takes the seed from the Zeta WebAssembly
- * module and the curve arithmetic from Rust, and compares the two results on every derivation. It
- * exists to find out whether Zeta agrees with Rust on real phrases — not to ship.
+ * `rust` and `zeta` are **both** product paths: every target ships twice (`…-rust`, `…-zeta`), and
+ * the switch is baked in at build time (`VITE_KEYPAIR_BACKEND`, set by `scripts/with-backend.mjs` —
+ * e.g. `npm run keypair:desktop:portable:zeta`). On `zeta` the seed, the key record and the payment
+ * keys come from the Zeta module, and every value is compared with the Rust one before it is shown.
  */
 export type SeedBackend = 'rust' | 'zeta';
 

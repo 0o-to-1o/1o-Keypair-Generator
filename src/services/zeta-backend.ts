@@ -231,7 +231,7 @@ async function load(): Promise<ZetaExports> {
     if (!response.ok) {
       throw new ZetaUnavailable(
         `the Zeta module is missing (${response.status} ${response.statusText}). ` +
-          'Build it with `npm run zeta:wasm`, or start the app with `npm run keypair:zeta`.',
+          'Build it with `npm run keypair:module:zeta`, or start the app with `npm run keypair:web:dev:zeta`.',
       );
     }
     const module = await WebAssembly.compile(await response.arrayBuffer());

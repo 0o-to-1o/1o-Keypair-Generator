@@ -3,7 +3,7 @@
 `core-rust/` is the production implementation. `core-zeta/` vendors the Zeta cryptography and
 derivation code; the native parity test pins it against Rust and an independent oracle, and one
 step of it — **BIP-39 mnemonic → seed** — is now callable from the app as a dev backend
-(`npm run keypair:zeta`, module in `public/zeta/`). Everything else in the app stays on Rust.
+(`npm run keypair:web:dev:zeta`, module in `public/zeta/`). Everything else in the app stays on Rust.
 
 **Security gate — and what it actually covers.** The parity suite proves _output_ correctness only; it
 says nothing about timing. Measured against the vendored code:
@@ -142,8 +142,9 @@ differ — the cross-check is what makes the variable-time path acceptable for n
 ### Trying it from the app
 
 ```sh
-npm run keypair:zeta          # builds the module if needed, then `vite` with the switch on
-npm run keypair:zeta -- --no-build
+npm run keypair:module:zeta    # builds public/zeta/keypair_generator.wasm (long)
+npm run keypair:web:dev:zeta   # `vite` with the switch on, current branch
+npm run keypair:test:zeta      # the same on the test branch (clean tree required)
 ```
 
 With `VITE_KEYPAIR_BACKEND=zeta` the seed, the key record (`xprv`, `xpub`, address, depth,
@@ -155,7 +156,7 @@ export for `count` rows, the backup is a file format that other wallets read. Th
 100 % Zeta build would still need, and why, is in
 [NOTICE.md](NOTICE.md#status-what-is-still-missing-for-a-100--zeta-build).
 
-`npm run keypair:dev` (and `:test`, `:stable`, `:prod`) stays on Rust, unchanged.
+`npm run keypair:<channel>:rust` stays on Rust, unchanged.
 
 ## Builds in CI
 

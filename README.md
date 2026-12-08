@@ -43,9 +43,9 @@ binary does not. `:zeta` stops immediately when `public/zeta/keypair_generator.w
 instead of building a binary that cannot derive.
 
 Android needs `npm run android:init` once plus SDK, NDK and Java; Linux desktop needs the Tauri system
-dependencies, macOS needs Xcode's command line tools. `npm run keypair:<dev|test|stable|prod>` switches
-to that branch and starts the web app (clean tree required). CI builds the test channel on a push to
-`test` and publishes `test-v<version>`; the version lives in `package.json`.
+dependencies, macOS needs Xcode's command line tools. `npm run keypair:<dev|test|stable|prod>:<rust|zeta>`
+switches to that branch and starts the web app there (clean tree required). CI builds the test channel
+on a push to `test` and publishes `test-v<version>`; the version lives in `package.json`.
 
 ## Test
 
