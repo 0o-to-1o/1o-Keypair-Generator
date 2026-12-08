@@ -15,15 +15,22 @@
  *    0o repo) SmartScreen keeps warning: Windows cannot verify who we are. `signtool verify /pa`
  *    passes on machines that trust the certificate, and nothing else changes.
  *
- * Certificate lookup, first hit wins (same conventions as 1o Studio, so one environment serves both):
- *   1. `--cert <file.pfx>`
- *   2. `$env:SIGNING_CERT_PATH`
- *   3. `$env:SIGNING_CERT` — the `.pfx` as Base64 (CI variable; unpacked into a temp file)
- *   4. `<repo>/tmp-secret/WINDOWS_CERT.pfx` — this project's own host secret (gitignored)
- *   5. `<repo>/../0o/tmp-secret/WINDOWS_CERT.pfx` — the monorepo's shared host secret
+ * Certificate lookup — **two routes**, the first one is the one to prefer:
  *
- * Password: `--cert-pass <pw>`, else `$env:SIGNING_CERT_PASSWORD`, else a `WINDOWS_CERT_PASSWORD`
- * file next to the certificate. Never asked interactively — an unattended build would hang.
+ *  1. **Store, by thumbprint** — `--thumbprint <hex>` or `$env:SIGNING_CERT_THUMBPRINT`, with
+ *     `--machine` / `$env:SIGNING_CERT_MACHINE=1` for the machine store. `signtool sign /sha1 …`
+ *     needs **no password and no key file**: the private key never leaves the store, nothing lands
+ *     on a command line another local user could read, nothing is written to the temp directory.
+ *     CI uses this route — `build-test.yml` imports the PFX and passes the thumbprint.
+ *  2. **PFX file** — `--cert <file.pfx>` or `$env:SIGNING_CERT_PATH`, or `$env:SIGNING_CERT` (the
+ *     `.pfx` as Base64, unpacked into the user temp directory). Password: `--cert-pass <pw>`, else
+ *     `$env:SIGNING_CERT_PASSWORD`, else a `WINDOWS_CERT_PASSWORD` file next to the certificate.
+ *     `signtool` takes that password as a **command-line argument** here, which is visible to other
+ *     local users while the call runs — that is the reason route 1 exists.
+ *
+ * **Where the material lives is not part of this file.** Set the environment or pass a path; the
+ * script knows no repository-relative secret directory, so it cannot become a map of a disk.
+ * Never asked interactively — an unattended build would hang.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,6 +43,7 @@ import { findSignTool } from './lib/signtool.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 
+const has = name => args.includes(`--${name}`);
 const readArg = name => {
   const index = args.indexOf(`--${name}`);
   if (index === -1) return undefined;
@@ -47,9 +55,11 @@ const readArg = name => {
   return value;
 };
 
-const target = args.filter(arg => !arg.startsWith('--'))[0];
+const target = args.find((arg, index) => !arg.startsWith('--') && !(args[index - 1] ?? '').startsWith('--'));
 if (!target) {
-  console.error('usage: node scripts/sign-windows.mjs <file.exe> [--cert <file.pfx>] [--cert-pass <pw>]');
+  console.error(
+    'usage: node scripts/sign-windows.mjs <file.exe> [--thumbprint <hex> [--machine]] [--cert <file.pfx> [--cert-pass <pw>]]',
+  );
   process.exit(2);
 }
 if (!existsSync(target)) {
@@ -61,12 +71,32 @@ if (!existsSync(target)) {
 function unsigned(reason) {
   console.error(`[sign] UNSIGNED — ${reason}`);
   console.error('[sign] Users will see "Unbekannter Herausgeber" (SmartScreen/UAC).');
-  console.error('[sign] Provide a certificate: --cert <pfx>, $env:SIGNING_CERT_PATH, $env:SIGNING_CERT (base64),');
-  console.error('[sign] or place tmp-secret/WINDOWS_CERT.pfx in this repo.');
+  console.error('[sign] Either put the certificate in a store and pass --thumbprint <hex> (no password,');
+  console.error('[sign] no key file), or hand over a file: --cert <pfx> / $env:SIGNING_CERT_PATH.');
   process.exit(1);
 }
 
+// ── The key material ───────────────────────────────────────────────────────────────────────────
 let tempCert = null;
+
+/** The PFX is a private key on disk; it must not survive this process, however it ends. */
+function removeTempCert() {
+  if (!tempCert) return;
+  try {
+    rmSync(tempCert, { force: true });
+  } catch {
+    /* best effort — the file sits in the user temp directory */
+  }
+  tempCert = null;
+}
+process.on('exit', removeTempCert);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(signal, () => {
+    removeTempCert();
+    process.exit(130);
+  });
+}
+
 function resolveCertificate() {
   const explicit = readArg('cert');
   if (explicit) {
@@ -75,20 +105,15 @@ function resolveCertificate() {
   }
   const fromEnv = process.env.SIGNING_CERT_PATH;
   if (fromEnv) {
-    if (!existsSync(fromEnv)) unsigned(`SIGNING_CERT_PATH points at nothing: ${fromEnv}`);
+    if (!existsSync(fromEnv)) unsigned('SIGNING_CERT_PATH points at nothing');
     return resolve(fromEnv);
   }
   const base64 = process.env.SIGNING_CERT;
   if (base64) {
     tempCert = join(tmpdir(), `0o-codesign-${process.pid}-${Date.now()}.pfx`);
-    writeFileSync(tempCert, Buffer.from(base64, 'base64'));
+    // `mode` is honoured on POSIX; on Windows the temp directory is already per user.
+    writeFileSync(tempCert, Buffer.from(base64, 'base64'), { mode: 0o600 });
     return tempCert;
-  }
-  for (const candidate of [
-    join(root, 'tmp-secret', 'WINDOWS_CERT.pfx'),
-    join(root, '..', '0o', 'tmp-secret', 'WINDOWS_CERT.pfx'),
-  ]) {
-    if (existsSync(candidate)) return resolve(candidate);
   }
   return null;
 }
@@ -108,31 +133,49 @@ if (!signTool) {
   process.exit(1);
 }
 
-const certificate = resolveCertificate();
-if (!certificate) unsigned('no code-signing certificate configured');
-const password = resolvePassword(certificate);
-if (!password) {
+const thumbprint = readArg('thumbprint') ?? process.env.SIGNING_CERT_THUMBPRINT;
+const machineStore = has('machine') || process.env.SIGNING_CERT_MACHINE === '1';
+const timestampUrl = 'http://timestamp.digicert.com';
+
+// Only look for a key file when the store route is not taken — otherwise `SIGNING_CERT` would be
+// unpacked to the temp directory for nothing (a private key on disk that nobody needs).
+const certificate = thumbprint ? null : resolveCertificate();
+if (!certificate && !thumbprint) unsigned('no certificate configured and no --thumbprint given');
+
+const password = certificate && !thumbprint ? resolvePassword(certificate) : null;
+if (certificate && !thumbprint && !password) {
   // An unprotected export is legal; an interactive prompt is not (unattended builds would hang).
   console.warn('[sign] no password set (SIGNING_CERT_PASSWORD / --cert-pass) — trying an unprotected key');
 }
 
-const timestampUrl = 'http://timestamp.digicert.com';
-
 try {
-  console.log(`[sign] ${target}`);
-  console.log(`[sign] certificate ${tempCert ? '(unpacked from $env:SIGNING_CERT)' : certificate}`);
+  let signArgs;
 
-  // Arguments as an array: `/f` and `/p` must never be re-split by a shell.
-  const signArgs = ['sign', '/fd', 'SHA256', '/tr', timestampUrl, '/td', 'SHA256', '/f', certificate];
-  if (password) signArgs.push('/p', password);
-  signArgs.push(target);
+  if (thumbprint) {
+    // Route 1: the key stays in the store. No password, no key file, nothing to leak.
+    const hex = thumbprint.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+    if (hex.length < 40) unsigned(`the thumbprint looks truncated (${hex.length} hex characters)`);
+    console.log(`[sign] ${target}`);
+    console.log(`[sign] certificate store${machineStore ? ' (machine)' : ' (user)'} · ${hex}`);
+    signArgs = ['sign', '/fd', 'SHA256', '/tr', timestampUrl, '/td', 'SHA256', '/sha1', hex];
+    if (machineStore) signArgs.push('/sm');
+    signArgs.push(target);
+  } else {
+    console.log(`[sign] ${target}`);
+    console.log(`[sign] certificate ${tempCert ? '(unpacked from $env:SIGNING_CERT)' : certificate}`);
+    console.warn('[sign] note: signtool takes this password as a command-line argument — prefer --thumbprint');
+    signArgs = ['sign', '/fd', 'SHA256', '/tr', timestampUrl, '/td', 'SHA256', '/f', certificate];
+    if (password) signArgs.push('/p', password);
+    signArgs.push(target);
+  }
+
+  // Arguments as an array: nothing is re-split by a shell.
   execFileSync(signTool, signArgs, { stdio: 'inherit' });
-
   execFileSync(signTool, ['verify', '/pa', '/v', target], { stdio: 'inherit' });
   console.log('[sign] signed and verified');
 } catch (error) {
   console.error(`[sign] failed (exit ${error.status ?? 'unknown'})`);
   process.exit(typeof error.status === 'number' ? error.status : 1);
 } finally {
-  if (tempCert) rmSync(tempCert, { force: true });
+  removeTempCert();
 }

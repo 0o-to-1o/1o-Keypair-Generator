@@ -171,7 +171,9 @@ jobs:
 
       # `sign-windows.mjs` verifies with `signtool verify /pa`, and /pa only passes when the
       # certificate is trusted on this machine. The runner starts empty, so the PFX is imported
-      # into the machine root store before the build.
+      # into the machine root store before the build — **and the thumbprint is exported**: from
+      # there the script signs with `signtool sign /sha1`, so the certificate password never
+      # appears in a command line of the runner (`/p` would be readable by any local process).
       - name: trust the signing certificate
         if: env.SIGNING_CERT != ''
         shell: pwsh
@@ -179,7 +181,11 @@ jobs:
           $pfx = Join-Path $env:RUNNER_TEMP 'keygen-signing.pfx'
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT))
           $password = ConvertTo-SecureString $env:SIGNING_CERT_PASSWORD -AsPlainText -Force
-          Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\Root -Password $password | Out-Null
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\Root -Password $password
+          Remove-Item $pfx -Force
+          "SIGNING_CERT_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+          "SIGNING_CERT_MACHINE=1" >> $env:GITHUB_ENV
+          "thumbprint $($cert.Thumbprint) in the machine store — the password stays out of the build"
 
       - name: build the portable binary (signed)
         if: env.SIGNING_CERT != ''
@@ -566,6 +572,7 @@ jobs:
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT))
           $password = ConvertTo-SecureString $env:SIGNING_CERT_PASSWORD -AsPlainText -Force
           Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\Root -Password $password | Out-Null
+          Remove-Item $pfx -Force
 
       - name: publish the release assets
         shell: pwsh
