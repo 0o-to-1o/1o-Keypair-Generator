@@ -20,6 +20,10 @@ The test covers:
   spans several SHA-512 blocks) and Unicode passphrases whose NFKD form differs from what was typed.
 - BIP-32 root and child key derivation, extended keys, addresses, and fingerprints.
 - BRC-42 shared secret, tweak, identity key, and payment address.
+- The suffix scan (`mz_ecdh_range`, five scans in `scans[]` of `chain-cases.json`): counter suffixes,
+  a suffix that carries its own prefix (no nonce slot), the BRC-29 wording, a random segment with a
+  scan starting at 995, and a testnet run. `freeze-scan.mjs` writes their expectations from
+  `core-rust` (`--check` fails on drift), so the module is never its own oracle.
 - Counter and child-address suffixes, optional nonces, and both mainnet and testnet.
 
 `k8`–`k16` pin only the seed against the oracle: the point of those cases is that the passphrase

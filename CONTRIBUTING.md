@@ -69,14 +69,16 @@ If you changed the cryptography, also run the Zeta side — it is an independent
 same derivation and must keep agreeing (see [`core-zeta/README.md`](core-zeta/README.md) and the open
 items in [`core-zeta/TODO.md`](core-zeta/TODO.md)):
 
-| Command                          | What it proves                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run test:zeta`              | 17 corpus cases across Rust, Zeta and a frozen oracle (272 field comparisons)      |
-| `npm run zeta:wasm`              | the module still compiles and links (slow: ~90 min)                                |
-| `npm run check:zeta-wasm`        | the built module reproduces every recorded seed                                    |
-| `npm run derive:zeta`            | the built module derives every recorded public key at its path                     |
-| `npm run indices:zeta -- --wasm` | word indices and checksum come out right through the module                        |
-| `npm run timing:zeta`            | the scalar-multiplication timings — they must stay flat if you claim constant time |
+| Command                                          | What it proves                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `npm run test:zeta`                              | 17 corpus cases across Rust, Zeta and a frozen oracle (272 field comparisons)      |
+| `npm run zeta:wasm`                              | the module still compiles and links (slow: ~90 min)                                |
+| `npm run check:zeta-wasm`                        | the built module reproduces every recorded seed                                    |
+| `npm run derive:zeta`                            | the built module derives every recorded public key at its path                     |
+| `npm run ecdh:zeta`                              | every recorded payment key **and** every row of the five suffix scans              |
+| `node core-zeta/compare/freeze-scan.mjs --check` | the frozen scan rows still match `core-rust`                                       |
+| `npm run indices:zeta -- --wasm`                 | word indices and checksum come out right through the module                        |
+| `npm run timing:zeta`                            | the scalar-multiplication timings — they must stay flat if you claim constant time |
 
 The same checks run in CI for every push to `main` and every pull request
 ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`ci-zeta.yml`](.github/workflows/ci-zeta.yml)).

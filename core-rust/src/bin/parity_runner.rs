@@ -317,6 +317,82 @@ fn chain_line(line: &str, out: &mut impl Write) {
     );
 }
 
+// ── Mode 5: the suffix scan (BRC-42 recovery listing) ────────────────────────────────
+// Input: one JSON request per line —
+//   id, mnemonic, passphrase, path, net, counterpartyPublicKey, prefix, suffixTemplate,
+//   securityLevel, protocolId, random, invoiceFormat ("brc29"|"raw"), from, count, nonceBasePath
+//
+// Output: one line **per row**, because a scan is a list:
+//   id | index | invoice | nonceAddress | publicKey | address
+// (`nonceAddress` is empty when the suffix is not the bare index — see `suffix_is_index`.)
+//
+// This is the oracle for `mz_ecdh_range`: `core-zeta/compare/ecdh.mjs` feeds the frozen rows back
+// into the module, and the app compares Zeta's rows with these at runtime.
+fn ecdh_range_line(line: &str, out: &mut impl Write) {
+    let case: serde_json::Value = match serde_json::from_str(line) {
+        Ok(value) => value,
+        Err(e) => {
+            let _ = writeln!(out, "?|json: {e}");
+            return;
+        }
+    };
+    let text = |key: &str| case[key].as_str().unwrap_or("").to_string();
+    let number = |key: &str, fallback: u64| case[key].as_u64().unwrap_or(fallback);
+    let id = text("id");
+    let request = ecdh::EcdhRangeRequest {
+        mnemonic: text("mnemonic"),
+        passphrase: text("passphrase"),
+        path: text("path"),
+        network: net_of(&text("net")),
+        counterparty_public_key: text("counterpartyPublicKey"),
+        security_level: number("securityLevel", 2) as u8,
+        protocol_id: {
+            let given = text("protocolId");
+            if given.is_empty() {
+                ecdh::BRC29_PROTOCOL_ID.to_string()
+            } else {
+                given
+            }
+        },
+        prefix: text("prefix"),
+        suffix_template: text("suffixTemplate"),
+        random: text("random"),
+        from: number("from", 0) as u32,
+        count: number("count", 10) as u32,
+        invoice_format: match text("invoiceFormat").as_str() {
+            "brc29" => ecdh::InvoiceFormat::Brc29,
+            _ => ecdh::InvoiceFormat::Raw,
+        },
+        nonce_base_path: {
+            let given = text("nonceBasePath");
+            if given.is_empty() {
+                ecdh::DEFAULT_NONCE_BASE_PATH.to_string()
+            } else {
+                given
+            }
+        },
+    };
+    match ecdh::derive_range(&request) {
+        Ok(scan) => {
+            for entry in &scan.entries {
+                let _ = writeln!(
+                    out,
+                    "{}|{}|{}|{}|{}|{}",
+                    id,
+                    entry.index,
+                    entry.invoice,
+                    entry.nonce_address,
+                    entry.public_key,
+                    entry.address
+                );
+            }
+        }
+        Err(e) => {
+            let _ = writeln!(out, "{}|ERROR scan: {e:?}", id);
+        }
+    }
+}
+
 // ── Mode 1: rig protocol (NDJSON in, NDJSON out) ───────────────────────────────────────
 fn rig_result(case: &serde_json::Value, topic: &str) -> Result<String, String> {
     match topic {
@@ -458,6 +534,7 @@ fn main() {
     let fields = mode == "--fields";
     let ecdh = mode == "--ecdh";
     let chain = mode == "--chain";
+    let scan = mode == "--ecdh-range";
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = stdout.lock();
@@ -480,6 +557,10 @@ fn main() {
         }
         if chain {
             chain_line(&line, &mut out);
+            continue;
+        }
+        if scan {
+            ecdh_range_line(&line, &mut out);
             continue;
         }
         match serde_json::from_str::<serde_json::Value>(&line) {

@@ -93,7 +93,7 @@ grep -q '^define .*@main' "$BASE.ir" || {
 # every call after it, which reads like a wrong pointer rather than a full stack.
 "$WASM_LD" --no-entry --allow-undefined \
     --export=main --export=mz_bip39_seed --export=mz_derive_pubkey --export=mz_derive_key \
-    --export=mz_ecdh \
+    --export=mz_ecdh --export=mz_ecdh_range \
     --export=mz_bip39_entropy_to_indices --export=mz_bip39_check_indices \
     --export=runtime_malloc --export=zeta_arena_reset --export=zeta_arena_live \
     --export-memory \

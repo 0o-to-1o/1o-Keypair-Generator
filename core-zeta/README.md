@@ -88,13 +88,15 @@ reproduce its frozen `seedHex` — that is the check that the built artefact, no
 correct.
 
 The ABI is deliberately small, because a raw module has no bindings layer
-([`src/entry.z`](src/entry.z)):
+([`src/abi.z`](src/abi.z)):
 
 ```text
 runtime_malloc(size) -> ptr          zeta_arena_reset()          memory
 mz_bip39_seed(phrase_ptr, phrase_len, pass_ptr, pass_len, out64) -> status
 mz_derive_pubkey(seed_hex_ptr, seed_hex_len, path_ptr, path_len, out33) -> status
 mz_ecdh(seed_hex_ptr, seed_hex_len, path_ptr, path_len, cp_ptr, inv_ptr, inv_len, net, out, cap) -> status
+mz_ecdh_range(seed_hex_ptr, seed_hex_len, path_ptr, path_len, cp_ptr,
+              tpl_ptr, tpl_len, nonce_ptr, nonce_len, first, count, net, out, cap) -> status
 mz_derive_key(seed_hex_ptr, seed_hex_len, path_ptr, path_len, net, out, out_cap) -> status
 mz_bip39_entropy_to_indices(entropy_ptr, entropy_len, out) -> status
 mz_bip39_check_indices(index_ptr, word_count) -> status
@@ -108,13 +110,22 @@ guess.
 The host allocates, writes UTF-8, calls, reads the result back, and overwrites both buffers; the
 module resets its bump allocator per call, and `runtime_free` overwrites. Status `0` is success, `1`
 an empty phrase, `2` an out-of-range argument, `3` a checksum mismatch, `4` a path segment that is
-not a number, `5` a derivation that failed (invalid child), `6` a seed that is not whole hex.
+not a number, `5` a derivation that failed (invalid child), `6` a seed that is not whole hex, `7` a
+buffer that is too small, `8` a counterparty key that is not a compressed point, `9` an invoice
+template without `{i}`, `10` a scan range outside the non-hardened indices.
 
-Carrying the curve costs space: the module is ~1.3 MB (the seed-only build was 113 kB) and reserves
-`--initial-memory=256 MiB`. It also needs a bigger **stack** than `wasm-ld`'s 64 KiB default — see
-`-z stack-size=8388608` in [`build.sh`](build.sh); with the default, the first derivation fails with
-`memory access out of bounds` (and takes every later call with it), which looks like a bad pointer
-rather than a full stack.
+`mz_ecdh_range` is the recovery listing (`deriveEcdhRange`): it takes the invoice as a **template**
+with `{i}` for the row index — the wording is policy and stays in the host, but 2 000 finished
+invoices would be 2 000 buffers for one loop. The identity key and the shared point are computed
+once, so a row is one HMAC, one scalar addition and one multiply. It writes
+`index|nonceAddress|publicKey|address` per line; the nonce address is `<noncePath>/<index>` for every
+row, and the host decides whether to show it.
+
+Carrying the curve costs space: the module is ~1.7 MB (the seed-only build was 113 kB) and reserves
+`--initial-memory=67108864` (64 MiB — the mobile budget, see `TODO.md` P4). It also needs a bigger
+**stack** than `wasm-ld`'s 64 KiB default — see `-z stack-size=8388608` in [`build.sh`](build.sh);
+with the default, the first derivation fails with `memory access out of bounds` (and takes every
+later call with it), which looks like a bad pointer rather than a full stack.
 
 **The derivation itself runs in Zeta.** `mz_derive_pubkey` parses the text path, walks it with
 `root_from_seed`/`ckdpriv_child` and multiplies with `pt_mul_g_tbl`; no Rust is involved in the key

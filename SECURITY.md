@@ -94,7 +94,7 @@ stub. What each side owns:
 | seed → child public key at a path          | yes                          | **yes** (`mz_derive_pubkey`)              |
 | `xprv` / `xpub` / address, depth, fp       | yes                          | **yes** (`mz_derive_key`, record as text) |
 | BRC-42 payment key (one derivation)        | yes                          | **yes** (`mz_ecdh`)                       |
-| suffix scan (up to 2 000 rows)             | yes                          | no                                        |
+| suffix scan (up to 2 000 rows)             | yes                          | **yes** (`mz_ecdh_range`)                 |
 | backup / vault files                       | yes (permanently, see below) | no                                        |
 
 How the app uses it (`npm run keypair:zeta`): Zeta hashes the phrase, derives the key record and
@@ -104,6 +104,12 @@ and the two are compared field by field — six fields for the card key, seven f
 **Zeta** record is what the page shows. A disagreement throws instead of displaying either. There is
 **no** silent fallback to Rust-only.
 
+The suffix scan (the recovery listing) works the same way one level up: the invoice **template** is
+composed in the page, `mz_ecdh_range` substitutes the row index, and each row's index, invoice, nonce
+address, public key and address must equal Rust's. The invoice comparison is deliberate — the wording
+(BRC-29 versus `prefix/suffix`) lives on the JS side, so the cross-check covers the composer as well
+as the arithmetic.
+
 Guarantees behind it, run in CI on both modules:
 
 - `npm run test:zeta` — 17 corpus cases, every field across Rust, Zeta and a frozen oracle;
@@ -111,8 +117,9 @@ Guarantees behind it, run in CI on both modules:
 - `npm run derive:zeta` — the built module derives every recorded public key **and the whole key
   record** (xprv, xpub, address, depth, fingerprint) at its path;
 - `npm run ecdh:zeta` — the built module derives every recorded payment key (shared secret, tweak,
-  payment address, counterparty address);
-- `npm run indices:zeta -- --wasm` — word indices and checksum come out right through the module.
+  payment address, counterparty address) **and every row of the five recorded suffix scans**;
+- `npm run indices:zeta -- --wasm` — word indices and checksum come out right through the module;
+- `node core-zeta/compare/freeze-scan.mjs --check` — the frozen scan rows still match `core-rust`.
 
 **Known limitation, measured:** Zeta's scalar multiplication branches on secret digits. With a
 quiet-machine protocol (warm-up, minimum of 5 rounds, minimum over 3 runs) `npm run timing:zeta` shows

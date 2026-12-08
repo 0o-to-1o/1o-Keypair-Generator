@@ -1035,6 +1035,390 @@ fn mz_ecdh(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, c
     return MZ_OK;
 }
 
+// ── Suffix scan: the BRC-42 recovery listing ──────────────────────────────────────────────────
+//
+// One identity key, one counterparty, one invoice **per suffix**. This is how a lost payment is
+// recovered: the suffixes are an index, so they can be walked instead of remembered.
+//
+// Like `mz_ecdh` the invoice text stays the caller's business — but here it arrives as a
+// **template**: `{i}` is replaced by the row index *inside* the module, because 2 000 finished
+// invoices would be 2 000 buffers on the wire for one derivation loop. Whether that template reads
+// `2-<level>-<protocol>-<prefix> {i}` (BRC-29) or `<prefix>/{i}` (our raw form) is still policy and
+// never enters this function.
+//
+// Cost is bounded: the identity key and the shared point are computed **once**, so a row is one
+// HMAC, one scalar addition and one point multiplication — `brc42_tweak` would repeat the ECDH per
+// row, which is why the shared point is passed to `mz_tweak_from` here.
+//
+// Writes one line per row:
+//
+//   <index>|<nonce address>|<public key 66 hex>|<address>
+//
+// The nonce address is the key in slot `<noncePath>/<index>` (the input side of the row). It is
+// **always** derived; the host blanks it when the suffix is not the bare index — that rule lives in
+// one place (`suffix_is_index` in `core-rust/src/ecdh.rs`) and does not belong in here.
+//
+// Status: the codes of `mz_ecdh`, plus 9 = the template carries no `{i}`, 10 = the row range leaves
+// the non-hardened BIP32 indices.
+fn mz_be64_put(buf: i64, off: i64, v: i64) -> i64 {
+    let mut b: i64 = 0;
+    while b < 8 {
+        mem_set8(buf, off + b, (v >> (56 - 8 * b)) & 0xFF);
+        b = b + 1;
+    }
+    return off + 8;
+}
+
+// Walks `path` from the given parent key and writes 64 bytes into `dst`: private key at 0, chain code
+// at 32 — the layout `ckdpriv_child` already produces, so a caller reads it back with `p8_from_buf`
+// and `mz_be64`. `scratch` is a 64-byte buffer. Returns 0, or 4 (a segment is not a number) / 5 (a
+// step failed).
+fn mz_walk_path(k: P8, cc0: i64, cc1: i64, cc2: i64, cc3: i64, path_buf: i64, path_len: i64, scratch: i64, dst: i64) -> i64 {
+    let mut steps: [i64; 16] = [0; 16];
+    let mut n: i64 = 0;
+    let mut digits: i64 = 0;
+    let mut idx: i64 = 0;
+    let mut j: i64 = 0;
+    if path_len > 0 {
+        let c0: i64 = mem_get8(path_buf, 0);
+        if c0 == 109 {
+            j = 1;
+        }
+        if c0 == 77 {
+            j = 1;
+        }
+    }
+    while j < path_len {
+        let c: i64 = mem_get8(path_buf, j);
+        let mut is_digit: i64 = 0;
+        if c >= 48 {
+            if c <= 57 {
+                is_digit = 1;
+            }
+        }
+        if is_digit == 1 {
+            idx = idx * 10 + (c - 48);
+            digits = digits + 1;
+            j = j + 1;
+        } else {
+            let mut hardened: i64 = 0;
+            if c == 39 {
+                hardened = 1;
+            }
+            if c == 104 {
+                hardened = 1;
+            }
+            if c == 72 {
+                hardened = 1;
+            }
+            if digits > 0 {
+                if hardened == 1 {
+                    idx = idx + 0x80000000;
+                }
+                if n > 15 {
+                    return MZ_ARGUMENT_RANGE;
+                }
+                steps[n] = idx;
+                n = n + 1;
+                idx = 0;
+                digits = 0;
+            } else {
+                if c != 47 {
+                    return 4;
+                }
+            }
+            j = j + 1;
+        }
+    }
+    if digits > 0 {
+        if n > 15 {
+            return MZ_ARGUMENT_RANGE;
+        }
+        steps[n] = idx;
+        n = n + 1;
+    }
+
+    let mut priv: P8 = k;
+    let mut a0: i64 = cc0;
+    let mut a1: i64 = cc1;
+    let mut a2: i64 = cc2;
+    let mut a3: i64 = cc3;
+    let mut i: i64 = 0;
+    while i < n {
+        if ckdpriv_child(a0, a1, a2, a3, priv, steps[i], scratch) != 0 {
+            return 5;
+        }
+        priv = p8_from_buf(scratch, 0);
+        a0 = mz_be64(scratch, 32);
+        a1 = mz_be64(scratch, 40);
+        a2 = mz_be64(scratch, 48);
+        a3 = mz_be64(scratch, 56);
+        i = i + 1;
+    }
+    n_to32(priv, dst, 0);
+    mz_be64_put(dst, 32, a0);
+    mz_be64_put(dst, 40, a1);
+    mz_be64_put(dst, 48, a2);
+    mz_be64_put(dst, 56, a3);
+    return 0;
+}
+
+// `{i}` → the row index, written into `dst`. Returns the new length, or -1 when the template has no
+// placeholder — the host appends one (`suffix_template` in `core-rust/src/ecdh.rs`), so a missing
+// `{i}` is a caller bug and must not silently derive the same address 2 000 times.
+fn mz_fill_index(dst: i64, cap: i64, tpl: i64, length: i64, index: i64) -> i64 {
+    let mut n: i64 = 0;
+    let mut i: i64 = 0;
+    let mut found: i64 = 0;
+    while i < length {
+        let c: i64 = mem_get8(tpl, i) & 0xFF;
+        let mut is_open: i64 = 0;
+        if c == 123 {
+            if i + 2 < length {
+                if (mem_get8(tpl, i + 1) & 0xFF) == 105 {
+                    if (mem_get8(tpl, i + 2) & 0xFF) == 125 {
+                        is_open = 1;
+                    }
+                }
+            }
+        }
+        if is_open == 1 {
+            n = mz_put_dec(dst, n, cap, index);
+            i = i + 3;
+            found = 1;
+        } else {
+            n = mz_put(dst, n, cap, c);
+            i = i + 1;
+        }
+    }
+    if found == 0 {
+        return -1;
+    }
+    return n;
+}
+
+// The tweak of one invoice when the shared point is already known: `HMAC-SHA256(shared33, invoice)`.
+// (`brc42_tweak` does the same after computing the ECDH itself — correct for one row, wasteful for
+// a scan.)
+fn mz_tweak_from(shared33: i64, inv: i64, invlen: i64) -> P8 {
+    return hmac_sha256(shared33, 33, inv, invlen);
+}
+
+fn mz_ecdh_range(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, cp33: i64, tpl_buf: i64, tpl_len: i64, nonce_buf: i64, nonce_len: i64, first: i64, count: i64, net: i64, out_buf: i64, out_cap: i64) -> i64 {
+    if seed_hex_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if path_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if cp33 == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if tpl_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if nonce_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if out_buf == 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len < 32 {
+        return 6;
+    }
+    if seed_hex_len > 128 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if seed_hex_len % 2 != 0 {
+        return 6;
+    }
+    if tpl_len <= 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if nonce_len <= 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if count <= 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    // The per-call ceiling the 0o recovery work settled on (`SCAN_MAX` in core-rust).
+    if count > 2000 {
+        return 10;
+    }
+    if first < 0 {
+        return 10;
+    }
+    // An index past 2^31−1 is a hardened child, not a counter — address derivation never uses one.
+    if first + count - 1 > 0x7FFFFFFF {
+        return 10;
+    }
+    if net < 0 {
+        return MZ_ARGUMENT_RANGE;
+    }
+    if net > 1 {
+        return MZ_ARGUMENT_RANGE;
+    }
+
+    let slen: i64 = seed_hex_len / 2;
+    let seed: i64 = runtime_malloc(slen + 8);
+    let mut i: i64 = 0;
+    while i < slen {
+        let hi: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(seed_hex_buf, 2 * i + 1));
+        if hi < 0 {
+            return 6;
+        }
+        if lo < 0 {
+            return 6;
+        }
+        mem_set8(seed, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+
+    let mut w: [i64; 8] = [0; 8];
+    i = 0;
+    while i < 8 {
+        let o: i64 = i * 8;
+        let mut b0: i64 = 0;
+        let mut b1: i64 = 0;
+        let mut b2: i64 = 0;
+        let mut b3: i64 = 0;
+        let mut b4: i64 = 0;
+        let mut b5: i64 = 0;
+        let mut b6: i64 = 0;
+        let mut b7: i64 = 0;
+        if o < slen {
+            b0 = mem_get8(seed, o) & 0xFF;
+        }
+        if o + 1 < slen {
+            b1 = mem_get8(seed, o + 1) & 0xFF;
+        }
+        if o + 2 < slen {
+            b2 = mem_get8(seed, o + 2) & 0xFF;
+        }
+        if o + 3 < slen {
+            b3 = mem_get8(seed, o + 3) & 0xFF;
+        }
+        if o + 4 < slen {
+            b4 = mem_get8(seed, o + 4) & 0xFF;
+        }
+        if o + 5 < slen {
+            b5 = mem_get8(seed, o + 5) & 0xFF;
+        }
+        if o + 6 < slen {
+            b6 = mem_get8(seed, o + 6) & 0xFF;
+        }
+        if o + 7 < slen {
+            b7 = mem_get8(seed, o + 7) & 0xFF;
+        }
+        w[i] = (b0 << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7;
+        i = i + 1;
+    }
+
+    // Counterparty point.
+    let cpb: i64 = runtime_malloc(40);
+    i = 0;
+    while i < 33 {
+        mem_set8(cpb, i, mem_get8(cp33, i));
+        i = i + 1;
+    }
+    let cprefix: i64 = mem_get8(cpb, 0);
+    if cprefix != 2 {
+        if cprefix != 3 {
+            return MZ_BAD_POINT;
+        }
+    }
+    let cp: Pt = pt_decompress(p8_from_buf(cpb, 1), cprefix - 2);
+
+    let r: Q8 = root_from_seed(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], slen);
+    let st: i64 = runtime_malloc(64);
+    let ident: i64 = runtime_malloc(64);
+    let nbase: i64 = runtime_malloc(64);
+
+    let rst: i64 = mz_walk_path(root_key(r), root_chaincode_0(r), root_chaincode_1(r), root_chaincode_2(r), root_chaincode_3(r), path_buf, path_len, st, ident);
+    if rst != 0 {
+        return rst;
+    }
+    let own: P8 = p8_from_buf(ident, 0);
+    let nst: i64 = mz_walk_path(root_key(r), root_chaincode_0(r), root_chaincode_1(r), root_chaincode_2(r), root_chaincode_3(r), nonce_buf, nonce_len, st, nbase);
+    if nst != 0 {
+        return nst;
+    }
+
+    let own_q: Pt = pj_to_affine(pj_mul_g_ct(own));
+    let shared_q: Pt = ecdh_point(own, cp);
+    let shb: i64 = runtime_malloc(40);
+    pubkey33_bytes(shb, shared_q);
+    // The invoice template plus the widest index (10 digits) and the terminator.
+    let invb: i64 = runtime_malloc(tpl_len + 16);
+
+    let mut netcode: i64 = 0;
+    if net == 1 {
+        netcode = 1;
+    }
+
+    let pb: i64 = runtime_malloc(40);
+    let npriv: P8 = p8_from_buf(nbase, 0);
+    let ncc0: i64 = mz_be64(nbase, 32);
+    let ncc1: i64 = mz_be64(nbase, 40);
+    let ncc2: i64 = mz_be64(nbase, 48);
+    let ncc3: i64 = mz_be64(nbase, 56);
+
+    let mut p: i64 = 0;
+    let mut row: i64 = 0;
+    while row < count {
+        let index: i64 = first + row;
+        let invlen: i64 = mz_fill_index(invb, tpl_len + 16, tpl_buf, tpl_len, index);
+        if invlen < 0 {
+            return 9;
+        }
+        if invlen >= tpl_len + 16 {
+            return MZ_OUTPUT_SMALL;
+        }
+
+        let t: P8 = mz_tweak_from(shb, invb, invlen);
+        let pay_q: Pt = pj_to_affine(pj_add_mixed_f(pj_mul_g_ct(t), own_q));
+
+        // The input side: the nonce slot for this index, one non-hardened child of the base.
+        if ckdpriv_child(ncc0, ncc1, ncc2, ncc3, npriv, index, st) != 0 {
+            return 5;
+        }
+        let slot_q: Pt = pj_to_affine(pj_mul_g_ct(p8_from_buf(st, 0)));
+
+        p = mz_put_dec(out_buf, p, out_cap, index);
+        p = mz_put(out_buf, p, out_cap, 124);
+        p = mz_put_addr(out_buf, p, out_cap, public_key_address(slot_q, netcode));
+        p = mz_put(out_buf, p, out_cap, 124);
+        pubkey33_bytes(pb, pay_q);
+        p = mz_put_hex(out_buf, p, out_cap, pb, 33);
+        p = mz_put(out_buf, p, out_cap, 124);
+        p = mz_put_addr(out_buf, p, out_cap, public_key_address(pay_q, netcode));
+        p = mz_put(out_buf, p, out_cap, 10);
+        if p < 0 {
+            return MZ_OUTPUT_SMALL;
+        }
+        if p >= out_cap {
+            return MZ_OUTPUT_SMALL;
+        }
+        row = row + 1;
+    }
+    mem_set8(out_buf, p, 0);
+
+    i = 0;
+    while i < slen + 8 {
+        mem_set8(seed, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 64 {
+        mem_set8(st, i, 0);
+        mem_set8(ident, i, 0);
+        mem_set8(nbase, i, 0);
+        i = i + 1;
+    }
+    return MZ_OK;
+}
+
 // Entropy (16/20/24/28/32 bytes) → 11-bit word **indices**, one per two bytes big-endian at `out`.
 //
 // No wordlist is involved, on purpose: the host maps index → word with whatever list it holds —

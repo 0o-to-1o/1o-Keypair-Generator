@@ -5,8 +5,10 @@ test and the trap that cost time the first time round. Context and the why are i
 [NOTICE.md](NOTICE.md); the measurement protocol is in [README.md](README.md).
 
 Status: the **card key** (seed → path → point → `xprv`/`xpub`/address → depth/fingerprint) is derived
-by Zeta and verified against the parity corpus. The **payment keys** (ECDH/BRC-42, suffix scan) are
-still Rust, and Zeta's scalar code is not constant-time. Those two are the open work.
+by Zeta and verified against the parity corpus. The **payment keys** are Zeta as well — the single
+BRC-42 derivation (`mz_ecdh`) and the suffix scan (`mz_ecdh_range`). What is left is Zeta's
+constant-time story: the scalar code still branches on secret digits (P1 covers the paths the app
+uses, not the vendored library as a whole).
 
 ---
 
@@ -97,21 +99,35 @@ In the app: `api.deriveEcdh` computes Rust **and** Zeta and compares all seven f
 (`src/services/keypair-api.ts`); the object shown is the Rust one, because it carries the WIFs, which
 are an encoding and not a derivation. `src/services/zeta-backend.ts` gained `deriveEcdhRecord`.
 
-**Still on Rust: the suffix scan.** `deriveEcdhRange` walks up to 2 000 rows; the seed and the shared
-secret are computed once and each row is a HMAC + scalar add + one multiply. Porting it means the same
-record for `count` rows — worth doing, but it is a separate export and a separate corpus case.
+## P2b — The suffix scan on Zeta — **DONE**
 
-Today: `deriveEcdh`, `deriveEcdhRange` in `core-rust/src/ecdh.rs` (two secret-scalar multiplications
-and an inversion per row). Moving them needs three things in this order:
+`mz_ecdh_range(seed, path, cp33, tpl, tplLen, noncePath, nonceLen, first, count, net, out, cap)` in
+`src/abi.z` is the recovery listing: one payment address per suffix, up to the 2 000-row ceiling.
 
-1. seed-based twins of the entry points (`deriveEcdhFromSeed`, `deriveEcdhRangeFromSeed`) — the
-   phrase is currently hashed inside the core;
-2. `mz_ecdh` / `mz_brc42` exports in `src/entry.z` returning the same record shape as `mz_derive_key`
-   (text `key=value`, documented status codes, buffers wiped in a `finally`);
-3. corpus cases for both in `compare/chain-cases.json` **plus** the comparison in
-   `src/services/keypair-api.ts` (never trust the Zeta value on its own).
+The invoice problem was the interesting one. `mz_ecdh` takes a **finished** invoice because the
+wording is policy — but a scan would need 2 000 finished invoices for one derivation loop. So the
+scan takes a **template**: `{i}` is replaced by the row index _inside_ the module. Whether that
+template reads `2-<level>-<protocol>-<prefix> {i}` (BRC-29) or `<prefix>/{i}` (our raw form), and
+whether a random segment follows, is decided by the host — the template arrives complete.
 
-**Do not start before P1.** Today ECDH on Zeta would trade a security property for a checkbox.
+Cost: the identity key and the shared point are computed **once**. `brc42_tweak` would repeat the ECDH
+on every call, so the row uses `mz_tweak_from(shared33, invoice)` — one HMAC, one scalar addition, one
+multiply per row. The nonce slot `<noncePath>/<index>` is one non-hardened child per row.
+
+- `src/ecdh_range_check.z` (native) prints the rows for five corpus scans; **every row identical** to
+  `core-rust/src/ecdh.rs`, including the testnet case, a 5-level path, a scan starting at 995, a BRC-29
+  invoice and one without a nonce slot.
+- `compare/freeze-scan.mjs` freezes those rows from core-rust into `chain-cases.json`
+  (`scans[].expected.rows`) and can `--check` for drift — the module is never its own oracle.
+- `compare/ecdh.mjs` (`npm run ecdh:zeta`) runs the same scans through the built module.
+- In the app: `api.deriveEcdhRange` composes the template, calls `deriveEcdhRangeRecord`, and compares
+  index, invoice, nonce address, public key and address per row — the invoice comparison is what
+  catches a drift in the composer, which lives on the JS side.
+
+**Decision — the nonce address:** Zeta derives `<noncePath>/<index>` for every row; whether the row
+_shows_ it stays with the host (`suffixIsIndex`, the rule of `suffix_is_index` in core-rust). A suffix
+like `7/[i]` names no nonce slot, and a row must show nothing rather than an address that belongs to a
+different idea. Keeping that rule in one place beats deriving it in two.
 
 ## P3 — `deriveRange` through the key record — **DONE**
 

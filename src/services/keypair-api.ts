@@ -9,7 +9,7 @@
  * build cannot drift apart: only `invoke('…')` versus `call('…', json)` differs.
  */
 import { invoke } from '@tauri-apps/api/core';
-import { bip39SeedHex, deriveEcdhRecord, deriveKeyRecord } from './zeta-backend.ts';
+import { bip39SeedHex, deriveEcdhRangeRecord, deriveEcdhRecord, deriveKeyRecord } from './zeta-backend.ts';
 
 export type Network = 'mainnet' | 'testnet';
 export type ExportFormat = 'HD' | 'NON-HD' | 'vault';
@@ -484,6 +484,43 @@ async function deriveThroughSeed(request: CommonRequest, seed: string): Promise<
   return fromZeta;
 }
 
+/**
+ * The composed invoice with `{i}` still in it — the template `mz_ecdh_range` substitutes into.
+ *
+ * Mirrors `compose_invoice` / `compose_raw_invoice` / `with_extras` in `core-rust/src/ecdh.rs`; the
+ * wording is policy and therefore stays on this side, exactly as it does for `deriveEcdh`. A drift
+ * between the two cannot go unnoticed: every row's invoice is compared with Rust's.
+ */
+function invoiceTemplate(request: EcdhRangeRequest, suffixTemplate: string): string {
+  const prefix = request.prefix.trim();
+  const suffix = suffixTemplate.trim();
+  let invoice: string;
+  if ((request.invoiceFormat ?? 'brc29') === 'raw') {
+    invoice = prefix === '' ? suffix : `${prefix}/${suffix}`;
+  } else {
+    const keyId = [prefix, suffix].filter(part => part !== '').join(' ');
+    invoice = `${request.securityLevel}-${request.protocolId.trim()}-${keyId}`;
+  }
+  const random = (request.random ?? '').trim();
+  return random === '' ? invoice : `${invoice}/${random}`;
+}
+
+/** The invoice of one row: `{i}` → index (the random segment is already part of the template). */
+function suffixInvoice(template: string, index: number): string {
+  return template.split('{i}').join(String(index));
+}
+
+/**
+ * `true` when the suffix carries nothing but the index (`7`, `[7]`) — the rule of
+ * `suffix_is_index` in `core-rust/src/ecdh.rs`. Only then is the suffix the nonce itself, and only
+ * then does the row's nonce address mean anything: Zeta derives it for every row, this decides
+ * whether it is shown.
+ */
+function suffixIsIndex(suffix: string, index: number): boolean {
+  const bare = suffix.trim().replace(/^\[+/, '').replace(/\]+$/, '');
+  return bare === String(index);
+}
+
 async function deriveRangeThroughSeed(request: RangeRequest, seed: string): Promise<RangeAddresses> {
   const seedRequest: SeedRangeRequest = {
     seedHex: seed,
@@ -580,9 +617,58 @@ export const api = {
     return fromRust;
   },
 
-  /** A suffix scan — one payment address per suffix, for recovering a lost payment. */
-  deriveEcdhRange(request: EcdhRangeRequest): Promise<EcdhRangeAddresses> {
-    return backend().deriveEcdhRange(request);
+  /**
+   * A suffix scan — one payment address per suffix, for recovering a lost payment.
+   *
+   * On `zeta` every row is computed twice: the invoice **template** is composed here (the wording is
+   * policy, exactly as for `deriveEcdh`) and `mz_ecdh_range` substitutes the index, derives the
+   * payment key and the nonce slot. The rows are compared with Rust's — index, nonce address, public
+   * key, address **and** the invoice, so a drift in the composer shows up as well as one in the
+   * arithmetic. The object returned is the Rust one: it holds the WIFs, which are an encoding.
+   */
+  async deriveEcdhRange(request: EcdhRangeRequest): Promise<EcdhRangeAddresses> {
+    const fromRust = await backend().deriveEcdhRange(request);
+    if (seedBackend() !== 'zeta') return fromRust;
+
+    const seed = await bip39SeedHex(request.mnemonic, request.passphrase);
+    const template = invoiceTemplate(request, fromRust.suffixTemplate);
+    const rows = await deriveEcdhRangeRecord(
+      seed,
+      request.path,
+      fromRust.counterpartyPublicKey,
+      template,
+      fromRust.nonceBasePath,
+      request.from,
+      fromRust.limit,
+      request.network === 'testnet' ? 1 : 0,
+    );
+    if (rows.length !== fromRust.entries.length) {
+      throw new Error(
+        `Zeta produced ${rows.length} scan row(s) where Rust produced ${fromRust.entries.length}. ` +
+          'Refusing to show a recovery listing from either side.',
+      );
+    }
+    for (const [position, row] of rows.entries()) {
+      const rust = fromRust.entries[position];
+      if (!rust) throw new Error(`Zeta produced a scan row ${position} that Rust does not have`);
+      const suffix = rust.suffix;
+      const nonce = suffixIsIndex(suffix, row.index) ? row.nonceAddress : '';
+      const pairs: [string, string, string][] = [
+        ['index', String(row.index), String(rust.index)],
+        ['invoice', suffixInvoice(template, row.index), rust.invoice],
+        ['nonce address', nonce, rust.nonceAddress],
+        ['public key', row.publicKey, rust.publicKey],
+        ['address', row.address, rust.address],
+      ];
+      for (const [label, zeta, expected] of pairs) {
+        if (zeta.toLowerCase() === expected.toLowerCase()) continue;
+        throw new Error(
+          `Zeta and Rust derive a different ${label} in scan row ${position} (suffix ${suffix}). ` +
+            'Refusing to show a recovery listing from either side.',
+        );
+      }
+    }
+    return fromRust;
   },
 
   buildBackup(request: CommonRequest & { format: ExportFormat }): Promise<BackupOutput> {

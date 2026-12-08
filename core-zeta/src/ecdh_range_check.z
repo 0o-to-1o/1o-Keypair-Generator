@@ -1,0 +1,203 @@
+// Prints the `mz_ecdh_range` rows for the corpus scans — the native half of the scan check.
+//
+// One line per row, `scanId|index|nonceAddress|publicKey|address`, which is exactly the line
+// `compare/ecdh.mjs` compares against `chain-cases.json` (`scans[].expected.rows`, frozen from
+// core-rust by `compare/freeze-scan.mjs`).
+//
+// The **invoice template** is built here the way the host builds it: the composed invoice with the
+// index left as `{i}` (and the random segment appended). Zeta substitutes, it does not compose.
+//
+// Build and run: `bash core-zeta/compare/build-timing.sh ecdh_range_check && /tmp/…/ecdh_range_check`
+
+extern fn print_str(s: i64) -> i64;
+
+fn put(buf: i64, at: i64, c: i64) -> i64 {
+    mem_set8(buf, at, c);
+    return at + 1;
+}
+
+// Copy a NUL-terminated literal into `buf`; returns the length.
+fn cpy(buf: i64, src: i64) -> i64 {
+    let mut i: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        let c: i64 = mem_get8(src, i);
+        if c == 0 {
+            go = 0;
+        } else {
+            mem_set8(buf, i, c);
+            i = i + 1;
+        }
+    }
+    return i;
+}
+
+// `<id>|` — printed once before the first row and again after every newline, so each output line
+// carries its scan.
+fn emit_id(id: i64) -> i64 {
+    print_str(id);
+    print_str(lit_bar());
+    return 0;
+}
+
+// The module's row text, with the id repeated at every line start.
+fn emit_rows(id: i64, out: i64) -> i64 {
+    let ch: i64 = runtime_malloc(4);
+    let mut i: i64 = 0;
+    let mut go: i64 = 1;
+    while go == 1 {
+        let c: i64 = mem_get8(out, i);
+        if c == 0 {
+            go = 0;
+        } else {
+            mem_set8(ch, 0, c);
+            mem_set8(ch, 1, 0);
+            print_str(ch);
+            if c == 10 {
+                // A newline inside the rows means another row follows (the text ends with one and
+                // then a NUL, so the next read decides whether the id is needed).
+                if mem_get8(out, i + 1) != 0 {
+                    emit_id(id);
+                }
+            }
+            i = i + 1;
+        }
+    }
+    mem_set8(ch, 0, 10);
+    mem_set8(ch, 1, 0);
+    print_str(ch);
+    return 0;
+}
+
+fn emit(id: i64, seed_hex: i64, path: i64, cp_hex: i64, tpl: i64, nonce: i64, first: i64, count: i64, net: i64) -> i64 {
+    let sh: i64 = runtime_malloc(160);
+    let ph: i64 = runtime_malloc(64);
+    let ch: i64 = runtime_malloc(80);
+    let th: i64 = runtime_malloc(160);
+    let nh: i64 = runtime_malloc(64);
+    let cpb: i64 = runtime_malloc(40);
+    let out: i64 = runtime_malloc(4096);
+    let sl: i64 = cpy(sh, seed_hex);
+    let pl: i64 = cpy(ph, path);
+    let cl: i64 = cpy(ch, cp_hex);
+    let tl: i64 = cpy(th, tpl);
+    let nl: i64 = cpy(nh, nonce);
+    // The counterparty arrives as 66 hex characters; decode to the 33 bytes the module wants.
+    let mut i: i64 = 0;
+    while i < 33 {
+        let hi: i64 = mz_hex_value(mem_get8(ch, 2 * i));
+        let lo: i64 = mz_hex_value(mem_get8(ch, 2 * i + 1));
+        mem_set8(cpb, i, (hi << 4) | lo);
+        i = i + 1;
+    }
+    let st: i64 = mz_ecdh_range(sh, sl, ph, pl, cpb, th, tl, nh, nl, first, count, net, out, 4096);
+    if st != 0 {
+        // A refusal prints `status=N`, so a failure is a line instead of silence.
+        emit_id(id);
+        print_str(lit_status());
+        print_str(lit_dec(st));
+        print_str(lit_nl());
+        return 0;
+    }
+    emit_id(id);
+    emit_rows(id, out);
+    return 0;
+}
+
+fn lit_bar() -> i64 {
+    let b: i64 = runtime_malloc(4);
+    mem_set8(b, 0, 124);
+    mem_set8(b, 1, 0);
+    return b;
+}
+
+fn lit_nl() -> i64 {
+    let b: i64 = runtime_malloc(4);
+    mem_set8(b, 0, 10);
+    mem_set8(b, 1, 0);
+    return b;
+}
+
+fn lit_status() -> i64 {
+    let b: i64 = runtime_malloc(16);
+    cpy(b, "status=");
+    return b;
+}
+
+// A small non-negative number as text (status codes only).
+fn lit_dec(v: i64) -> i64 {
+    let b: i64 = runtime_malloc(16);
+    if v >= 10 {
+        mem_set8(b, 0, 48 + v / 10);
+        mem_set8(b, 1, 48 + v % 10);
+        mem_set8(b, 2, 0);
+    } else {
+        mem_set8(b, 0, 48 + v);
+        mem_set8(b, 1, 0);
+    }
+    return b;
+}
+
+fn main() -> i64 {
+    // s0 — the standard vector, suffix `[i]` from 0, one nonce address per row.
+    emit(
+        "s0",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/0'/0/0",
+        "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+        "0o-to-1o/[{i}]",
+        "m/0'/3'",
+        0,
+        4,
+        0,
+    );
+    // s1 — the suffix carries a prefix (`7/[i]`), so there is no nonce slot to show.
+    emit(
+        "s1",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/0'/0/0",
+        "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+        "0o-to-1o/7/[{i}]",
+        "m/0'/3'",
+        0,
+        3,
+        0,
+    );
+    // s2 — the BRC-29 wording: `2-<level>-<protocol>-<prefix> <suffix>`.
+    emit(
+        "s2",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/0'/0/0",
+        "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+        "2-3241645161d8-0o-to-1o ord-{i}",
+        "m/0'/3'",
+        0,
+        3,
+        0,
+    );
+    // s3 — a 5-level path, a different counterparty, a random segment and a scan that starts at 995.
+    emit(
+        "s3",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/44'/0'/0'/0/0",
+        "02756de182c5dd4b717ea87e693006da62dbb3cddaa4a5cad2ed1f5bbab755f0f5",
+        "subscription/[{i}]/ab3f",
+        "m/0'/3'",
+        995,
+        3,
+        0,
+    );
+    // s4 — the same shape as s0 on testnet: only the address prefix changes.
+    emit(
+        "s4",
+        "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        "m/0'/0/0",
+        "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
+        "0o-to-1o/[{i}]",
+        "m/0'/3'",
+        0,
+        3,
+        1,
+    );
+    return 0;
+}

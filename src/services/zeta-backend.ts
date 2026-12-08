@@ -30,6 +30,10 @@ const STATUS_MESSAGES: Record<number, string> = {
   4: 'a path segment is not a number',
   5: 'the derivation failed (invalid child key)',
   6: 'the seed is not whole hex of 16…64 bytes',
+  7: 'the output buffer is too small',
+  8: 'the counterparty key is not a valid compressed point',
+  9: 'the invoice template carries no {i}',
+  10: 'the scan range leaves the non-hardened BIP32 indices',
   90: 'this entry point is not implemented in the Zeta build',
 };
 
@@ -68,6 +72,22 @@ interface ZetaExports {
     outPtr: bigint,
     outCap: bigint,
   ): bigint;
+  mz_ecdh_range(
+    seedHexPtr: bigint,
+    seedHexLen: bigint,
+    pathPtr: bigint,
+    pathLen: bigint,
+    cp33: bigint,
+    tplPtr: bigint,
+    tplLen: bigint,
+    noncePtr: bigint,
+    nonceLen: bigint,
+    first: bigint,
+    count: bigint,
+    net: bigint,
+    outPtr: bigint,
+    outCap: bigint,
+  ): bigint;
 }
 
 const alloc = (exports: ZetaExports, size: number): number => Number(exports.runtime_malloc(BigInt(size)));
@@ -89,7 +109,13 @@ function wipeArena(exports: ZetaExports): void {
 /** A module built before the index entry points existed has them missing — say so, don't guess. */
 function requireExport(
   exports: ZetaExports,
-  name: 'mz_bip39_entropy_to_indices' | 'mz_bip39_check_indices' | 'mz_derive_pubkey' | 'mz_derive_key' | 'mz_ecdh',
+  name:
+    | 'mz_bip39_entropy_to_indices'
+    | 'mz_bip39_check_indices'
+    | 'mz_derive_pubkey'
+    | 'mz_derive_key'
+    | 'mz_ecdh'
+    | 'mz_ecdh_range',
 ): void {
   if (typeof exports[name] !== 'function') {
     throw new Error(
@@ -464,6 +490,112 @@ export async function deriveEcdhRecord(
         record[line.slice(0, separator)] = line.slice(separator + 1);
       }
       return record;
+    } finally {
+      memory.fill(0, seedPtr, seedPtr + seedBytes.length);
+      memory.fill(0, cpPtr, cpPtr + 33);
+      memory.fill(0, outPtr, outPtr + outCap);
+    }
+  } finally {
+    seedBytes.fill(0);
+    cpBytes.fill(0);
+  }
+}
+
+/** One row of a suffix scan as the module writes it. */
+export interface ZetaScanRow {
+  index: number;
+  nonceAddress: string;
+  publicKey: string;
+  address: string;
+}
+
+/**
+ * The suffix scan through `mz_ecdh_range` — one payment address per suffix, which is how a lost
+ * payment is recovered.
+ *
+ * `template` is the **composed invoice with `{i}` left in it** (`0o-to-1o/[{i}]`,
+ * `2-3241645161d8-…/ord-{i}`). The wording stays policy and lives in the caller, as with
+ * `mz_ecdh`; the difference is that 2 000 finished invoices would be 2 000 buffers for one
+ * derivation loop, so the module substitutes the index.
+ *
+ * `nonceAddress` is always derived (the key in slot `<nonceBasePath>/<index>`) — whether the row
+ * shows it is the caller's rule, see `suffixIsIndex` in `keypair-api.ts`.
+ *
+ * @throws {Error} when the module refuses the seed, the path, the template or the row range.
+ */
+export async function deriveEcdhRangeRecord(
+  seedHex: string,
+  path: string,
+  counterpartyHex: string,
+  template: string,
+  nonceBasePath: string,
+  first: number,
+  count: number,
+  net: number,
+): Promise<ZetaScanRow[]> {
+  const seedBytes = new TextEncoder().encode(seedHex);
+  const pathBytes = new TextEncoder().encode(path);
+  const templateBytes = new TextEncoder().encode(template);
+  const nonceBytes = new TextEncoder().encode(nonceBasePath);
+  const cpBytes = new Uint8Array(33);
+  for (let i = 0; i < 33; i++) {
+    cpBytes[i] = Number.parseInt(counterpartyHex.slice(2 * i, 2 * i + 2), 16);
+  }
+  // A row is `index|address|pubkey|address\n` — 160 bytes covers it; the cap is per call, so a
+  // 2 000-row scan asks for ~320 kB from the bump allocator and gives it back with the arena wipe.
+  const outCap = count * 200 + 64;
+  try {
+    const exports = await load();
+    requireExport(exports, 'mz_ecdh_range');
+    exports.zeta_arena_reset();
+
+    const seedPtr = alloc(exports, seedBytes.length);
+    const pathPtr = alloc(exports, pathBytes.length);
+    const cpPtr = alloc(exports, 33);
+    const tplPtr = alloc(exports, templateBytes.length);
+    const noncePtr = alloc(exports, nonceBytes.length);
+    const outPtr = alloc(exports, outCap);
+    const memory = new Uint8Array(exports.memory.buffer);
+
+    try {
+      memory.set(seedBytes, seedPtr);
+      memory.set(pathBytes, pathPtr);
+      memory.set(cpBytes, cpPtr);
+      memory.set(templateBytes, tplPtr);
+      memory.set(nonceBytes, noncePtr);
+      const status = Number(
+        exports.mz_ecdh_range(
+          BigInt(seedPtr),
+          BigInt(seedBytes.length),
+          BigInt(pathPtr),
+          BigInt(pathBytes.length),
+          BigInt(cpPtr),
+          BigInt(tplPtr),
+          BigInt(templateBytes.length),
+          BigInt(noncePtr),
+          BigInt(nonceBytes.length),
+          BigInt(first),
+          BigInt(count),
+          BigInt(net),
+          BigInt(outPtr),
+          BigInt(outCap),
+        ),
+      );
+      if (status !== 0) {
+        throw new Error(`Zeta refused the suffix scan: ${STATUS_MESSAGES[status] ?? `status ${status}`}`);
+      }
+      let end = outPtr;
+      while (end < outPtr + outCap && memory[end] !== 0) end++;
+      const text = new TextDecoder().decode(memory.slice(outPtr, end));
+      return text
+        .split('\n')
+        .filter(Boolean)
+        .map(line => {
+          const [index, nonceAddress, publicKey, address] = line.split('|');
+          if (!index || !publicKey || !address)
+            throw new Error('the Zeta scan row is not "index|nonce|pubkey|address" text');
+          return { index: Number(index), nonceAddress, publicKey, address };
+        });
     } finally {
       memory.fill(0, seedPtr, seedPtr + seedBytes.length);
       memory.fill(0, cpPtr, cpPtr + 33);

@@ -391,7 +391,7 @@
       "id": "k11",
       "label": "Unicode passphrase whose NFKD form differs from what was typed",
       "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-      "passphrase": "caf\u00e9 \ufb01",
+      "passphrase": "café ﬁ",
       "path": "m/0'/0/0",
       "net": "main",
       "counterpartyPublicKey": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2",
@@ -499,6 +499,191 @@
       "steps": [2147483648, 0, 0],
       "expected": {
         "seedHex": "e981deb6bc283b49adb6ad7bf8647935df15942fbbcc4881e370313d53bf0ec6160946556af369aa83304e247561238a7c12703579407d1e3e693892b2ec1997"
+      }
+    }
+  ],
+  "scans": [
+    {
+      "id": "s0",
+      "case": "k0",
+      "label": "Suffix as [i], counter 0..3, nonce address per row",
+      "prefix": "0o-to-1o",
+      "suffixTemplate": "[{i}]",
+      "invoiceFormat": "raw",
+      "from": 0,
+      "count": 4,
+      "expected": {
+        "rows": [
+          {
+            "index": 0,
+            "invoice": "0o-to-1o/[0]",
+            "nonceAddress": "1KRssKs6YGQiW9QYdiGmAZt3W5xBgHuJM",
+            "publicKey": "02940dd2f24558de047d0e686134446e5ded11862569d1dd5ae659ed79ae6a8105",
+            "address": "1JNgX5fMY4sstEDiT2ZPRgbrANSzisP17x"
+          },
+          {
+            "index": 1,
+            "invoice": "0o-to-1o/[1]",
+            "nonceAddress": "1AHuAkTxKJEW41gpuwwPMiiSbf1KbFSCPK",
+            "publicKey": "02c20dd0ed7c5b4a054d3fe3abe5b55cafee737bc0a024ad375c460a6c3cea55a4",
+            "address": "1BhtakCqotwGJVAsKNcixeRUeR49jZ44ca"
+          },
+          {
+            "index": 2,
+            "invoice": "0o-to-1o/[2]",
+            "nonceAddress": "17meSFtgYj5UqPDSpirfRMnFbxDEhRNMxv",
+            "publicKey": "02ec2b79f3bec220db2c9e7e1c42c38c4e1c2d1a96c840a2bc83f955dbe3482caa",
+            "address": "16pKVk8bsLco9gVcvvLKZa4rKA6yd9sibp"
+          },
+          {
+            "index": 3,
+            "invoice": "0o-to-1o/[3]",
+            "nonceAddress": "1Bi4HPkx8pWZkTCkxSbmhSJhCU1cuB494s",
+            "publicKey": "0305e6f69da03a80d8de3687d4b64c287c76ff953e4e011a141a927366ed3a5e6d",
+            "address": "12LptsJrxTGhzNadqiSg8F58RGB1Xg7U5a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "case": "k0",
+      "label": "Suffix carries a prefix (7/[i]) — no nonce slot, so no nonce address",
+      "prefix": "0o-to-1o",
+      "suffixTemplate": "7/[{i}]",
+      "invoiceFormat": "raw",
+      "from": 0,
+      "count": 3,
+      "expected": {
+        "rows": [
+          {
+            "index": 0,
+            "invoice": "0o-to-1o/7/[0]",
+            "nonceAddress": "",
+            "publicKey": "023a2e7f3d1e59189cc5951a3ac37e769f7aa07744bfcb45c4d0fdc5999fd37f6c",
+            "address": "1Graf87WuNitJUmqxZLDysM2dJHKHGt7nY"
+          },
+          {
+            "index": 1,
+            "invoice": "0o-to-1o/7/[1]",
+            "nonceAddress": "",
+            "publicKey": "0314a2ea02989907d0bc82b868a0673d2aa41a088e1701982f08c2d63a44ee919f",
+            "address": "1H8iwnYMY2ypQJ6vwv2uSK78heCx3DUyp1"
+          },
+          {
+            "index": 2,
+            "invoice": "0o-to-1o/7/[2]",
+            "nonceAddress": "",
+            "publicKey": "027061daa0b91c1e78b4a9b1e2bc0a7e4c4a5364885077d72a82d80f9f3fd40297",
+            "address": "155xVqh3yPcfRYBNfhzE4Am2vvfWqAhdof"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "case": "k0",
+      "label": "BRC-29 wording (2-level-protocol-prefix suffix)",
+      "prefix": "0o-to-1o",
+      "suffixTemplate": "ord-{i}",
+      "invoiceFormat": "brc29",
+      "from": 0,
+      "count": 3,
+      "expected": {
+        "rows": [
+          {
+            "index": 0,
+            "invoice": "2-3241645161d8-0o-to-1o ord-0",
+            "nonceAddress": "",
+            "publicKey": "023c7c79951c7fd99ee0e9f601ddc9ce3d18ea4a5688a57830afacb4c955ac9d9b",
+            "address": "163AhKen5idV5V73ze1NZ5nsNh9K1mcmFp"
+          },
+          {
+            "index": 1,
+            "invoice": "2-3241645161d8-0o-to-1o ord-1",
+            "nonceAddress": "",
+            "publicKey": "03375b9a229de4ac7b832fd8819f0fa6394e23d88ddb5cd2acf48e49475f341010",
+            "address": "1MvXyczTEXTo42JsB3GCqMwY2JUDTmMnxC"
+          },
+          {
+            "index": 2,
+            "invoice": "2-3241645161d8-0o-to-1o ord-2",
+            "nonceAddress": "",
+            "publicKey": "02f7426c6212e60506bac432d6f57b2447d45679eba18f9ffb27655f2565e579e5",
+            "address": "1PxuqyM6cLJEhyMaY6yKCukL1S2LAoWSmj"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "case": "k4",
+      "label": "Random segment after the suffix, scan starts at 995",
+      "prefix": "subscription",
+      "suffixTemplate": "[{i}]",
+      "invoiceFormat": "raw",
+      "random": "ab3f",
+      "from": 995,
+      "count": 3,
+      "expected": {
+        "rows": [
+          {
+            "index": 995,
+            "invoice": "subscription/[995]/ab3f",
+            "nonceAddress": "18b2HMKBEbHRcy9VcEtWTj925hHWfFSVDw",
+            "publicKey": "03d03d986cfd3bb57dba572662495a57eb5974bb2e851ecebc60d77ae285a09ea7",
+            "address": "15y9KETNcQ5qR2S1C8fZ11oc27KWS7pGa4"
+          },
+          {
+            "index": 996,
+            "invoice": "subscription/[996]/ab3f",
+            "nonceAddress": "12CYmLaDqFBSdqXsAZDxoLYNXHFcuPFc6Y",
+            "publicKey": "02c619ba9b8a23fcb50562fbf64ec6c45195d89f448966128570f96e7ea46044aa",
+            "address": "1CnZgHorF4APzDTSd3v7NRqLJqNAp15FSw"
+          },
+          {
+            "index": 997,
+            "invoice": "subscription/[997]/ab3f",
+            "nonceAddress": "14uGpMHdW6t8RTrh6NbanQBpjJzYrsoseP",
+            "publicKey": "0243baaad988f11ce1c80f0fdaf8b46fa30c81bcf93b7780885ead350040ea2cfc",
+            "address": "1Gfg8ABJp6Bb21k7Dfe8oQ87d9S2ifKrzN"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "case": "k7",
+      "label": "Testnet, same shape as s0",
+      "prefix": "0o-to-1o",
+      "suffixTemplate": "[{i}]",
+      "invoiceFormat": "raw",
+      "from": 0,
+      "count": 3,
+      "expected": {
+        "rows": [
+          {
+            "index": 0,
+            "invoice": "0o-to-1o/[0]",
+            "nonceAddress": "mfqPAvQquZhfVcd2GCgeb5nCuVgf6MihA7",
+            "publicKey": "02940dd2f24558de047d0e686134446e5ded11862569d1dd5ae659ed79ae6a8105",
+            "address": "mxtdp8kLM6K8fLhLAbXmFbpB2N3hccZBMT"
+          },
+          {
+            "index": 1,
+            "invoice": "0o-to-1o/[1]",
+            "nonceAddress": "mporToYw8Kfkq8ASdWumBdvmTec2SCXofc",
+            "publicKey": "02c20dd0ed7c5b4a054d3fe3abe5b55cafee737bc0a024ad375c460a6c3cea55a4",
+            "address": "mrDqsoHpcvNX5beV2wb6nZdoWQereM1t6y"
+          },
+          {
+            "index": 2,
+            "invoice": "0o-to-1o/[2]",
+            "nonceAddress": "mnHbjJyfMkWjcVh4YHq3FGzaTwowbv6WLT",
+            "publicKey": "02ec2b79f3bec220db2c9e7e1c42c38c4e1c2d1a96c840a2bc83f955dbe3482caa",
+            "address": "mmLGnoDagN43vnyEeVJhPVHBB9hgZL3pxT"
+          }
+        ]
       }
     }
   ]

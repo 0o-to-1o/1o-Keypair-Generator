@@ -82,6 +82,11 @@ jobs:
           set -o pipefail
           npm run test:zeta | tee zeta-parity.txt
 
+      # The scan expectations in `chain-cases.json` are frozen from core-rust; if the Rust side
+      # changes, this fails instead of silently ageing into a wrong oracle.
+      - name: the frozen scan rows still match core-rust
+        run: node core-zeta/compare/freeze-scan.mjs --check
+
       - name: put the result on the run page
         if: always()
         run: |
