@@ -26,10 +26,16 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const tauri = JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const startedAt = Date.now();
 const isWindows = process.platform === 'win32';
+const isMac = process.platform === 'darwin';
 const outDir = join(root, 'dist-bundles');
 /** Authenticode is a Windows format; a Linux `.AppImage` is signed by its own tooling. */
 const signing = process.argv.includes('--sign') && isWindows;
-const bundles = isWindows ? 'nsis' : 'appimage,deb';
+/**
+ * One bundle per platform: NSIS on Windows, `dmg` on macOS, AppImage + deb on Linux. macOS has no
+ * `appimage`/`deb` — asking for them fails the build, and `dmg` is what a Mac user double-clicks.
+ * (Notarisation is not wired yet: the `.dmg` is unsigned and Gatekeeper asks once.)
+ */
+const bundles = isWindows ? 'nsis' : isMac ? 'dmg' : 'appimage,deb';
 /** Package extensions we accept; the product-name check below excludes bundler helper files. */
 const ARTEFACT = /\.(exe|msi|appimage|deb|dmg)$/i;
 console.log(`[installer] building (bundles: ${bundles})…`);
