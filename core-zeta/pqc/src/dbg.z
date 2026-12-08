@@ -1,0 +1,142 @@
+// dbg.z — same steps as pq_verify, with the intermediates printed.
+// Build with PQ_DEBUG=1; every line must match C:/Windows/Temp/dbg.mjs (the Rúnar reference).
+
+extern fn print_str(s: i64) -> i64;
+
+fn ph(label: i64, p: i64, n: i64) -> i64 {
+    let buf: i64 = runtime_malloc(8);
+    print_str(label);
+    let mut i: i64 = 0;
+    while i < n {
+        snprintf(buf, 3, "%02x", mem_get8(p, i));
+        print_str(buf);
+        i = i + 1;
+    }
+    print_str("\n");
+    return n;
+}
+
+fn main() -> i64 {
+    let m: i64 = runtime_malloc(16384);
+    let slen: i64 = vec_sig(m);
+    vec_pk(m + 7856);
+    let mlen: i64 = vec_msg(m + 7900);
+    let a0: i64 = m + 8000;
+    let a1: i64 = m + 8040;
+    let a2: i64 = m + 8080;
+    let comp: i64 = m + 8120;
+    let scr: i64 = m + 9020;
+    let cur: i64 = m + 10050;
+    let node: i64 = m + 10070;
+    let pair: i64 = m + 10090;
+    let roots: i64 = m + 10130;
+    let acc: i64 = m + 10380;
+    let digits: i64 = m + 10960;
+    let digest: i64 = m + 11010;
+    let fspo: i64 = m + 11050;
+
+    pq_hmsg(digest, m, m + 7856, m + 7872, m + 7900, mlen, 30, comp, scr);
+    ph("digest  ", digest, 30);
+
+    // H_msg, step by step, to find where it leaves the reference
+    pq_copy(comp, 0, m, 0, 16);
+    pq_copy(comp, 16, m + 7856, 0, 16);
+    pq_copy(comp, 32, m + 7872, 0, 16);
+    pq_copy(comp, 48, m + 7900, 0, 72);
+    pq_sha256(node, comp, 120, scr);
+    ph("inner   ", node, 32);
+    pq_copy(comp + 200, 0, m, 0, 16);
+    pq_copy(comp + 200, 16, m + 7856, 0, 16);
+    pq_copy(comp + 200, 32, node, 0, 32);
+    ph("seed    ", comp + 200, 64);
+    pq_copy(comp + 280, 0, comp + 200, 0, 64);
+    pq_wr32(comp + 280, 64, 0);
+    pq_sha256(node, comp + 280, 68, scr);
+    ph("block0  ", node, 32);
+
+    let t: i64 = m + 11050;
+    mem_set8(t, 0, 97);
+    mem_set8(t, 1, 98);
+    mem_set8(t, 2, 99);
+    pq_sha256(node, t, 3, scr);
+    ph("sha_abc ", node, 32);
+    pq_sha256(node, m + 7900, 72, scr);
+    ph("sha_msg ", node, 32);
+    pq_sha256(node, m + 7872, 32, scr);
+    ph("sha_pk32", node, 32);
+
+    let mut treeidx: i64 = 0;
+    let mut i: i64 = 0;
+    while i < 7 {
+        treeidx = (treeidx << 8) | mem_get8(digest, 21 + i);
+        i = i + 1;
+    }
+    treeidx = treeidx & 0x3FFFFFFFFFFFFF;
+    let mut leaf: i64 = 0;
+    i = 0;
+    while i < 2 {
+        leaf = (leaf << 8) | mem_get8(digest, 28 + i);
+        i = i + 1;
+    }
+    leaf = leaf & 0x1FF;
+    println_i64(treeidx);
+    println_i64(leaf);
+
+    pq_zero(a0, 32);
+    pq_adrs_tree(a0, treeidx);
+    pq_adrs_type(a0, T_FORS_TREE);
+    pq_adrs_kp(a0, leaf);
+    ph("adrs    ", a0, 32);
+    println_i64(pq_fors_idx(digest, 0));
+    println_i64(pq_fors_idx(digest, 13));
+
+    pq_copy(a1, 0, a0, 0, 32);
+    pq_adrs_type(a1, T_FORS_TREE);
+    pq_adrs_kp(a1, leaf);
+    pq_adrs_chain(a1, 0);
+    pq_adrs_hash(a1, pq_fors_idx(digest, 0));
+    pq_thash(node, m + 7856, a1, m + 16, PQN, PQN, comp, scr);
+    ph("leaf0   ", node, 16);
+
+    let idx0: i64 = pq_fors_idx(digest, 0);
+    pq_copy(a1, 0, a0, 0, 32);
+    pq_adrs_type(a1, T_FORS_TREE);
+    pq_adrs_kp(a1, leaf);
+    pq_adrs_chain(a1, 1);
+    pq_adrs_hash(a1, idx0 >> 1);
+    if ((idx0 & 1) == 0) {
+        pq_copy(pair, 0, node, 0, 16);
+        pq_copy(pair, 16, m + 32, 0, 16);
+    } else {
+        pq_copy(pair, 0, m + 32, 0, 16);
+        pq_copy(pair, 16, node, 0, 16);
+    }
+    pq_thash(node, m + 7856, a1, pair, 32, PQN, comp, scr);
+    ph("n01     ", node, 16);
+
+    pq_fors_pk(fspo, m + 16, digest, m + 7856, a0, a1, roots, node, pair, comp, scr);
+    ph("forsPk  ", fspo, 16);
+
+    let mut off: i64 = 16 + 2912;
+    let mut ti: i64 = treeidx;
+    let mut li: i64 = leaf;
+    let mut layer: i64 = 0;
+    while layer < PQD {
+        pq_zero(a0, 32);
+        pq_adrs_layer(a0, layer);
+        pq_adrs_tree(a0, ti);
+        pq_xmss_pk(node, li, m + off, fspo, m + 7856, a0, a1, a2, cur, roots, pair, acc, digits, comp, scr);
+        ph("root    ", node, 16);
+        pq_copy(fspo, 0, node, 0, PQN);
+        off = off + xsiglen();
+        li = ti & 0x1FF;
+        ti = ti >> PQHP;
+        layer = layer + 1;
+    }
+    println_i64(slen);
+    return 1;
+}
+
+fn xsiglen() -> i64 {
+    return (PQLEN + PQHP) * PQN;
+}

@@ -1,0 +1,491 @@
+// slh_dsa.z — SLH-DSA-SHA2-128s (FIPS 205), verification path in pure Zeta.
+//
+// Ported from the Rúnar reference that the on-chain SPHINCSWallet contract checks
+// (vendor/runar-sphincs-wallet/slh-dsa.js in sirdeggen/PQC-demos, commit f906b348). The
+// construction is the SHA2 instantiation with the 22-byte compressed address:
+//
+//   T(pkSeed, ADRS, M) = SHA-256(pkSeed || 0^(64-n) || ADRSc || M)[:n]
+//
+// Only the 128s parameter set and only verification. Key generation and signing need the
+// secret seeds, PRF and the top XMSS tree (2^9 leaves, ~500k compressions) and are a separate
+// step — this file answers the question "can Zeta check a post-quantum spend?".
+//
+// Layout rule: pointers are i64 offsets into linear memory, every buffer belongs to the caller.
+// The language has no array parameters and no globals, so nothing here allocates.
+//
+// Parameters: n=16, h=63, d=7, hp=9, a=12, k=14, w=16, len=35 (sig = 7,856 bytes).
+
+extern fn mem_get8(base: i64, offset: i64) -> i64;
+extern fn mem_set8(base: i64, offset: i64, value: i64) -> i64;
+extern fn get_time_us() -> i64;
+extern fn println_i64(v: i64) -> i64;
+
+const PQN: i64 = 16; // security parameter, bytes
+const PQD: i64 = 7; // layers
+const PQHP: i64 = 9; // tree height per layer
+const PQK: i64 = 14; // FORS trees
+const PQA: i64 = 12; // FORS tree height
+const PQLEN: i64 = 35; // WOTS+ chains: 32 message + 3 checksum digits
+const PQ_SIG_LEN: i64 = 7856;
+
+const T_WOTS_HASH: i64 = 0;
+const T_WOTS_PK: i64 = 1;
+const T_TREE: i64 = 2;
+const T_FORS_TREE: i64 = 3;
+const T_FORS_ROOTS: i64 = 4;
+
+// SHA-256 IV (FIPS 180-4), as u32 — `pack8` and `sha256_compress_ref` speak u32, not i64.
+const PQ_IV_A: u32 = 0x6A09E667;
+const PQ_IV_B: u32 = 0xBB67AE85;
+const PQ_IV_C: u32 = 0x3C6EF372;
+const PQ_IV_D: u32 = 0xA54FF53A;
+const PQ_IV_E: u32 = 0x510E527F;
+const PQ_IV_F: u32 = 0x9B05688C;
+const PQ_IV_G: u32 = 0x1F83D9AB;
+const PQ_IV_H: u32 = 0x5BE0CD19;
+
+// ── bytes ────────────────────────────────────────────────────────────────────
+
+fn pq_zero(p: i64, n: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < n {
+        mem_set8(p, i, 0);
+        i = i + 1;
+    }
+    return n;
+}
+
+fn pq_copy(dst: i64, doff: i64, src: i64, soff: i64, n: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < n {
+        mem_set8(dst, doff + i, mem_get8(src, soff + i));
+        i = i + 1;
+    }
+    return n;
+}
+
+fn pq_wr32(p: i64, off: i64, v: i64) -> i64 {
+    mem_set8(p, off, (v >> 24) & 0xFF);
+    mem_set8(p, off + 1, (v >> 16) & 0xFF);
+    mem_set8(p, off + 2, (v >> 8) & 0xFF);
+    mem_set8(p, off + 3, v & 0xFF);
+    return v;
+}
+
+fn pq_rd32(p: i64, off: i64) -> i64 {
+    return (mem_get8(p, off) << 24) | (mem_get8(p, off + 1) << 16) | (mem_get8(p, off + 2) << 8) | mem_get8(p, off + 3);
+}
+
+fn pq_wr12(p: i64, off: i64, v: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < 8 {
+        mem_set8(p, off + 11 - i, (v >> (8 * i)) & 0xFF);
+        i = i + 1;
+    }
+    while i < 12 {
+        mem_set8(p, off + 11 - i, 0);
+        i = i + 1;
+    }
+    return v;
+}
+
+// ── ADRS (FIPS 205 §4.2) ─────────────────────────────────────────────────────
+
+fn pq_adrs_type(p: i64, t: i64) -> i64 {
+    pq_wr32(p, 16, t);
+    pq_zero(p + 20, 12); // setTypeAndClear zeroes 20..32, the key pair address must follow
+    return t;
+}
+
+fn pq_adrs_kp(p: i64, v: i64) -> i64 {
+    return pq_wr32(p, 20, v);
+}
+
+fn pq_adrs_chain(p: i64, v: i64) -> i64 {
+    return pq_wr32(p, 24, v);
+}
+
+fn pq_adrs_hash(p: i64, v: i64) -> i64 {
+    return pq_wr32(p, 28, v);
+}
+
+fn pq_adrs_layer(p: i64, v: i64) -> i64 {
+    return pq_wr32(p, 0, v);
+}
+
+fn pq_adrs_tree(p: i64, v: i64) -> i64 {
+    return pq_wr12(p, 4, v);
+}
+
+// SHA2 drops bytes 3..6, the low half of the tree address and the top of the type word:
+// layer(1) | tree(8) | type(1) | keypair/chain/hash-or-height/index(12) = 22 bytes.
+fn pq_adrs_compress(out: i64, p: i64) -> i64 {
+    mem_set8(out, 0, mem_get8(p, 3));
+    let mut i: i64 = 0;
+    while i < 8 {
+        mem_set8(out, 1 + i, mem_get8(p, 8 + i));
+        i = i + 1;
+    }
+    mem_set8(out, 9, mem_get8(p, 19));
+    i = 0;
+    while i < 12 {
+        mem_set8(out, 10 + i, mem_get8(p, 20 + i));
+        i = i + 1;
+    }
+    return 22;
+}
+
+// ── SHA-256 over linear memory ───────────────────────────────────────────────
+//
+// `scr` holds the padded message (nb*64 bytes) followed by a 32-byte state slot, so the
+// caller sizes it once: (len + 72) / 64 * 64 + 32. The round function comes from
+// zeta-crypto/src/parts/sha256.z — no second copy of the compression here.
+
+fn pq_sha256(dst: i64, src: i64, len: i64, scr: i64) -> i64 {
+    let nb: i64 = (len + 72) / 64;
+    let pad: i64 = nb * 64;
+    let mut i: i64 = 0;
+    while i < pad {
+        mem_set8(scr, i, 0);
+        i = i + 1;
+    }
+    i = 0;
+    while i < len {
+        mem_set8(scr, i, mem_get8(src, i));
+        i = i + 1;
+    }
+    mem_set8(scr, len, 0x80);
+    let bl: i64 = len * 8;
+    mem_set8(scr, pad - 8, (bl >> 56) & 0xFF);
+    mem_set8(scr, pad - 7, (bl >> 48) & 0xFF);
+    mem_set8(scr, pad - 6, (bl >> 40) & 0xFF);
+    mem_set8(scr, pad - 5, (bl >> 32) & 0xFF);
+    mem_set8(scr, pad - 4, (bl >> 24) & 0xFF);
+    mem_set8(scr, pad - 3, (bl >> 16) & 0xFF);
+    mem_set8(scr, pad - 2, (bl >> 8) & 0xFF);
+    mem_set8(scr, pad - 1, bl & 0xFF);
+
+    let sbuf: i64 = scr + pad; // eight i64 slots; sha256_compress_to masks each to 32 bits
+    let mut st: [u32; 8] = [0; 8];
+    st[0] = PQ_IV_A;
+    st[1] = PQ_IV_B;
+    st[2] = PQ_IV_C;
+    st[3] = PQ_IV_D;
+    st[4] = PQ_IV_E;
+    st[5] = PQ_IV_F;
+    st[6] = PQ_IV_G;
+    st[7] = PQ_IV_H;
+
+    let mut k: i64 = 0;
+    while k < nb {
+        let o: i64 = k * 64;
+        let mut w: [u32; 16] = [0; 16];
+        let mut j: i64 = 0;
+        while j < 16 {
+            let q: i64 = o + j * 4;
+            w[j] = ((mem_get8(scr, q) << 24) | (mem_get8(scr, q + 1) << 16) | (mem_get8(scr, q + 2) << 8) | mem_get8(scr, q + 3)) & 0xFFFFFFFF;
+            j = j + 1;
+        }
+        sha256_compress_to(sbuf, st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
+        st[0] = mem_get(sbuf, 0) as u32;
+        st[1] = mem_get(sbuf, 1) as u32;
+        st[2] = mem_get(sbuf, 2) as u32;
+        st[3] = mem_get(sbuf, 3) as u32;
+        st[4] = mem_get(sbuf, 4) as u32;
+        st[5] = mem_get(sbuf, 5) as u32;
+        st[6] = mem_get(sbuf, 6) as u32;
+        st[7] = mem_get(sbuf, 7) as u32;
+        k = k + 1;
+    }
+
+    // The state words are u32 values; the digest is their big-endian bytes.
+    pq_wr32(dst, 0, st[0] as i64);
+    pq_wr32(dst, 4, st[1] as i64);
+    pq_wr32(dst, 8, st[2] as i64);
+    pq_wr32(dst, 12, st[3] as i64);
+    pq_wr32(dst, 16, st[4] as i64);
+    pq_wr32(dst, 20, st[5] as i64);
+    pq_wr32(dst, 24, st[6] as i64);
+    pq_wr32(dst, 28, st[7] as i64);
+    return 32;
+}
+
+// ── tweakable hash T_l ───────────────────────────────────────────────────────
+//
+// comp holds pkSeed || 0^(64-n) || ADRSc || M (86 + msglen bytes); the 32-byte digest
+// lands at comp+704, inside the caller's comp block, so a 16-byte node never overflows.
+
+fn pq_thash(dst: i64, pkseed: i64, adrs: i64, msg: i64, msglen: i64, outn: i64, comp: i64, scr: i64) -> i64 {
+    let mut i: i64 = 0;
+    while i < PQN {
+        mem_set8(comp, i, mem_get8(pkseed, i));
+        i = i + 1;
+    }
+    while i < 64 {
+        mem_set8(comp, i, 0);
+        i = i + 1;
+    }
+    pq_adrs_compress(comp + 64, adrs);
+    i = 0;
+    while i < msglen {
+        mem_set8(comp, 86 + i, mem_get8(msg, i));
+        i = i + 1;
+    }
+    pq_sha256(comp + 704, comp, 86 + msglen, scr);
+    i = 0;
+    while i < outn {
+        mem_set8(dst, i, mem_get8(comp + 704, i));
+        i = i + 1;
+    }
+    return outn;
+}
+
+// ── WOTS+ (FIPS 205 §5) ──────────────────────────────────────────────────────
+
+// 32 message digits (two per byte, w=16) plus the 3-digit checksum.
+fn pq_wots_digits(digits: i64, msg: i64) -> i64 {
+    let mut csum: i64 = 0;
+    let mut i: i64 = 0;
+    while i < 32 {
+        let b: i64 = mem_get8(msg, i / 2);
+        let mut d: i64 = 0;
+        if (i % 2) == 0 {
+            d = (b >> 4) & 0xF;
+        } else {
+            d = b & 0xF;
+        }
+        mem_set8(digits, i, d);
+        csum = csum + (15 - d);
+        i = i + 1;
+    }
+    // len2=3 digits of 4 bits: csum << (8 - (12 % 8)) as two big-endian bytes, first three digits
+    let v: i64 = csum * 16;
+    let b0: i64 = (v >> 8) & 0xFF;
+    let b1: i64 = v & 0xFF;
+    mem_set8(digits, 32, (b0 >> 4) & 0xF);
+    mem_set8(digits, 33, b0 & 0xF);
+    mem_set8(digits, 34, (b1 >> 4) & 0xF);
+    return PQLEN;
+}
+
+// base holds the layer address with type=WOTS_HASH and the key pair address already set.
+fn pq_wots_pk(out: i64, wsig: i64, digits: i64, pkseed: i64, base: i64, aw: i64, cur: i64, acc: i64, comp: i64, scr: i64) -> i64 {
+    let kp: i64 = pq_rd32(base, 20);
+    pq_copy(aw, 0, base, 0, 32);
+    let mut i: i64 = 0;
+    while i < PQLEN {
+        pq_adrs_type(aw, T_WOTS_HASH);
+        pq_adrs_kp(aw, kp);
+        pq_adrs_chain(aw, i);
+        let d: i64 = mem_get8(digits, i);
+        pq_copy(cur, 0, wsig, i * PQN, PQN);
+        let mut t: i64 = d;
+        while t < 15 {
+            pq_adrs_hash(aw, t);
+            pq_thash(cur, pkseed, aw, cur, PQN, PQN, comp, scr);
+            t = t + 1;
+        }
+        pq_copy(acc, i * PQN, cur, 0, PQN);
+        i = i + 1;
+    }
+    pq_adrs_type(aw, T_WOTS_PK);
+    pq_adrs_kp(aw, kp);
+    pq_thash(out, pkseed, aw, acc, PQLEN * PQN, PQN, comp, scr);
+    return PQN;
+}
+
+// ── FORS (FIPS 205 §8) ───────────────────────────────────────────────────────
+
+fn pq_fors_idx(md: i64, i: i64) -> i64 {
+    let bitstart: i64 = i * PQA;
+    let bs: i64 = bitstart / 8;
+    let bo: i64 = bitstart % 8;
+    if bo <= 4 {
+        return (((mem_get8(md, bs) << 8) | mem_get8(md, bs + 1)) >> (4 - bo)) & 0xFFF;
+    }
+    return (((mem_get8(md, bs) << 16) | (mem_get8(md, bs + 1) << 8) | mem_get8(md, bs + 2)) >> (12 - bo)) & 0xFFF;
+}
+
+fn pq_fors_pk(out: i64, fsig: i64, md: i64, pkseed: i64, base: i64, af: i64, roots: i64, node: i64, pair: i64, comp: i64, scr: i64) -> i64 {
+    let kp: i64 = pq_rd32(base, 20);
+    let mut off: i64 = 0;
+    let mut i: i64 = 0;
+    while i < PQK {
+        let idx: i64 = pq_fors_idx(md, i);
+        // leaf: the secret value sits in the signature, so the first hash is the leaf hash
+        pq_copy(af, 0, base, 0, 32);
+        pq_adrs_type(af, T_FORS_TREE);
+        pq_adrs_kp(af, kp);
+        pq_adrs_chain(af, 0);
+        pq_adrs_hash(af, i * 4096 + idx);
+        pq_thash(node, pkseed, af, fsig + off, PQN, PQN, comp, scr);
+        off = off + PQN;
+
+        let mut j: i64 = 0;
+        while j < PQA {
+            pq_copy(af, 0, base, 0, 32);
+            pq_adrs_type(af, T_FORS_TREE);
+            pq_adrs_kp(af, kp);
+            pq_adrs_chain(af, j + 1);
+            pq_adrs_hash(af, i * (1 << (PQA - j - 1)) + (idx >> (j + 1)));
+            if ((idx >> j) & 1) == 0 {
+                pq_copy(pair, 0, node, 0, PQN);
+                pq_copy(pair, PQN, fsig + off, 0, PQN);
+            } else {
+                pq_copy(pair, 0, fsig + off, 0, PQN);
+                pq_copy(pair, PQN, node, 0, PQN);
+            }
+            pq_thash(node, pkseed, af, pair, 2 * PQN, PQN, comp, scr);
+            off = off + PQN;
+            j = j + 1;
+        }
+        pq_copy(roots, i * PQN, node, 0, PQN);
+        i = i + 1;
+    }
+    pq_copy(af, 0, base, 0, 32);
+    pq_adrs_type(af, T_FORS_ROOTS);
+    pq_adrs_kp(af, kp);
+    pq_thash(out, pkseed, af, roots, PQK * PQN, PQN, comp, scr);
+    return PQN;
+}
+
+// ── XMSS (FIPS 205 §6) ───────────────────────────────────────────────────────
+
+// base = layer address (layer, tree), xsig = WOTS+ signature || authentication path (704 bytes)
+fn pq_xmss_pk(out: i64, leaf: i64, xsig: i64, msg: i64, pkseed: i64, base: i64, aw: i64, at: i64, cur: i64, node: i64, pair: i64, acc: i64, digits: i64, comp: i64, scr: i64) -> i64 {
+    // `node` is the working Merkle node, distinct from `pair` (the hash input) and from `out`;
+    // long-distance callers pass a fourth 16-byte buffer here.
+    pq_wots_digits(digits, msg);
+    pq_copy(aw, 0, base, 0, 32);
+    pq_adrs_type(aw, T_WOTS_HASH);
+    pq_adrs_kp(aw, leaf);
+    pq_wots_pk(node, xsig, digits, pkseed, aw, aw, cur, acc, comp, scr);
+
+    pq_copy(at, 0, base, 0, 32);
+    pq_adrs_type(at, T_TREE);
+    let authbase: i64 = xsig + PQLEN * PQN;
+    let mut j: i64 = 0;
+    while j < PQHP {
+        pq_adrs_chain(at, j + 1);
+        pq_adrs_hash(at, leaf >> (j + 1));
+        if ((leaf >> j) & 1) == 0 {
+            pq_copy(pair, 0, node, 0, PQN);
+            pq_copy(pair, PQN, authbase + j * PQN, 0, PQN);
+        } else {
+            pq_copy(pair, 0, authbase + j * PQN, 0, PQN);
+            pq_copy(pair, PQN, node, 0, PQN);
+        }
+        pq_thash(node, pkseed, at, pair, 2 * PQN, PQN, comp, scr);
+        j = j + 1;
+    }
+    pq_copy(out, 0, node, 0, PQN);
+    return PQN;
+}
+
+// ── H_msg: MGF1-SHA-256(R || pkSeed || SHA-256(R || pkSeed || pkRoot || M)) ──
+
+fn pq_hmsg(digest: i64, r: i64, pkseed: i64, pkroot: i64, msg: i64, msglen: i64, outlen: i64, comp: i64, scr: i64) -> i64 {
+    let inner_in: i64 = comp; // 48 + msglen
+    let inner: i64 = comp + 160; // 32
+    let seed: i64 = comp + 200; // 64 = R || pkSeed || inner
+    let blk: i64 = comp + 280; // 68 = seed || counter
+    let block: i64 = comp + 360; // 32
+
+    pq_copy(inner_in, 0, r, 0, PQN);
+    pq_copy(inner_in, PQN, pkseed, 0, PQN);
+    pq_copy(inner_in, 2 * PQN, pkroot, 0, PQN);
+    pq_copy(inner_in, 3 * PQN, msg, 0, msglen);
+    pq_sha256(inner, inner_in, 3 * PQN + msglen, scr);
+
+    pq_copy(seed, 0, r, 0, PQN);
+    pq_copy(seed, PQN, pkseed, 0, PQN);
+    pq_copy(seed, 2 * PQN, inner, 0, 32);
+
+    let mut off: i64 = 0;
+    let mut ctr: i64 = 0;
+    while off < outlen {
+        pq_copy(blk, 0, seed, 0, 2 * PQN + 32);
+        pq_wr32(blk, 2 * PQN + 32, ctr);
+        pq_sha256(block, blk, 2 * PQN + 32 + 4, scr);
+        let mut take: i64 = 32;
+        if outlen - off < 32 {
+            take = outlen - off;
+        }
+        pq_copy(digest, off, block, 0, take);
+        off = off + take;
+        ctr = ctr + 1;
+    }
+    return outlen;
+}
+
+// ── verify ───────────────────────────────────────────────────────────────────
+//
+// Returns 1 when the signature is good, 0 otherwise. Signature length is checked exactly:
+// a trailing byte is a rejection, not a detail.
+
+fn pq_verify(sig: i64, slen: i64, msg: i64, mlen: i64, pk: i64, a0: i64, a1: i64, a2: i64, comp: i64, scr: i64, cur: i64, node: i64, pair: i64, roots: i64, acc: i64, digits: i64, digest: i64, fspo: i64) -> i64 {
+    if slen != PQ_SIG_LEN {
+        return 0;
+    }
+    if mlen <= 0 {
+        return 0;
+    }
+    let pkseed: i64 = pk;
+    let pkroot: i64 = pk + PQN;
+    let r: i64 = sig;
+    let fsig: i64 = sig + PQN;
+    let fsiglen: i64 = PQK * (1 + PQA) * PQN;
+    let xsiglen: i64 = (PQLEN + PQHP) * PQN;
+    let mdlen: i64 = 21; // ceil(k*a/8)
+    let tlen: i64 = 7; // ceil((h-hp)/8)
+    let llen: i64 = 2; // ceil(hp/8)
+
+    pq_hmsg(digest, r, pkseed, pkroot, msg, mlen, mdlen + tlen + llen, comp, scr);
+
+    let mut treeidx: i64 = 0;
+    let mut i: i64 = 0;
+    while i < tlen {
+        treeidx = (treeidx << 8) | mem_get8(digest, mdlen + i);
+        i = i + 1;
+    }
+    treeidx = treeidx & 0x3FFFFFFFFFFFFF; // (1 << 54) - 1
+    let mut leaf: i64 = 0;
+    i = 0;
+    while i < llen {
+        leaf = (leaf << 8) | mem_get8(digest, mdlen + tlen + i);
+        i = i + 1;
+    }
+    leaf = leaf & 0x1FF; // (1 << 9) - 1
+
+    pq_zero(a0, 32);
+    pq_adrs_tree(a0, treeidx);
+    pq_adrs_type(a0, T_FORS_TREE);
+    pq_adrs_kp(a0, leaf);
+    pq_fors_pk(fspo, fsig, digest, pkseed, a0, a1, roots, node, pair, comp, scr);
+
+    let mut off: i64 = PQN + fsiglen;
+    let mut ti: i64 = treeidx;
+    let mut li: i64 = leaf;
+    let mut layer: i64 = 0;
+    while layer < PQD {
+        pq_zero(a0, 32);
+        pq_adrs_layer(a0, layer);
+        pq_adrs_tree(a0, ti);
+        pq_xmss_pk(node, li, sig + off, fspo, pkseed, a0, a1, a2, cur, roots, pair, acc, digits, comp, scr);
+        pq_copy(fspo, 0, node, 0, PQN);
+        off = off + xsiglen;
+        li = ti & 0x1FF;
+        ti = ti >> PQHP;
+        layer = layer + 1;
+    }
+
+    let mut eq: i64 = 1;
+    i = 0;
+    while i < PQN {
+        if mem_get8(fspo, i) != mem_get8(pkroot, i) {
+            eq = 0;
+        }
+        i = i + 1;
+    }
+    return eq;
+}
