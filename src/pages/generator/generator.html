@@ -497,7 +497,16 @@
       <div class="card__head">
         <h2>
           <span class="step">3</span> <span i18n="ecdh.title"></span>
-          <em class="card__note" i18n="ecdh.titleNote"></em>
+          <em class="card__note">
+            <a
+              class="card__note-link"
+              href.bind="moneybuttonUrl"
+              target="_blank"
+              rel="noreferrer noopener"
+              click.trigger="openMoneybutton($event)"
+              i18n="ecdh.titleNote"
+            ></a>
+          </em>
         </h2>
         <div class="row">
           <label class="check">

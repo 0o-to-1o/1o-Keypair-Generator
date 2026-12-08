@@ -138,6 +138,7 @@ jobs:
       SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
       SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
+      VITE_SITE_ORIGIN: https://test.0o-to-1o.pro
     steps:
       - uses: actions/checkout@v7
 
@@ -231,6 +232,7 @@ jobs:
         backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
     env:
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
+      VITE_SITE_ORIGIN: https://test.0o-to-1o.pro
     steps:
       - uses: actions/checkout@v7
 
@@ -306,6 +308,7 @@ jobs:
         backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
     env:
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
+      VITE_SITE_ORIGIN: https://test.0o-to-1o.pro
     steps:
       - uses: actions/checkout@v7
 

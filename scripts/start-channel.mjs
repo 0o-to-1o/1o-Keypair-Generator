@@ -55,5 +55,16 @@ if (switched.status !== 0) {
 const devServer = run('npm', ['run', 'dev'], {
   shell: process.platform === 'win32',
   stdio: 'inherit',
+  // Der Wirt, den die App verlinkt (`siteOrigin()`), gehört zum Kanal: `dev` zeigt auf den
+  // Entwicklungsstand der Website, `test` auf `test.`, `stable`/`prod` auf die Produktion.
+  env: {
+    ...process.env,
+    VITE_SITE_ORIGIN:
+      channel === 'dev'
+        ? 'https://dev.0o-to-1o.pro'
+        : channel === 'test'
+          ? 'https://test.0o-to-1o.pro'
+          : 'https://0o-to-1o.pro',
+  },
 });
 process.exitCode = devServer.status ?? 1;

@@ -205,7 +205,7 @@ pub fn installed_language() -> Option<String> {
     crate::installer_language::resolve()
 }
 
-/// The only two places in this app that can reach the outside world.
+/// The only places in this app that can reach the outside world.
 ///
 /// The web layer passes a **name**, never a URL: the mapping lives here, so a compromised
 /// frontend cannot turn this command into a general "open any link". Both targets go to the
@@ -213,15 +213,62 @@ pub fn installed_language() -> Option<String> {
 /// the app itself never opens a socket.
 #[tauri::command]
 pub fn open_brand_target(target: String) -> Result<(), String> {
-    let url = match target.as_str() {
-        "site" => SITE_URL,
-        "studio" => STUDIO_URL,
-        other => return Err(format!("unknown brand target '{other}'")),
-    };
-    tauri_plugin_opener::open_url(url, None::<&str>)
+    let url = brand_target_url(&target)?;
+    tauri_plugin_opener::open_url(&url, None::<&str>)
         .map_err(|error| format!("could not open {url}: {error}"))
 }
 
-const SITE_URL: &str = "https://0o-to-1o.pro/";
+/// Name → URL. Kept apart from the command so the mapping can be tested without opening a browser.
+fn brand_target_url(target: &str) -> Result<String, String> {
+    match target {
+        "site" => Ok(format!("{SITE_ORIGIN}/")),
+        "studio" => Ok(STUDIO_URL.to_string()),
+        // The Moneybutton is the browser extension; its download page resolves `moneybutton` to the
+        // extension section (`download-sections.ts::SECTION_ALIASES` in the 0o repository).
+        "moneybutton" => Ok(format!("{SITE_ORIGIN}/#/downloads/moneybutton")),
+        other => Err(format!("unknown brand target '{other}'")),
+    }
+}
+
+/// The site root that links point at. `VITE_SITE_ORIGIN` is the same variable the frontend bakes in
+/// (`siteOrigin()` in `keypair-api.ts`): `build-test.yml` sets the test host, `release.yml` the
+/// production one. Compile-time on purpose — the app carries no runtime configuration.
+const SITE_ORIGIN: &str = match option_env!("VITE_SITE_ORIGIN") {
+    Some(origin) => origin,
+    None => "https://0o-to-1o.pro",
+};
 /// Handled by the `1o Studio` desktop app (registered protocol) — the same target 0o uses.
 const STUDIO_URL: &str = "bitcoin://";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The allowlist is the whole point of this command: a name maps to **our** host or to an error.
+    #[test]
+    fn every_brand_target_maps_to_our_own_host() {
+        assert_eq!(brand_target_url("site").unwrap(), format!("{SITE_ORIGIN}/"));
+        assert_eq!(brand_target_url("studio").unwrap(), "bitcoin://");
+        assert_eq!(
+            brand_target_url("moneybutton").unwrap(),
+            format!("{SITE_ORIGIN}/#/downloads/moneybutton")
+        );
+        assert!(brand_target_url("https://example.com").is_err());
+        assert!(brand_target_url("").is_err());
+    }
+
+    /// The crash barrier for a typo in a workflow file: a build whose `VITE_SITE_ORIGIN` is not one
+    /// of our hosts fails here instead of shipping links to a foreign site.
+    #[test]
+    fn the_compile_time_origin_is_one_of_our_hosts() {
+        assert!(
+            [
+                "https://0o-to-1o.pro",
+                "https://test.0o-to-1o.pro",
+                "https://dev.0o-to-1o.pro"
+            ]
+            .contains(&SITE_ORIGIN),
+            "unexpected VITE_SITE_ORIGIN: {SITE_ORIGIN}"
+        );
+    }
+}

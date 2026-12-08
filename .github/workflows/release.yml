@@ -25,6 +25,9 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ inputs.tag }}
+      # The stable build links to the production site (`siteOrigin()` in `keypair-api.ts` and the
+      # compile-time `SITE_ORIGIN` in `commands.rs`); the test build uses the test host.
+      VITE_SITE_ORIGIN: https://0o-to-1o.pro
     steps:
       - uses: actions/checkout@v7
         with:

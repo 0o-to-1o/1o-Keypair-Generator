@@ -732,11 +732,46 @@ export const api = {
   },
 };
 
-/** The two targets the brand flipper knows. `site` = 0o, `studio` = 1o. */
-export type BrandTarget = 'site' | 'studio';
+/** The two targets the brand flipper knows. `site` = 0o, `studio` = 1o, `moneybutton` = the extension. */
+export type BrandTarget = 'site' | 'studio' | 'moneybutton';
 
-/** Browser fallback only — inside the shell `commands.rs` decides (`site`/`studio` allowlist). */
+/**
+ * Der Wirt, unter dem 0o läuft — **je Kanal ein anderer** (0o selbst führt ihn in
+ * `config/environment.<env>.json::homepage`: dev/test/production).
+ *
+ * Der Wert kommt aus dem Build (`VITE_SITE_ORIGIN`, gesetzt von `build-test.yml` für `test` und
+ * `release.yml` für `stable`); ohne ihn gilt der Produktionswirt. Eine falsche Angabe wird
+ * **verworfen**, nicht übernommen: der Link geht auf unsere Domain oder gar nicht — ein Tippfehler
+ * in einer Workflow-Datei soll nicht auf einen fremden Wirt zeigen. `http://` ist nur für den
+ * lokalen Entwicklungslauf erlaubt.
+ */
+const SITE_HOSTS = ['dev.0o-to-1o.pro', 'test.0o-to-1o.pro', '0o-to-1o.pro'] as const;
+const SITE_ORIGIN_DEFAULT = 'https://0o-to-1o.pro';
+
+export function siteOrigin(): string {
+  const raw = String(import.meta.env.VITE_SITE_ORIGIN ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!raw) return SITE_ORIGIN_DEFAULT;
+  try {
+    const url = new URL(raw);
+    const local = url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+    const ours = url.protocol === 'https:' && SITE_HOSTS.includes(url.hostname as (typeof SITE_HOSTS)[number]);
+    if (!local && !ours) {
+      throw new Error(`VITE_SITE_ORIGIN points at ${url.hostname}, which is not one of our hosts`);
+    }
+    return url.origin;
+  } catch (error) {
+    console.warn('[site] ignoring VITE_SITE_ORIGIN, falling back to production', error);
+    return SITE_ORIGIN_DEFAULT;
+  }
+}
+
+/** Browser fallback only — inside the shell `commands.rs` decides (`site`/`studio`/`moneybutton`). */
 export const BRAND_TARGET_URLS: Record<BrandTarget, string> = {
-  site: 'https://0o-to-1o.pro/',
+  site: `${siteOrigin()}/`,
   studio: 'bitcoin://',
+  // The Moneybutton is the browser extension; its download page resolves `moneybutton` to the
+  // extension section (`download-sections.ts::SECTION_ALIASES`).
+  moneybutton: `${siteOrigin()}/#/downloads/moneybutton`,
 };

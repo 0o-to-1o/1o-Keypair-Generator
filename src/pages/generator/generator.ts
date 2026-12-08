@@ -4,6 +4,7 @@ import {
   api,
   isShellAvailable,
   seedBackend,
+  siteOrigin,
   type AppInfo,
   type BackupOutput,
   type DerivedKey,
@@ -115,6 +116,26 @@ export class Generator {
   }
 
   public readonly shellAvailable = isShellAvailable();
+
+  /**
+   * Der Moneybutton-Download der **eigenen** Ausgabe: `test` zeigt auf `test.0o-to-1o.pro`, `stable`
+   * auf `0o-to-1o.pro` (`siteOrigin()` liest `VITE_SITE_ORIGIN`, gesetzt vom Build).
+   */
+  public readonly moneybuttonUrl = `${siteOrigin()}/#/downloads/moneybutton`;
+
+  /**
+   * Der Hinweis hinter der ECDH-Überschrift führt zur Moneybutton-Seite. Im Browser reicht das
+   * `href`; im Fenster gibt es keine Adresszeile und keinen zweiten Tab, deshalb öffnet dort der
+   * OS-Handler — über einen **Namen** (`api.openBrandTarget`), nicht über diese URL: die Allowlist
+   * steht in `commands.rs`, damit die Seite kein beliebiges Ziel öffnen kann.
+   */
+  public openMoneybutton(event: Event): void {
+    if (!isShellAvailable()) return;
+    event.preventDefault();
+    void api
+      .openBrandTarget('moneybutton')
+      .catch(error => console.warn('[generator] could not open the Moneybutton page', error));
+  }
   /** On Android there is no reliable "save as" dialog — copying the JSON is the safe path. */
   public readonly isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   public readonly wordCounts = SUPPORTED_WORD_COUNTS;
