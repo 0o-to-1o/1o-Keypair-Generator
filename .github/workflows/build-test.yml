@@ -130,6 +130,11 @@ jobs:
     # only in the list when `zeta-module` succeeded.
     if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
+    # `id-token: write` is what Azure Trusted Signing needs: the runner exchanges a GitHub OIDC token
+    # for a short-lived Azure credential, so no client secret is stored here.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +142,7 @@ jobs:
     env:
       SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
       SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+      SIGNING_MODE: ${{ vars.SIGNING_MODE }}
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
       VITE_SITE_ORIGIN: https://test.0o-to-1o.pro
     steps:
@@ -190,6 +196,66 @@ jobs:
       - name: build the installer (unsigned)
         if: env.SIGNING_CERT == ''
         run: node scripts/build-installer.mjs
+
+      # ── Azure Trusted Signing ────────────────────────────────────────────────────────────────
+      # The route without a certificate file: the key lives in Microsoft's HSM, the runner gets a
+      # short-lived token through a **federated credential** (`id-token: write`), so no long-lived
+      # secret sits in this repository. This is what removes the "Unknown publisher" dialog —
+      # a self-made certificate (`SIGNING_CERT`) cannot, it only proves "our bytes".
+      #
+      # Off unless the repository variable `SIGNING_MODE=trusted` is set, so nothing changes for a
+      # fork or for the PFX route. Everything else is a *variable*, not a secret: an id, a name, an
+      # endpoint — the trust comes from Azure, not from the value.
+      - uses: azure/login@v2
+        if: vars.SIGNING_MODE == 'trusted'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: sign the portable binary (Azure Trusted Signing)
+        if: vars.SIGNING_MODE == 'trusted'
+        uses: azure/trusted-signing-action@v0
+        with:
+          endpoint: ${{ vars.AZURE_TS_ENDPOINT }}
+          trusted-signing-account-name: ${{ vars.AZURE_TS_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_TS_PROFILE }}
+          files-folder: dist-portable
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: sign the installer (Azure Trusted Signing)
+        if: vars.SIGNING_MODE == 'trusted'
+        uses: azure/trusted-signing-action@v0
+        with:
+          endpoint: ${{ vars.AZURE_TS_ENDPOINT }}
+          trusted-signing-account-name: ${{ vars.AZURE_TS_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_TS_PROFILE }}
+          files-folder: dist-bundles
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      # The signature is claimed only after `signtool verify /pa` — `publish-downloads.mjs --signed`
+      # aborts when a Windows file in the run is not actually signed. Renaming below keeps it: the
+      # signature covers the content, not the file name.
+      - name: prove the signature (Trusted Signing)
+        if: vars.SIGNING_MODE == 'trusted'
+        shell: pwsh
+        run: |
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found — cannot prove the signature' }
+          $files = Get-ChildItem dist-portable, dist-bundles -File -Filter *.exe
+          if ($files.Count -eq 0) { throw 'no .exe was built — nothing to verify' }
+          foreach ($file in $files) {
+            & $signtool.FullName verify /pa $file.FullName
+            if ($LASTEXITCODE -ne 0) { throw "unsigned: $($file.Name)" }
+          }
+          "verified $($files.Count) signed file(s)"
 
       # Every artefact carries its backend in the name — `…-portable-rust.exe` next to
       # `…-portable-zeta.exe`. Target, format and channel are the same, so without the marker
@@ -386,6 +452,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
       SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+      SIGNING_MODE: ${{ vars.SIGNING_MODE }}
     steps:
       - uses: actions/checkout@v7
 
@@ -433,6 +500,6 @@ jobs:
               --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer. Two backends: the production Rust build (`-rust`) and the Zeta build (`-zeta`), side by side."
             if ($LASTEXITCODE -ne 0) { throw "could not create release $tag" }
           }
-          $signature = if ($env:SIGNING_CERT) { '--signed' } else { '--unsigned' }
+          $signature = if ($env:SIGNING_CERT -or $env:SIGNING_MODE -eq 'trusted') { '--signed' } else { '--unsigned' }
           node scripts/publish-downloads.mjs --channel test $signature --release $tag
           if ($LASTEXITCODE -ne 0) { throw "publishing $tag failed" }

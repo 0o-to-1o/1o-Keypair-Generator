@@ -41,10 +41,23 @@ Desktop binaries for the test channel are built by CI, not by hand: a push to `t
 `.github/workflows/build-test.yml` and publishes Windows x64 and Linux x64 — portable and installer
 — as the pre-release `test-v<version>`. The version comes from `package.json`; bump it before
 publishing. `.github/workflows/ci.shell.yml` separately compiles the Linux Tauri shell only when
-that version changes. Signing uses the `SIGNING_CERT` / `SIGNING_CERT_PASSWORD` secrets; without
-them the build is unsigned and the manifest says so. Linux arm64 is opt-in (repository variable
-`KEYGEN_ARM64=true`) because GitHub-hosted arm64 runners are not free for private repositories.
+that version changes. Linux arm64 is opt-in (repository variable `KEYGEN_ARM64=true`) because
+GitHub-hosted arm64 runners are not free for private repositories.
 Android stays local: the APKs need the release keystore.
+
+### Signing the Windows binaries
+
+Two routes, both in `build-test.yml`, and neither invents a signature it cannot prove — the publisher
+runs `signtool verify /pa` before it writes `signed: true` into the manifest:
+
+| Route                                                                | What it needs                                                                                                                                                                                        | Does it remove "Unknown publisher"?                                                                          |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `SIGNING_MODE=trusted` (**recommended**)                             | repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TS_ENDPOINT`, `AZURE_TS_ACCOUNT`, `AZURE_TS_PROFILE`; a federated credential in Azure for this repository | **Yes** — the certificate is issued to the verified identity of Azure Trusted Signing                        |
+| `SIGNING_CERT` + `SIGNING_CERT_PASSWORD` (secrets, `.pfx` as Base64) | a certificate file                                                                                                                                                                                   | only with a **public CA** (OV/EV); a self-signed one leaves the dialog, it only proves "these are our bytes" |
+
+Trusted Signing needs no stored secret: the job asks GitHub for an OIDC token (`id-token: write`) and
+Azure exchanges it for a short-lived credential. A certificate file, by contrast, is a long-lived
+secret on the runner. Without either route the build is unsigned and the manifest says `signed: false`.
 
 `npm run keypair:test` switches to the local `test` branch and starts the web app. The other channel
 scripts require their corresponding local branches (`stable` and `prod` use `main`). The working

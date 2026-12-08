@@ -1,6 +1,6 @@
 {
   "name": "1o-keypair-generator",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "type": "module",
   "description": "Offline Bitcoin SV keypair generator — BIP-39 / BIP-32, desktop (portable .exe) and Android (APK)",
   "license": "MIT",
