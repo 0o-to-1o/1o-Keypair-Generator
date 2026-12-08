@@ -14,7 +14,9 @@ name: build-test
 # vendored LLVM stack). `VITE_KEYPAIR_BACKEND` is baked in at build time, so the Zeta legs need
 # `public/zeta/keypair_generator.wasm` **before** the frontend build; that module comes from the
 # `zeta-module` job, built once on x64 because the pinned compiler is a Linux x86_64 binary.
-# Zeta assets carry a `-zeta` suffix so both variants can live in the same release side by side.
+# Every artefact carries its backend in the file name (`…-portable-rust`, `…-portable-zeta`), because
+# target, format and channel are identical and `publish-downloads.mjs` would otherwise map both
+# variants to one published name.
 #
 # Signing: with `SIGNING_CERT` (the `.pfx` as Base64) the run signs and publishes `--signed`;
 # without the secret it builds unsigned and the manifest says `signed: false` — never "signed"
@@ -188,18 +190,23 @@ jobs:
         if: env.SIGNING_CERT == ''
         run: node scripts/build-installer.mjs
 
-      # Both variants end up in the same release, so the file name has to say which one it is.
-      # Renaming keeps the signature intact — it covers the content, not the name — and
-      # `publish-downloads.mjs` reads the marker back into the published name (`isZeta`).
-      # A Linux portable has **no** extension, so the marker must not be spliced at the last dot.
-      - name: suffix the zeta artefacts
-        if: matrix.backend == 'zeta'
+      # Every artefact carries its backend in the name — `…-portable-rust.exe` next to
+      # `…-portable-zeta.exe`. Target, format and channel are the same, so without the marker
+      # `publish-downloads.mjs` maps both variants to one published name.
+      # `Extension` cannot decide this: a Linux portable has none, and PowerShell would read
+      # `.4-linux-x64-portable` out of `…-v0.6.4-linux-x64-portable` as its extension.
+      - name: name the artefacts by backend
         shell: pwsh
         run: |
+          $suffix = '${{ matrix.backend }}'
           foreach ($dir in 'dist-portable', 'dist-bundles') {
             if (-not (Test-Path $dir)) { continue }
             Get-ChildItem $dir -File | ForEach-Object {
-              $name = if ($_.Extension) { "$($_.BaseName)-zeta$($_.Extension)" } else { "$($_.Name)-zeta" }
+              $name = if ($_.Name -match '\.(exe|msi|deb|rpm|appimage|dmg|apk|sha256)$') {
+                "$($_.BaseName)-$suffix$($_.Extension)"
+              } else {
+                "$($_.Name)-$suffix"
+              }
               Rename-Item $_.FullName -NewName $name
             }
           }
@@ -257,19 +264,21 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
-      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — `${f%.*}` would have
-      # read `-portable` as the extension and produced `…-v0.6-zeta.4-linux-x64-portable`.
-      - name: suffix the zeta artefacts
-        if: matrix.backend == 'zeta'
+      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — a `*.*` test would match
+      # its version (`v0.6.4`) and splice the marker into the middle of it.
+      - name: name the artefacts by backend
         shell: bash
         run: |
+          suffix='${{ matrix.backend }}'
           for dir in dist-portable dist-bundles; do
             [ -d "$dir" ] || continue
             for f in "$dir"/*; do
               [ -f "$f" ] || continue
               case "${f##*/}" in
-                *.*) mv -- "$f" "${f%.*}-zeta.${f##*.}" ;;
-                *)   mv -- "$f" "$f-zeta" ;;
+                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.sha256)
+                  mv -- "$f" "${f%.*}-$suffix.${f##*.}" ;;
+                *)
+                  mv -- "$f" "$f-$suffix" ;;
               esac
             done
           done
@@ -332,19 +341,21 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
-      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — `${f%.*}` would have
-      # read `-portable` as the extension and produced `…-v0.6-zeta.4-linux-x64-portable`.
-      - name: suffix the zeta artefacts
-        if: matrix.backend == 'zeta'
+      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — a `*.*` test would match
+      # its version (`v0.6.4`) and splice the marker into the middle of it.
+      - name: name the artefacts by backend
         shell: bash
         run: |
+          suffix='${{ matrix.backend }}'
           for dir in dist-portable dist-bundles; do
             [ -d "$dir" ] || continue
             for f in "$dir"/*; do
               [ -f "$f" ] || continue
               case "${f##*/}" in
-                *.*) mv -- "$f" "${f%.*}-zeta.${f##*.}" ;;
-                *)   mv -- "$f" "$f-zeta" ;;
+                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.sha256)
+                  mv -- "$f" "${f%.*}-$suffix.${f##*.}" ;;
+                *)
+                  mv -- "$f" "$f-$suffix" ;;
               esac
             done
           done
@@ -416,7 +427,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease `
               --title "1o Keypair Generator $version (test)" `
-              --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer. Two backends: the production Rust build and the Zeta build (`-zeta` in the file name)."
+              --notes "Test build of 1o Keypair Generator $version — Windows and Linux, portable and installer. Two backends: the production Rust build (`-rust`) and the Zeta build (`-zeta`), side by side."
             if ($LASTEXITCODE -ne 0) { throw "could not create release $tag" }
           }
           $signature = if ($env:SIGNING_CERT) { '--signed' } else { '--unsigned' }

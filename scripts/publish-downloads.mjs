@@ -142,12 +142,25 @@ const posix = file => file.split('\\').join('/');
 const isPortable = name => /-portable([-.]|$)/i.test(String(name ?? ''));
 
 /**
- * `<…>-zeta[.ext]` is the **Zeta** build of the same target (`VITE_KEYPAIR_BACKEND=zeta`, renamed by
- * `build-test.yml`). The marker has to survive into the published name: target and channel are
- * identical to the Rust build, so without it both map to one name and one of them is silently lost
- * (measured 2026-12-08 — the publish step refused to guess, which is the behaviour we want).
+ * The backend marker in a build output — `-rust` or `-zeta`, appended by `build-test.yml` before the
+ * extension (`…-portable-zeta`, `…-amd64-zeta.deb`). It has to survive into the published name: target,
+ * format and channel are identical, so without it both variants map to one name and one of them is
+ * silently lost.
+ *
+ * Matched as a **component** (`-zeta.`, `-zeta-`, or at the end), because this is asked of two kinds
+ * of names: the file as built (`…-portable-zeta`) **and** the name as published
+ * (`…-portable-zeta-test`). An anchored match (`/-zeta(\.[^.]+)?$/`) looked right and was wrong: the
+ * sweep that removes stale neighbours reads published names, so it saw `false` for
+ * `…-portable-zeta-test` and deleted the zeta `.deb`/`.AppImage`/`.exe` it had just written — the
+ * extensionless portable survived only because the sweep skips files without an extension
+ * (measured 2026-12-08: release had the zeta portable and none of the zeta installers).
  */
-const isZeta = name => /-zeta(\.[^.\\/]+)?$/i.test(String(name ?? ''));
+function backendOf(name) {
+  const text = String(name ?? '');
+  if (/-zeta([-.]|$)/i.test(text)) return 'zeta';
+  if (/-rust([-.]|$)/i.test(text)) return 'rust';
+  return '';
+}
 
 const sources = [join(ROOT, 'dist-portable'), join(ROOT, 'dist-bundles'), join(ROOT, 'dist-android')];
 
@@ -174,9 +187,9 @@ for (const source of sources) {
     // there, and a single-file `.exe` is **not** an NSIS installer — without the marker the format
     // column would claim one.
     const portable = isPortable(entry.name);
-    const zeta = isZeta(entry.name);
+    const backend = backendOf(entry.name);
     const stem =
-      `${PRODUCT.root}-${version}-${target}${portable ? '-portable' : ''}${zeta ? '-zeta' : ''}` +
+      `${PRODUCT.root}-${version}-${target}${portable ? '-portable' : ''}${backend ? `-${backend}` : ''}` +
       `${channel === 'stable' ? '' : `-${channel}`}`;
     const destinationDir = join(DOWNLOADS, PRODUCT.root, version, target, channel);
     // A Linux binary has **no** extension, and `${stem}.${extension}` then produced a trailing dot
@@ -283,7 +296,7 @@ for (const entry of collected) {
     // The Rust and the Zeta build are the *same* target, channel, format and extension — only the
     // marker separates them. Without this line the zeta copy deletes the Rust one it just replaced
     // (or the other way round, by directory order).
-    if (isZeta(stale) !== isZeta(entry.name)) continue;
+    if (backendOf(stale) !== backendOf(entry.name)) continue;
     rmSync(join(entry.destinationDir, stale), { force: true });
   }
   copyFileSync(entry.file, destination);
