@@ -445,10 +445,15 @@ jobs:
           if-no-files-found: error
 
   # macOS: one runner per architecture — `macos-15` is arm64 (Apple silicon), `macos-15-intel` is
-  # x64. Both are free on a public repository. `bundle.targets: "all"` already produces a
-  # `.app`/`.dmg` here — no config change — and `build-portable.mjs` names the single file
+  # x64. Both are free on a public repository. `build-portable.mjs` names the single file
   # `…-darwin-<arch>-portable`, which `publish-downloads.mjs` maps to `darwin-<arch>`.
   # (`macos-13`/`macos-14` are retired; the labels below are the ones the runner-image table lists.)
+  #
+  # The `.dmg` is **packed by `build-installer.mjs` with `hdiutil create`**, not by the bundler:
+  # `bundle_dmg.sh` mounts a writable image, lets Finder arrange the icons and ejects it again — on a
+  # headless runner Spotlight keeps the fresh volume busy and the build dies with
+  # `hdiutil: couldn't eject "disk2" - Resource busy` (the first macOS run failed exactly there).
+  # `--skip-jenkins` does not help, it only drops the AppleScript.
   #
   # **Unsigned.** Gatekeeper asks once ("cannot be verified") until the `.dmg` is signed with a
   # Developer ID and notarised; that needs an Apple Developer Program membership and an App Store

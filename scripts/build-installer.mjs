@@ -13,13 +13,16 @@
  * the primary single-file build (`1o-keypair-generator-<version>-<target>-portable`).
  *
  * Windows gets NSIS (`--bundles nsis`); Linux gets AppImage + `.deb`. Both land in `dist-bundles/`.
+ * macOS gets `--bundles app` and the `.dmg` is packed afterwards with `hdiutil` — the bundler's own
+ * `bundle_dmg.sh` hangs on a busy volume on headless runners, see `lib/macos-dmg.mjs`.
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isProductArtifact } from './lib/product-artifact.mjs';
+import { createDmg, dmgFileName, withDmgSource } from './lib/macos-dmg.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -31,11 +34,13 @@ const outDir = join(root, 'dist-bundles');
 /** Authenticode is a Windows format; a Linux `.AppImage` is signed by its own tooling. */
 const signing = process.argv.includes('--sign') && isWindows;
 /**
- * One bundle per platform: NSIS on Windows, `dmg` on macOS, AppImage + deb on Linux. macOS has no
- * `appimage`/`deb` — asking for them fails the build, and `dmg` is what a Mac user double-clicks.
+ * What the platform's bundler is asked for. Windows: NSIS. Linux: AppImage + deb (macOS has no
+ * `appimage`/`deb` — asking for them fails the build). macOS: only the `.app`; the `.dmg` is packed
+ * here afterwards, because the bundler's `bundle_dmg.sh` mounts and ejects an image and dies on a
+ * busy volume on a headless runner (`lib/macos-dmg.mjs` says why).
  * (Notarisation is not wired yet: the `.dmg` is unsigned and Gatekeeper asks once.)
  */
-const bundles = isWindows ? 'nsis' : isMac ? 'dmg' : 'appimage,deb';
+const bundles = isWindows ? 'nsis' : isMac ? 'app' : 'appimage,deb';
 /** Package extensions we accept; the product-name check below excludes bundler helper files. */
 const ARTEFACT = /\.(exe|msi|appimage|deb|dmg)$/i;
 console.log(`[installer] building (bundles: ${bundles})…`);
@@ -56,6 +61,19 @@ const metadata = JSON.parse(
   }),
 );
 const bundleDir = join(metadata.target_directory, 'release', 'bundle');
+
+if (isMac) {
+  const appPath = join(bundleDir, 'macos', `${tauri.productName}.app`);
+  if (!existsSync(appPath)) {
+    console.error(`[installer] ${appPath} is missing — did the app bundle get built?`);
+    process.exit(1);
+  }
+  const dmgPath = join(bundleDir, 'dmg', dmgFileName({ productName: tauri.productName, version: pkg.version }));
+  console.log(`[installer] packing ${dmgPath} (hdiutil create)…`);
+  withDmgSource(appPath, stagingDir =>
+    createDmg({ sourceDir: stagingDir, outPath: dmgPath, volumeName: tauri.productName }),
+  );
+}
 
 /**
  * Everything below `bundle/`, recursively. `startedAt` ensures a bundle left by a failed build is
