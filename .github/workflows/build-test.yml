@@ -108,8 +108,8 @@ jobs:
 
       - run: npm install --no-audit --no-fund
 
-      # ~1 700 kB of wasm in about an hour; the exports are checked before it is passed on, so a
-      # module that lost an export fails here instead of in the browser.
+      # Measured on ubuntu-24.04: ~5 minutes. The dev box needed ~90 minutes for the same unit under
+      # WSL — do not use that as a runner estimate.
       - name: build the module
         run: npm run zeta:wasm
 
