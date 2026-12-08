@@ -99,7 +99,8 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" |
             sudo tee /etc/apt/sources.list.d/llvm-21.list >/dev/null
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends llvm-21
+          # `llc` comes from llvm-21, `wasm-ld` from lld-21 — separate packages.
+          sudo apt-get install -y --no-install-recommends llvm-21 lld-21
           /usr/lib/llvm-21/bin/llc --version | head -3
           /usr/lib/llvm-21/bin/wasm-ld --version
 
@@ -122,14 +123,15 @@ jobs:
   windows:
     name: windows x64 (${{ matrix.backend }})
     needs: [check, zeta-module]
-    # A broken Zeta module must not take the Rust build down with it — `zeta-module` is allowed to
-    # fail for the `rust` leg only.
-    if: ${{ needs.check.outputs.build == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
+    # `matrix` is not available in a job-level `if` — it is expanded *after* the condition, so the
+    # "a broken module must not take the Rust build down" rule lives in the matrix below: zeta is
+    # only in the list when `zeta-module` succeeded.
+    if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        backend: [rust, zeta]
+        backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
     env:
       SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
       SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
@@ -212,12 +214,12 @@ jobs:
   linux-x64:
     name: linux x64 (${{ matrix.backend }})
     needs: [check, zeta-module]
-    if: ${{ needs.check.outputs.build == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        backend: [rust, zeta]
+        backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
     env:
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
     steps:
@@ -280,12 +282,12 @@ jobs:
   linux-arm64:
     name: linux arm64 (${{ matrix.backend }})
     needs: [check, zeta-module]
-    if: ${{ needs.check.outputs.build == 'true' && vars.KEYGEN_ARM64 == 'true' && (matrix.backend != 'zeta' || needs.zeta-module.result == 'success') }}
+    if: ${{ needs.check.outputs.build == 'true' && vars.KEYGEN_ARM64 == 'true' }}
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
-        backend: [rust, zeta]
+        backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
     env:
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
     steps:
