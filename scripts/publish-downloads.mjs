@@ -141,6 +141,14 @@ const posix = file => file.split('\\').join('/');
  */
 const isPortable = name => /-portable([-.]|$)/i.test(String(name ?? ''));
 
+/**
+ * `<…>-zeta[.ext]` is the **Zeta** build of the same target (`VITE_KEYPAIR_BACKEND=zeta`, renamed by
+ * `build-test.yml`). The marker has to survive into the published name: target and channel are
+ * identical to the Rust build, so without it both map to one name and one of them is silently lost
+ * (measured 2026-12-08 — the publish step refused to guess, which is the behaviour we want).
+ */
+const isZeta = name => /-zeta(\.[^.\\/]+)?$/i.test(String(name ?? ''));
+
 const sources = [join(ROOT, 'dist-portable'), join(ROOT, 'dist-bundles'), join(ROOT, 'dist-android')];
 
 const collected = [];
@@ -166,8 +174,9 @@ for (const source of sources) {
     // there, and a single-file `.exe` is **not** an NSIS installer — without the marker the format
     // column would claim one.
     const portable = isPortable(entry.name);
+    const zeta = isZeta(entry.name);
     const stem =
-      `${PRODUCT.root}-${version}-${target}${portable ? '-portable' : ''}` +
+      `${PRODUCT.root}-${version}-${target}${portable ? '-portable' : ''}${zeta ? '-zeta' : ''}` +
       `${channel === 'stable' ? '' : `-${channel}`}`;
     const destinationDir = join(DOWNLOADS, PRODUCT.root, version, target, channel);
     // A Linux binary has **no** extension, and `${stem}.${extension}` then produced a trailing dot
@@ -271,6 +280,10 @@ for (const entry of collected) {
     if (stale === entry.name) continue;
     if (!stale.endsWith(`.${entry.extension}`)) continue;
     if (isPortable(stale) !== isPortable(entry.name)) continue;
+    // The Rust and the Zeta build are the *same* target, channel, format and extension — only the
+    // marker separates them. Without this line the zeta copy deletes the Rust one it just replaced
+    // (or the other way round, by directory order).
+    if (isZeta(stale) !== isZeta(entry.name)) continue;
     rmSync(join(entry.destinationDir, stale), { force: true });
   }
   copyFileSync(entry.file, destination);
