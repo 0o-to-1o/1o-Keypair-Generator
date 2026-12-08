@@ -1,6 +1,5 @@
 import { bindable } from 'aurelia';
 import { docsFor, type DocBundle, type DocStep } from './data/documentation.ts';
-import { isShellAvailable } from '../../services/keypair-api.ts';
 import { getStoredLanguage } from '../../i18n/locales.ts';
 import type { PageModel } from '../page-model.ts';
 import './docs.scss';
@@ -19,15 +18,20 @@ export class Docs {
   @bindable public onToggleReveal: () => void = () => {
     /* the shell replaces this */
   };
+  /** Set by the shell: `true` inside the Tauri window (desktop or Android). */
+  @bindable public isTauri = false;
 
   public activate(model: PageModel): void {
     this.revealed = model.revealed;
     this.onToggleReveal = model.onToggleReveal;
+    this.isTauri = model.isTauri;
   }
 
   public readonly isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   /** The desktop shell draws its own title bar, so the flipper is not repeated in the page. */
-  public readonly isDesktopShell = isShellAvailable() && !this.isAndroid;
+  public get isDesktopShell(): boolean {
+    return this.isTauri && !this.isAndroid;
+  }
 
   /** Mirrors the i18n locale; `kg:locale-changed` keeps it in step with the picker. */
   public locale: string = getStoredLanguage();

@@ -76,6 +76,7 @@ export class App {
   public pageModel: PageModel = {
     revealed: this.revealed,
     onToggleReveal: this.toggleReveal,
+    isTauri: this.shellAvailable,
   };
 
   /**

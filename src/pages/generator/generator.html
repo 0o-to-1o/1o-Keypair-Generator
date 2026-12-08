@@ -2,10 +2,11 @@
   <import from="src/components/brand-flipper/brand-flipper"></import>
   <import from="src/components/themed-icons/lucide/lucide"></import>
 
-  <header class="header">
+  <!-- The brand name and tagline live in the window title bar on desktop; only a browser tab or
+       Android (system chrome) needs them here. `showHeader` is the shell's `isTauri`, minus Android. -->
+  <header class="header" if.bind="showHeader">
     <div class="header__brand">
       <brand-flipper
-        if.bind="!isDesktopShell"
         revealed.bind="revealed"
         on-toggle-reveal.bind="onToggleReveal"
         page.bind="'generator'"

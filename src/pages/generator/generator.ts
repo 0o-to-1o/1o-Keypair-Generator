@@ -109,10 +109,22 @@ export class Generator {
   @bindable public onToggleReveal: () => void = () => {
     /* the shell replaces this */
   };
+  /** Set by the shell: `true` inside the Tauri window (desktop or Android). */
+  @bindable public isTauri = false;
 
   public activate(model: PageModel): void {
     this.revealed = model.revealed;
     this.onToggleReveal = model.onToggleReveal;
+    this.isTauri = model.isTauri;
+  }
+
+  /**
+   * The desktop window draws the brand flipper in its own title bar (`src/components/title-bar`),
+   * so the page header would repeat the name and the tagline right below it. Android keeps the
+   * system chrome and a plain browser has no window API at all — both still need the header.
+   */
+  public get showHeader(): boolean {
+    return !this.isTauri || this.isAndroid;
   }
 
   public readonly shellAvailable = isShellAvailable();
