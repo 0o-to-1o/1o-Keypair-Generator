@@ -11,7 +11,7 @@ requests. Private keys stay on your device unless you export them.
 - Generate and validate BIP-39 seed phrases, all 10 official wordlists, custom lists.
 - Derive BIP-32 keys and addresses, mainnet or testnet.
 - Create BRC-42 payment keys and scan derivation ranges.
-- Export and import `0o.card-backup` files.
+- Export and import `0o.card-backup` files — paste, open, or drop one onto the window.
 
 ## Download
 

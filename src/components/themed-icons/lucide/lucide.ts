@@ -18,6 +18,7 @@ import {
   Dices,
   Eye,
   EyeOff,
+  FileJson,
   Flame,
   Info,
   Languages,
@@ -54,6 +55,8 @@ const ICONS: Record<string, IconNode> = {
   dices: Dices,
   eye: Eye,
   'eye-off': EyeOff,
+  // The drop overlay: a dragged `0o.card-backup` lands as a JSON file, not as a generic page.
+  'file-json': FileJson,
   flame: Flame,
   // The tooltip mark next to a field label ("what does this knob mean?").
   info: Info,

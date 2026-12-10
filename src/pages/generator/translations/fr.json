@@ -176,9 +176,10 @@
   },
   "import": {
     "title": "Importer",
-    "hint": "Collez un fichier 0o.card-backup v1 (ou ouvrez-le) — il est lu ici, hors ligne. Un fichier HD restaure la phrase, le chemin et le réseau ; un fichier en lecture seule ne contient aucune phrase, on ne peut donc rien en dériver.",
+    "hint": "Collez un fichier 0o.card-backup v1, ouvrez-le ou déposez-le dans la fenêtre — il est lu ici, hors ligne. Un fichier HD restaure la phrase, le chemin et le réseau ; un fichier en lecture seule ne contient aucune phrase, on ne peut donc rien en dériver.",
     "placeholder": "{ \"schema\": \"0o.card-backup\", \"version\": 1, ... }",
     "open": "Ouvrir un fichier",
+    "drop": "Déposez la sauvegarde de la carte pour l’importer",
     "read": "Lire",
     "clear": "Vider",
     "apply": "Utiliser cette sauvegarde",
@@ -192,7 +193,8 @@
     "phraseNo": "absente — lecture seule",
     "keyString": "Clé du fichier",
     "noMnemonic": "Ce fichier ne contient aucune phrase (lecture seule). Il n'y a rien à dériver — il ne peut qu'afficher des adresses, et ce générateur calcule à partir d'une phrase.",
-    "wordCount": "Le fichier contient {n} mots — cette application travaille avec 12, 15, 18, 21 ou 24."
+    "notJson": "« {{name}} » n’est pas un fichier JSON.",
+    "wordCount": "Le fichier contient {{n}} mots — cette application travaille avec 12, 15, 18, 21 ou 24."
   },
   "footer": {
     "offline": "Hors ligne par conception. Aucun réseau, aucune télémétrie, aucune vérification de mise à jour. La phrase ne touche le disque que si tu l'enregistres, et aucune phrase ne survit à la fermeture de la fenêtre. Seuls deux booléens sont mémorisés : le commutateur d'enregistrement d'écran et l'état de l'œil sur les secrets.",

@@ -224,6 +224,13 @@ const en: DocBundle = {
             'The file is plain JSON on purpose: it is meant to be read, printed, compared and archived by other tools. For everyday storage the 0o ecosystem uses the encrypted card format instead (AES-256-GCM, one PBKDF2 pass per session). This export is the emergency copy, not the daily one.',
           ],
         },
+        {
+          heading: 'Getting a backup back in',
+          paragraphs: [
+            'A file comes back in three ways: paste its text into the field, open it with the picker, or drop it onto the window. Dropping is the same gesture the 0o welcome page and 1o Studio accept.',
+            'An HD file restores the phrase, the path and the network; a watch-only file carries no phrase, so it is shown but nothing can be derived from it. The form is filled when you press “Use this backup” — after a drop into an empty form it is filled at once.',
+          ],
+        },
       ],
     },
   ],
@@ -416,6 +423,13 @@ const de: DocBundle = {
           heading: 'Ein Dokument, kein Tresor',
           paragraphs: [
             'Die Datei ist absichtlich klares JSON: sie soll von anderen Werkzeugen gelesen, gedruckt, verglichen und archiviert werden können. Für die tägliche Aufbewahrung nutzt das 0o-Umfeld das verschlüsselte Kartenformat (AES-256-GCM, ein PBKDF2-Lauf pro Sitzung). Dieser Export ist die Notfallkopie, nicht die tägliche.',
+          ],
+        },
+        {
+          heading: 'Ein Backup wieder hereinholen',
+          paragraphs: [
+            'Eine Datei kommt auf drei Wegen herein: ihren Text einfügen, über den Dateidialog öffnen oder sie ins Fenster ziehen. Das Ziehen ist dieselbe Geste, die auch die 0o-Startseite und 1o Studio annehmen.',
+            'Eine HD-Datei stellt Phrase, Pfad und Netzwerk wieder her; eine Nur-beobachten-Datei enthält keine Phrase, wird also angezeigt, aber daraus lässt sich nichts ableiten. Ins Formular übernommen wird mit „Dieses Backup übernehmen" — nach dem Ziehen in ein leeres Formular sofort.',
           ],
         },
       ],
@@ -612,6 +626,13 @@ const fr: DocBundle = {
             "Le fichier est du JSON simple à dessein : il doit être lu, imprimé, comparé et archivé par d'autres outils. Pour la conservation quotidienne, l'écosystème 0o utilise le format de carte chiffré (AES-256-GCM, un calcul PBKDF2 par session). Cet export est la copie d'urgence, pas la copie quotidienne.",
           ],
         },
+        {
+          heading: 'Récupérer une sauvegarde',
+          paragraphs: [
+            "Un fichier revient de trois façons : collez son texte, ouvrez-le par le sélecteur, ou déposez-le dans la fenêtre. Le dépôt est le même geste que sur la page d'accueil de 0o et dans 1o Studio.",
+            "Un fichier HD restaure la phrase, le chemin et le réseau ; un fichier en lecture seule ne contient aucune phrase : il est affiché, mais rien ne peut en être dérivé. Le formulaire se remplit avec « Utiliser cette sauvegarde » — après un dépôt dans un formulaire vide, il l'est aussitôt.",
+          ],
+        },
       ],
     },
   ],
@@ -804,6 +825,13 @@ const es: DocBundle = {
           heading: 'Un documento, no una caja fuerte',
           paragraphs: [
             'El archivo es JSON plano a propósito: debe poder leerse, imprimirse, compararse y archivarse por otras herramientas. Para el almacenamiento diario el ecosistema 0o usa el formato de tarjeta cifrado (AES-256-GCM, un cálculo PBKDF2 por sesión). Esta exportación es la copia de emergencia, no la diaria.',
+          ],
+        },
+        {
+          heading: 'Recuperar una copia',
+          paragraphs: [
+            'Un archivo entra de tres maneras: pega su texto, ábrelo con el selector o arrástralo a la ventana. Arrastrar es el mismo gesto que aceptan la página de inicio de 0o y 1o Studio.',
+            'Un archivo HD restaura la frase, la ruta y la red; un archivo de solo lectura no lleva frase, así que se muestra pero no se puede derivar nada de él. El formulario se rellena al pulsar «Usar esta copia» — tras arrastrar a un formulario vacío, se rellena al instante.',
           ],
         },
       ],

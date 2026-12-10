@@ -99,6 +99,44 @@ generator {
   border-color: var(--text-secondary);
 }
 
+// The drop overlay: the whole window takes the file, so the window dims and the invitation sits
+// in the middle — a dashed panel instead of a dashed page frame keeps the dense form readable.
+// `pointer-events: none` keeps the overlay from becoming the drop target itself.
+.drop-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 12%);
+  pointer-events: none;
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: min(28rem, 100%);
+    padding: 1.25rem 2rem;
+    text-align: center;
+    border: 4px dashed var(--text-secondary);
+    border-radius: 10px;
+    background: var(--surface, var(--background));
+    box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+    color: var(--text);
+
+    lucide {
+      color: var(--primary-ink);
+    }
+
+    p {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+}
+
 // ── layout ──────────────────────────────────────────────────────────────────
 
 .grid {

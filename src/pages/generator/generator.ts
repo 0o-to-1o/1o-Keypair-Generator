@@ -87,6 +87,20 @@ const wordFields = (length: number, values: string[] = []): WordField[] =>
 /** `true` when the path carries a `[…]` scan range — only the bracket mode gives it a meaning. */
 const hasBracket = (path: string): boolean => path.includes('[');
 
+/** Is a **file** being dragged? Dragged text or a link must not raise the drop overlay. */
+const isFileDrag = (dataTransfer: DataTransfer | null | undefined): boolean =>
+  !!dataTransfer && Array.from(dataTransfer.types ?? []).includes('Files');
+
+/**
+ * Name or MIME type says JSON. Only the rough shape is checked here — whether the file *is* a
+ * backup decides the core's parser (`backup::import`), not this line.
+ */
+const isJsonFile = (file: { name?: string; type?: string }): boolean => {
+  const name = (file?.name ?? '').toLowerCase();
+  const type = (file?.type ?? '').toLowerCase();
+  return name.endsWith('.json') || type.includes('json') || type === '';
+};
+
 /** The part before a `[…]` scan range — the most a plain path can express. */
 const withoutBracket = (path: string): string => {
   const at = path.indexOf('[');
@@ -280,6 +294,12 @@ export class Generator {
   /** The import pane (paste field + file dialog) is unfolded. */
   public importOpen = false;
   /**
+   * A file hovers over the window. `#/welcome` (0o) and `#/native/home` (1o Studio) take a
+   * `0o.card-backup` that way; this app takes the same gesture — the whole window is the target,
+   * and the overlay only exists while a **file** is dragged.
+   */
+  public dragActive = false;
+  /**
    * The JSON code block is unfolded. The bar above it shows filename and size either way, so a
    * collapsed card still says what `Export` would write.
    */
@@ -392,6 +412,11 @@ export class Generator {
     // The title bar (desktop) has no access to this component: it sends the choice as a
     // window event, and the generator reports its state back the same way.
     window.addEventListener('kg:network-changed', this.onNetworkChanged);
+    // The whole window takes a dragged backup file — a page-level drop has no element to bind to
+    // (the template is several roots), and the gesture is 0o's and 1o Studio's, not a field's.
+    document.addEventListener('dragover', this.onFileDragOver);
+    document.addEventListener('dragleave', this.onFileDragLeave);
+    document.addEventListener('drop', this.onFileDrop);
     this.publishNetwork();
     void this.initBackend();
   }
@@ -432,6 +457,9 @@ export class Generator {
   public detaching(): void {
     window.removeEventListener('kg:link-failed', this.onLinkFailed);
     window.removeEventListener('kg:network-changed', this.onNetworkChanged);
+    document.removeEventListener('dragover', this.onFileDragOver);
+    document.removeEventListener('dragleave', this.onFileDragLeave);
+    document.removeEventListener('drop', this.onFileDrop);
     if (this.deriveTimer) {
       clearTimeout(this.deriveTimer);
     }
@@ -1062,6 +1090,82 @@ export class Generator {
 
   // ── import / JSON panel ────────────────────────────────────────────────────
 
+  /**
+   * Drag over the window: show the overlay and allow the drop. `preventDefault` is what makes a
+   * drop possible at all — without it the webview keeps the file.
+   */
+  private onFileDragOver = (event: DragEvent): void => {
+    if (!isFileDrag(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    this.dragActive = true;
+  };
+
+  /**
+   * Hides the overlay only when the pointer really left the window (`relatedTarget` is `null`
+   * then); crossing from one element to the next must not make it flicker.
+   */
+  private onFileDragLeave = (event: DragEvent): void => {
+    if (isFileDrag(event.dataTransfer) && !event.relatedTarget) {
+      this.dragActive = false;
+    }
+  };
+
+  private onFileDrop = (event: DragEvent): void => {
+    event.preventDefault();
+    this.dragActive = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      void this.importDroppedFile(file);
+    }
+  };
+
+  /**
+   * A dropped `0o.card-backup` file. It is read here rather than through `openBackupFile()` — that
+   * one is the native (or `<input type=file>`) dialog, and a drop already **is** the file.
+   *
+   * Applied straight away **only while the form is still empty**: a drop must not silently replace
+   * a phrase someone typed. In that case the pane shows what the file says and "Use this backup"
+   * stays the operative click.
+   */
+  private async importDroppedFile(file: File): Promise<void> {
+    if (!this.guardBackend() || this.importBusy) {
+      return;
+    }
+    this.importOpen = true;
+    this.imported = null;
+    this.importError = '';
+
+    if (!isJsonFile(file)) {
+      this.importError = this.i18n.tr('import.notJson', { name: file.name });
+      return;
+    }
+
+    this.importBusy = true;
+    try {
+      this.importText = await file.text();
+    } catch (error) {
+      this.importBusy = false;
+      this.importError = error instanceof Error ? error.message : String(error);
+      return;
+    }
+    this.importBusy = false;
+
+    const parsed = await this.readImport();
+
+    if (parsed?.hasMnemonic && this.filledWords === 0) {
+      try {
+        await this.applyImport();
+      } catch (error) {
+        this.importError = error instanceof Error ? error.message : String(error);
+      }
+    }
+  }
+
   /** The Import button unfolds the paste field — there are no tabs any more. */
   public toggleImport(): void {
     this.importOpen = !this.importOpen;
@@ -1156,10 +1260,13 @@ export class Generator {
     }
   }
 
-  /** Parses what is in the field. Validation is the core's, not this class's. */
-  public async readImport(): Promise<void> {
+  /**
+   * Parses what is in the field. Validation is the core's, not this class's. Returns what came
+   * out, so a caller that dropped a file can look at the result without re-reading the state.
+   */
+  public async readImport(): Promise<ImportedBackup | null> {
     if (!this.guardBackend() || !this.importText.trim()) {
-      return;
+      return null;
     }
     this.importBusy = true;
     try {
@@ -1171,6 +1278,7 @@ export class Generator {
     } finally {
       this.importBusy = false;
     }
+    return this.imported;
   }
 
   /**

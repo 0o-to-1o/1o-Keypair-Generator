@@ -20,6 +20,16 @@
     </div>
   </header>
 
+  <!-- The whole window is the target for a dragged `0o.card-backup` file (the same gesture as
+       0o's welcome page and 1o Studio's home). Only a **file** drag raises this; dropping hands the
+       file to the import panel, which reads it — the core still parses it. -->
+  <div if.bind="dragActive" id="kg-drop" class="drop-zone" role="status">
+    <div class="drop-zone__panel">
+      <lucide icon="file-json" size="28"></lucide>
+      <p i18n="import.drop"></p>
+    </div>
+  </div>
+
   <p if.bind="!backendReady && !message" class="notice" role="status" i18n="browser.loading"></p>
 
   <p if.bind="message" class.bind="'message message--' + messageKind" role="status">

@@ -176,9 +176,10 @@
   },
   "import": {
     "title": "Import",
-    "hint": "Füge eine 0o.card-backup-v1-Datei ein (oder öffne sie) — gelesen wird hier, offline. Eine HD-Datei stellt Phrase, Pfad und Netzwerk wieder her; eine Nur-beobachten-Datei enthält keine Phrase, daraus lässt sich nichts ableiten.",
+    "hint": "Füge eine 0o.card-backup-v1-Datei ein, öffne sie oder zieh sie ins Fenster — gelesen wird hier, offline. Eine HD-Datei stellt Phrase, Pfad und Netzwerk wieder her; eine Nur-beobachten-Datei enthält keine Phrase, daraus lässt sich nichts ableiten.",
     "placeholder": "{ \"schema\": \"0o.card-backup\", \"version\": 1, ... }",
     "open": "Datei öffnen",
+    "drop": "Karten-Backup hier ablegen, um es zu importieren",
     "read": "Einlesen",
     "clear": "Leeren",
     "apply": "Dieses Backup übernehmen",
@@ -192,7 +193,8 @@
     "phraseNo": "nicht enthalten — nur beobachten",
     "keyString": "Schlüssel in der Datei",
     "noMnemonic": "Diese Datei enthält keine Phrase (Nur beobachten). Es gibt nichts abzuleiten — sie kann nur Adressen zeigen, und dieser Generator rechnet aus einer Phrase.",
-    "wordCount": "Die Datei hat {n} Wörter — diese App arbeitet mit 12, 15, 18, 21 oder 24."
+    "notJson": "„{{name}}\" ist keine JSON-Datei.",
+    "wordCount": "Die Datei hat {{n}} Wörter — diese App arbeitet mit 12, 15, 18, 21 oder 24."
   },
   "footer": {
     "offline": "Offline aus Prinzip. Kein Netzwerk, keine Telemetrie, keine Update-Prüfung. Die Phrase landet nur auf der Festplatte, wenn du sie speicherst, und kein Seed überlebt das Schließen des Fensters. Gemerkt werden nur zwei Wahrheitswerte: der Schalter für die Bildschirmaufnahme und ob das Auge die Geheimnisse zeigt.",

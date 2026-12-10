@@ -176,9 +176,10 @@
   },
   "import": {
     "title": "Importar",
-    "hint": "Pega un archivo 0o.card-backup v1 (o ábrelo) — se lee aquí, sin conexión. Un archivo HD restaura la frase, la ruta y la red; un archivo de solo lectura no lleva frase, así que no se puede derivar nada de él.",
+    "hint": "Pega un archivo 0o.card-backup v1, ábrelo o arrástralo a la ventana — se lee aquí, sin conexión. Un archivo HD restaura la frase, la ruta y la red; un archivo de solo lectura no lleva frase, así que no se puede derivar nada de él.",
     "placeholder": "{ \"schema\": \"0o.card-backup\", \"version\": 1, ... }",
     "open": "Abrir archivo",
+    "drop": "Suelta el backup de la tarjeta para importarlo",
     "read": "Leer",
     "clear": "Vaciar",
     "apply": "Usar esta copia",
@@ -192,7 +193,8 @@
     "phraseNo": "no incluida — solo lectura",
     "keyString": "Clave del archivo",
     "noMnemonic": "Este archivo no lleva frase (solo lectura). No hay nada que derivar — solo puede mostrar direcciones, y este generador calcula a partir de una frase.",
-    "wordCount": "El archivo tiene {n} palabras — esta aplicación trabaja con 12, 15, 18, 21 o 24."
+    "notJson": "«{{name}}» no es un archivo JSON.",
+    "wordCount": "El archivo tiene {{n}} palabras — esta aplicación trabaja con 12, 15, 18, 21 o 24."
   },
   "footer": {
     "offline": "Sin conexión por diseño. Sin red, sin telemetría, sin comprobación de actualizaciones. La frase solo llega al disco si la guardas tú, y ninguna frase sobrevive al cierre de la ventana. Solo se recuerdan dos booleanos: el interruptor de grabación de pantalla y si el ojo muestra los secretos.",

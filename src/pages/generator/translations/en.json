@@ -176,9 +176,10 @@
   },
   "import": {
     "title": "Import",
-    "hint": "Paste a 0o.card-backup v1 file (or open it) — it is read here, offline. An HD file restores the phrase, the path and the network; a watch-only file carries no phrase, so nothing can be derived from it.",
+    "hint": "Paste a 0o.card-backup v1 file, open it, or drop it onto the window — it is read here, offline. An HD file restores the phrase, the path and the network; a watch-only file carries no phrase, so nothing can be derived from it.",
     "placeholder": "{ \"schema\": \"0o.card-backup\", \"version\": 1, ... }",
     "open": "Open file",
+    "drop": "Drop the card backup to import it",
     "read": "Read",
     "clear": "Clear",
     "apply": "Use this backup",
@@ -192,7 +193,8 @@
     "phraseNo": "not included — watch-only",
     "keyString": "Key in the file",
     "noMnemonic": "This file carries no phrase (watch-only). There is nothing to derive from — it can only show addresses, and this generator derives from a phrase.",
-    "wordCount": "The file has {n} words — this app works with 12, 15, 18, 21 or 24."
+    "notJson": "\"{{name}}\" is not a JSON file.",
+    "wordCount": "The file has {{n}} words — this app works with 12, 15, 18, 21 or 24."
   },
   "footer": {
     "offline": "Offline by design. No network, no telemetry, no update check. The phrase never touches the disk unless you save it, and no seed is kept after the window closes. Only two booleans are remembered: the screen-recording switch and whether the eye shows the secrets.",
