@@ -263,7 +263,7 @@
             <input
               id="kg-word-${$index}"
               class.bind="cls('mnemonic__input', activeWord === $index && suggestions.length > 0)"
-              type="text"
+              type.bind="revealed ? 'text' : 'password'"
               autocomplete="off"
               autocapitalize="none"
               autocorrect="off"
@@ -274,7 +274,7 @@
               blur.trigger="onWordBlur()"
               keydown.trigger="onWordKeydown($index, $event)"
             />
-            <ul if.bind="activeWord === $index && suggestions.length > 0" class="suggestions" role="listbox">
+            <ul if.bind="revealed && activeWord === $index && suggestions.length > 0" class="suggestions" role="listbox">
               <li
                 repeat.for="suggestion of suggestions"
                 class.bind="cls('suggestions__item', suggestionIndex === $index)"
@@ -317,7 +317,7 @@
         <span if.bind="usePassphrase"> · <span i18n="derive.passphraseApplied"></span></span>
       </p>
       <p if.bind="entropyHex" class="fingerprint">
-        <span i18n="mnemonic.rawEntropy"></span> <code>${entropyHex}</code> — <span i18n="mnemonic.rawEntropyHint"></span>
+        <span i18n="mnemonic.rawEntropy"></span> <code>${revealed ? entropyHex : mask}</code> — <span i18n="mnemonic.rawEntropyHint"></span>
       </p>
     </section>
 
@@ -338,36 +338,51 @@
         </button>
       </div>
 
-      <label class="field field--suggest">
-        <span class="field__label" i18n="derive.path"></span>
-        <input
-          id="kg-path"
-          class="field__input field__input--mono"
-          value.bind="path"
-          focus.trigger="openPathList()"
-          blur.trigger="closePathList()"
-          input.trigger="onPathTyping($event)"
-          change.trigger="onPathInput($event)"
-          placeholder="m/"
-          spellcheck="false"
-          role="combobox"
-          aria-expanded.bind="pathListOpen"
-          aria-controls="kg-path-list"
-          i18n="[aria-label]derive.path"
-        />
-        <ul id="kg-path-list" class="suggest" role="listbox" if.bind="pathListOpen">
-          <li repeat.for="preset of pathPresets">
-            <button type="button" class="suggest__item" role="option" mousedown.trigger="applyPathPreset(preset)">
-              <span class="suggest__path">${preset.label}</span>
-              <span if.bind="preset.note" class="suggest__note">${preset.note}</span>
-            </button>
-          </li>
-        </ul>
-        <span if.bind="bracketMode" class="hint">
-          <span i18n.bind="hasBracketInPath ? 'derive.bracketsHint' : 'derive.bracketsPlain'"></span>
-          <code id="kg-bracket-resolved">${resolvedAddressPath}</code>
-        </span>
-      </label>
+      <!-- Same fold as the address path: masked puts the path away, one click on the caption opens
+           it again while everything else stays masked. -->
+      <div class="field">
+        <button
+          type="button"
+          id="kg-path-toggle"
+          class="field__label field__label--toggle"
+          aria-expanded.bind="pathOpen"
+          aria-controls="kg-path-body"
+          click.trigger="togglePath()"
+        >
+          <span i18n="derive.path"></span>
+          <lucide icon.bind="pathOpen ? 'chevron-up' : 'chevron-down'" size="14"></lucide>
+        </button>
+
+        <div if.bind="pathOpen" id="kg-path-body" class="field field--suggest">
+          <input
+            id="kg-path"
+            class="field__input field__input--mono"
+            value.bind="path"
+            focus.trigger="openPathList()"
+            blur.trigger="closePathList()"
+            input.trigger="onPathTyping($event)"
+            change.trigger="onPathInput($event)"
+            placeholder="m/"
+            spellcheck="false"
+            role="combobox"
+            aria-expanded.bind="pathListOpen"
+            aria-controls="kg-path-list"
+            i18n="[aria-label]derive.path"
+          />
+          <ul id="kg-path-list" class="suggest" role="listbox" if.bind="pathListOpen">
+            <li repeat.for="preset of pathPresets">
+              <button type="button" class="suggest__item" role="option" mousedown.trigger="applyPathPreset(preset)">
+                <span class="suggest__path">${preset.label}</span>
+                <span if.bind="preset.note" class="suggest__note">${preset.note}</span>
+              </button>
+            </li>
+          </ul>
+          <span if.bind="bracketMode" class="hint">
+            <span i18n.bind="hasBracketInPath ? 'derive.bracketsHint' : 'derive.bracketsPlain'"></span>
+            <code id="kg-bracket-resolved">${resolvedAddressPath}</code>
+          </span>
+        </div>
+      </div>
 
       <div if.bind="derived" class="outputs">
         <div class="output">
@@ -375,93 +390,128 @@
             <span class="output__label"
               ><span i18n="derive.xprv"></span> <em i18n.bind="derived.depth === 0 ? 'derive.master' : 'derive.atPath'"></em
             ></span>
-            <button
-              type="button"
-              class.bind="copiedKey === derived.xprv ? 'link-btn is-copied' : 'link-btn'"
-              click.trigger="copy(derived.xprv, 'derive.xprv', true)"
-            >
-              <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
-              <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
-            </button>
+            <span class="output__actions">
+              <button type="button" class="link-btn" click.trigger="toggleRow('derive.xprv')">
+                <span i18n.bind="(rowHidden['derive.xprv'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+              </button>
+              <button
+                type="button"
+                class.bind="copiedKey === derived.xprv ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(derived.xprv, 'derive.xprv', true)"
+              >
+                <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </span>
           </div>
-          <code class="output__value">${revealed ? derived.xprv : mask}</code>
+          <code class="output__value">${(rowHidden['derive.xprv'] ?? !revealed) ? mask : derived.xprv}</code>
         </div>
 
         <div class="output">
           <div class="output__head">
             <span class="output__label" i18n="derive.xpub"></span>
-            <button
-              type="button"
-              class.bind="copiedKey === derived.xpub ? 'link-btn is-copied' : 'link-btn'"
-              click.trigger="copy(derived.xpub, 'derive.xpub')"
-            >
-              <span if.bind="copiedKey !== derived.xpub" i18n="common.copy"></span>
-              <lucide if.bind="copiedKey === derived.xpub" icon.bind="'check'" size.bind="16"></lucide>
-            </button>
+            <span class="output__actions">
+              <button type="button" class="link-btn" click.trigger="toggleRow('derive.xpub')">
+                <span i18n.bind="(rowHidden['derive.xpub'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+              </button>
+              <button
+                type="button"
+                class.bind="copiedKey === derived.xpub ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(derived.xpub, 'derive.xpub')"
+              >
+                <span if.bind="copiedKey !== derived.xpub" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === derived.xpub" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </span>
           </div>
-          <code class="output__value">${revealed ? derived.xpub : mask}</code>
+          <code class="output__value">${(rowHidden['derive.xpub'] ?? !revealed) ? mask : derived.xpub}</code>
         </div>
 
-        <label if.bind="!bracketMode" class="field field--suggest outputs__field">
-          <span class="field__label" i18n="derive.addressPath"></span>
-          <input
-            id="kg-address-path"
-            class="field__input field__input--mono"
-            value.bind="addressPath"
-            focus.trigger="openAddressPathList()"
-            click.trigger="openAddressPathList()"
-            blur.trigger="closeAddressPathList()"
-            input.trigger="onAddressPathTyping($event)"
-            change.trigger="onAddressPathInput($event)"
-            placeholder="path/0/0/"
-            spellcheck="false"
-            role="combobox"
-            aria-expanded.bind="addressPathListOpen"
-            aria-controls="kg-address-path-list"
-            i18n="[aria-label]derive.addressPath"
-          />
-          <!-- Paths only: no label, no interpretation — the path is the statement. -->
-          <ul id="kg-address-path-list" class="suggest" role="listbox" if.bind="addressPathListOpen">
-            <li repeat.for="preset of addressPathPresets">
-              <button type="button" class="suggest__item" role="option" mousedown.trigger="useAddressPath(preset)">
-                <span class="suggest__path">${preset}</span>
-              </button>
-            </li>
-          </ul>
-          <span class="hint">
-            <span i18n="derive.addressPathHint"></span> <code id="kg-address-resolved">${resolvedAddressPath}</code>
-          </span>
-        </label>
+        <!-- The header is the fold: masked mode puts the block away (a path is not a key, so it is
+             not dotted), and one click here unfolds it again — the rest of the page stays masked. -->
+        <div if.bind="!bracketMode" class="field outputs__field">
+          <button
+            type="button"
+            id="kg-address-path-toggle"
+            class="field__label field__label--toggle"
+            aria-expanded.bind="addressPathOpen"
+            aria-controls="kg-address-path-body"
+            click.trigger="toggleAddressPath()"
+          >
+            <span i18n="derive.addressPath"></span>
+            <lucide icon.bind="addressPathOpen ? 'chevron-up' : 'chevron-down'" size="14"></lucide>
+          </button>
+
+          <div if.bind="addressPathOpen" id="kg-address-path-body" class="field field--suggest">
+            <input
+              id="kg-address-path"
+              class="field__input field__input--mono"
+              value.bind="addressPath"
+              focus.trigger="openAddressPathList()"
+              click.trigger="openAddressPathList()"
+              blur.trigger="closeAddressPathList()"
+              input.trigger="onAddressPathTyping($event)"
+              change.trigger="onAddressPathInput($event)"
+              placeholder="path/0/0/"
+              spellcheck="false"
+              role="combobox"
+              aria-expanded.bind="addressPathListOpen"
+              aria-controls="kg-address-path-list"
+              i18n="[aria-label]derive.addressPath"
+            />
+            <!-- Paths only: no label, no interpretation — the path is the statement. -->
+            <ul id="kg-address-path-list" class="suggest" role="listbox" if.bind="addressPathListOpen">
+              <li repeat.for="preset of addressPathPresets">
+                <button type="button" class="suggest__item" role="option" mousedown.trigger="useAddressPath(preset)">
+                  <span class="suggest__path">${preset}</span>
+                </button>
+              </li>
+            </ul>
+            <span class="hint">
+              <span i18n="derive.addressPathHint"></span> <code id="kg-address-resolved">${resolvedAddressPath}</code>
+            </span>
+          </div>
+        </div>
 
         <div if.bind="addressKey" class="output output--compact">
           <div class="output__head">
             <span class="output__label" i18n="derive.publicKey"></span>
-            <button
-              type="button"
-              class.bind="copiedKey === addressKey.publicKey ? 'link-btn is-copied' : 'link-btn'"
-              click.trigger="copy(addressKey.publicKey, 'derive.publicKey')"
-            >
-              <span if.bind="copiedKey !== derived.xprv" i18n="common.copy"></span>
-              <lucide if.bind="copiedKey === derived.xprv" icon.bind="'check'" size.bind="16"></lucide>
-            </button>
+            <span class="output__actions">
+              <button type="button" class="link-btn" click.trigger="toggleRow('derive.publicKey')">
+                <span i18n.bind="(rowHidden['derive.publicKey'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+              </button>
+              <button
+                type="button"
+                class.bind="copiedKey === addressKey.publicKey ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(addressKey.publicKey, 'derive.publicKey')"
+              >
+                <span if.bind="copiedKey !== addressKey.publicKey" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === addressKey.publicKey" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </span>
           </div>
-          <code class="output__value">${addressKey.publicKey}</code>
+          <code class="output__value">${(rowHidden['derive.publicKey'] ?? !revealed) ? mask : addressKey.publicKey}</code>
         </div>
         <p if.bind="addressPathError" class="field__error">${addressPathError}</p>
 
         <div if.bind="addressKey" class="output">
           <div class="output__head">
             <span class="output__label" i18n="derive.address"></span>
-            <button
-              type="button"
-              class.bind="copiedKey === addressKey.address ? 'link-btn is-copied' : 'link-btn'"
-              click.trigger="copy(addressKey.address, 'derive.address')"
-            >
-              <span if.bind="copiedKey !== addressKey.publicKey" i18n="common.copy"></span>
-              <lucide if.bind="copiedKey === addressKey.publicKey" icon.bind="'check'" size.bind="16"></lucide>
-            </button>
+            <span class="output__actions">
+              <button type="button" class="link-btn" click.trigger="toggleRow('derive.address')">
+                <span i18n.bind="(rowHidden['derive.address'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+              </button>
+              <button
+                type="button"
+                class.bind="copiedKey === addressKey.address ? 'link-btn is-copied' : 'link-btn'"
+                click.trigger="copy(addressKey.address, 'derive.address')"
+              >
+                <span if.bind="copiedKey !== addressKey.address" i18n="common.copy"></span>
+                <lucide if.bind="copiedKey === addressKey.address" icon.bind="'check'" size.bind="16"></lucide>
+              </button>
+            </span>
           </div>
-          <code class="output__value">${addressKey.address}</code>
+          <code class="output__value">${(rowHidden['derive.address'] ?? !revealed) ? mask : addressKey.address}</code>
         </div>
 
         <!-- Every scan point of the range: the row shows type/index, the address and copies it. -->
@@ -473,15 +523,20 @@
           <ol class="range__list">
             <li repeat.for="entry of rangeAddresses" class="range__item" title.bind="entry.path">
               <span class="range__leaf">${entry.pathType}/${entry.index}</span>
-              <code class="range__address">${entry.address}</code>
-              <button
-                type="button"
-                class.bind="copiedKey === entry.address ? 'link-btn is-copied' : 'link-btn'"
-                click.trigger="copy(entry.address, 'derive.address')"
-              >
-                <span if.bind="copiedKey !== entry.address" i18n="common.copy"></span>
-                <lucide if.bind="copiedKey === entry.address" icon.bind="'check'" size.bind="16"></lucide>
-              </button>
+              <code class="range__address">${(rowHidden['range:' + entry.path] ?? !revealed) ? mask : entry.address}</code>
+              <span class="output__actions">
+                <button type="button" class="link-btn" click.trigger="toggleRow('range:' + entry.path)">
+                  <span i18n.bind="(rowHidden['range:' + entry.path] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                </button>
+                <button
+                  type="button"
+                  class.bind="copiedKey === entry.address ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(entry.address, 'derive.address')"
+                >
+                  <span if.bind="copiedKey !== entry.address" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === entry.address" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </span>
             </li>
           </ol>
           <button
@@ -797,7 +852,7 @@
                   click.trigger="copy(variant.address, variant.address)"
                   i18n="[title]common.copy;[aria-label]ecdh.address"
                 >
-                  <code class="ecdh-variants__address">${variant.address}</code>
+                  <code class="ecdh-variants__address">${revealed ? variant.address : mask}</code>
                 </button>
               </template>
             </div>
@@ -819,158 +874,209 @@
           >
             <lucide icon.bind="ecdhOutputsOpen ? 'chevron-up' : 'chevron-down'" size="16" stroke-width="2.5"></lucide>
             <span i18n="ecdh.outputsToggle"></span>
-            <code class="ecdh-outputs__hint">${ecdh.address}</code>
+            <!-- The summary follows the payment-address row, so unhiding that row shows it here too. -->
+            <code class="ecdh-outputs__hint">${(rowHidden['ecdh.address'] ?? !revealed) ? mask : ecdh.address}</code>
           </button>
 
           <div if.bind="ecdhOutputsOpen" id="kg-ecdh-outputs" class="outputs">
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.invoice"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.invoice ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.invoice, 'ecdh.invoice')"
-                >
-                  <span if.bind="copiedKey !== ecdh.invoice" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.invoice" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.invoice')">
+                    <span i18n.bind="(rowHidden['ecdh.invoice'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.invoice ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.invoice, 'ecdh.invoice')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.invoice" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.invoice" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.invoice}</code>
+              <code class="output__value">${(rowHidden['ecdh.invoice'] ?? !revealed) ? mask : ecdh.invoice}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.publicKey"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.publicKey ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.publicKey, 'ecdh.publicKey')"
-                >
-                  <span if.bind="copiedKey !== ecdh.publicKey" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.publicKey" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.publicKey')">
+                    <span i18n.bind="(rowHidden['ecdh.publicKey'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.publicKey ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.publicKey, 'ecdh.publicKey')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.publicKey" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.publicKey" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.publicKey}</code>
+              <code class="output__value">${(rowHidden['ecdh.publicKey'] ?? !revealed) ? mask : ecdh.publicKey}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.address"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.address ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.address, 'ecdh.address')"
-                >
-                  <span if.bind="copiedKey !== ecdh.address" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.address" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.address')">
+                    <span i18n.bind="(rowHidden['ecdh.address'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.address ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.address, 'ecdh.address')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.address" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.address" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.address}</code>
+              <code class="output__value">${(rowHidden['ecdh.address'] ?? !revealed) ? mask : ecdh.address}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.privateKey"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.privateKeyWif ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.privateKeyWif, 'ecdh.privateKey', true)"
-                >
-                  <span if.bind="copiedKey !== addressKey.address" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === addressKey.address" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.privateKey')">
+                    <span i18n.bind="(rowHidden['ecdh.privateKey'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.privateKeyWif ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.privateKeyWif, 'ecdh.privateKey', true)"
+                  >
+                    <span if.bind="copiedKey !== ecdh.privateKeyWif" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.privateKeyWif" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${revealed ? ecdh.privateKeyWif : mask}</code>
+              <code class="output__value">${(rowHidden['ecdh.privateKey'] ?? !revealed) ? mask : ecdh.privateKeyWif}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.identityPublicKey"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.identityPublicKey ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.identityPublicKey, 'ecdh.identityPublicKey')"
-                >
-                  <span if.bind="copiedKey !== ecdh.identityPublicKey" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.identityPublicKey" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.identityPublicKey')">
+                    <span i18n.bind="(rowHidden['ecdh.identityPublicKey'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.identityPublicKey ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.identityPublicKey, 'ecdh.identityPublicKey')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.identityPublicKey" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.identityPublicKey" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.identityPublicKey}</code>
+              <code class="output__value">${(rowHidden['ecdh.identityPublicKey'] ?? !revealed) ? mask : ecdh.identityPublicKey}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.identityAddress"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.identityAddress ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.identityAddress, 'ecdh.identityAddress')"
-                >
-                  <span if.bind="copiedKey !== ecdh.identityAddress" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.identityAddress" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.identityAddress')">
+                    <span i18n.bind="(rowHidden['ecdh.identityAddress'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.identityAddress ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.identityAddress, 'ecdh.identityAddress')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.identityAddress" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.identityAddress" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.identityAddress}</code>
+              <code class="output__value">${(rowHidden['ecdh.identityAddress'] ?? !revealed) ? mask : ecdh.identityAddress}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.counterpartyKey"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.counterpartyPublicKey ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.counterpartyPublicKey, 'ecdh.counterpartyKey')"
-                >
-                  <span if.bind="copiedKey !== ecdh.counterpartyPublicKey" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.counterpartyPublicKey" icon.bind="'check'" size.bind="16"> </lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.counterpartyKey')">
+                    <span i18n.bind="(rowHidden['ecdh.counterpartyKey'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.counterpartyPublicKey ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.counterpartyPublicKey, 'ecdh.counterpartyKey')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.counterpartyPublicKey" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.counterpartyPublicKey" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.counterpartyPublicKey}</code>
+              <code class="output__value">${(rowHidden['ecdh.counterpartyKey'] ?? !revealed) ? mask : ecdh.counterpartyPublicKey}</code>
             </div>
 
             <div class="output">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.counterpartyAddress"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.counterpartyAddress ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.counterpartyAddress, 'ecdh.counterpartyAddress')"
-                >
-                  <span if.bind="copiedKey !== ecdh.counterpartyAddress" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.counterpartyAddress" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.counterpartyAddress')">
+                    <span i18n.bind="(rowHidden['ecdh.counterpartyAddress'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.counterpartyAddress ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.counterpartyAddress, 'ecdh.counterpartyAddress')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.counterpartyAddress" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.counterpartyAddress" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.counterpartyAddress}</code>
+              <code class="output__value">${(rowHidden['ecdh.counterpartyAddress'] ?? !revealed) ? mask : ecdh.counterpartyAddress}</code>
             </div>
 
             <div class="output output--compact">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.sharedSecret"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.sharedSecret ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.sharedSecret, 'ecdh.sharedSecret', true)"
-                >
-                  <span if.bind="copiedKey !== ecdh.sharedSecret" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.sharedSecret" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.sharedSecret')">
+                    <span i18n.bind="(rowHidden['ecdh.sharedSecret'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.sharedSecret ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.sharedSecret, 'ecdh.sharedSecret', true)"
+                  >
+                    <span if.bind="copiedKey !== ecdh.sharedSecret" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.sharedSecret" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${revealed ? ecdh.sharedSecret : mask}</code>
+              <code class="output__value">${(rowHidden['ecdh.sharedSecret'] ?? !revealed) ? mask : ecdh.sharedSecret}</code>
             </div>
 
             <div class="output output--compact">
               <div class="output__head">
                 <span class="output__label" i18n="ecdh.tweak"></span>
-                <button
-                  type="button"
-                  class.bind="copiedKey === ecdh.tweak ? 'link-btn is-copied' : 'link-btn'"
-                  click.trigger="copy(ecdh.tweak, 'ecdh.tweak')"
-                >
-                  <span if.bind="copiedKey !== ecdh.privateKeyWif" i18n="common.copy"></span>
-                  <lucide if.bind="copiedKey === ecdh.privateKeyWif" icon.bind="'check'" size.bind="16"></lucide>
-                </button>
+                <span class="output__actions">
+                  <button type="button" class="link-btn" click.trigger="toggleRow('ecdh.tweak')">
+                    <span i18n.bind="(rowHidden['ecdh.tweak'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class.bind="copiedKey === ecdh.tweak ? 'link-btn is-copied' : 'link-btn'"
+                    click.trigger="copy(ecdh.tweak, 'ecdh.tweak')"
+                  >
+                    <span if.bind="copiedKey !== ecdh.tweak" i18n="common.copy"></span>
+                    <lucide if.bind="copiedKey === ecdh.tweak" icon.bind="'check'" size.bind="16"></lucide>
+                  </button>
+                </span>
               </div>
-              <code class="output__value">${ecdh.tweak}</code>
+              <code class="output__value">${(rowHidden['ecdh.tweak'] ?? !revealed) ? mask : ecdh.tweak}</code>
             </div>
 
             <p class="fingerprint">
@@ -1187,7 +1293,7 @@
           class="json-preview__body"
           tabindex="0"
           i18n="[aria-label]view.title"
-        ><code>${previewJson}</code></pre>
+        ><code>${revealed ? previewJson : mask}</code></pre>
       </div>
 
       <!-- import: the paste field + file dialog, opened by the Import button -->
@@ -1253,16 +1359,21 @@
           <div if.bind="imported.keyString" class="output output--compact">
             <div class="output__head">
               <span class="output__label" i18n="import.keyString"></span>
-              <button
-                type="button"
-                class.bind="copiedKey === imported.keyString ? 'link-btn is-copied' : 'link-btn'"
-                click.trigger="copy(imported.keyString, 'import.keyString', true)"
-              >
-                <span if.bind="copiedKey !== ecdh.tweak" i18n="common.copy"></span>
-                <lucide if.bind="copiedKey === ecdh.tweak" icon.bind="'check'" size.bind="16"></lucide>
-              </button>
+              <span class="output__actions">
+                <button type="button" class="link-btn" click.trigger="toggleRow('import.keyString')">
+                  <span i18n.bind="(rowHidden['import.keyString'] ?? !revealed) ? 'common.unhide' : 'common.hide'"></span>
+                </button>
+                <button
+                  type="button"
+                  class.bind="copiedKey === imported.keyString ? 'link-btn is-copied' : 'link-btn'"
+                  click.trigger="copy(imported.keyString, 'import.keyString', true)"
+                >
+                  <span if.bind="copiedKey !== imported.keyString" i18n="common.copy"></span>
+                  <lucide if.bind="copiedKey === imported.keyString" icon.bind="'check'" size.bind="16"></lucide>
+                </button>
+              </span>
             </div>
-            <code class="output__value">${revealed ? imported.keyString : mask}</code>
+            <code class="output__value">${(rowHidden['import.keyString'] ?? !revealed) ? mask : imported.keyString}</code>
           </div>
 
           <ul class="import__warnings">

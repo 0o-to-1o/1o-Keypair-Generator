@@ -5,7 +5,9 @@
   },
   "common": {
     "copy": "Copy",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "hide": "Hide",
+    "unhide": "Unhide"
   },
   "browser": {
     "loading": "Loading the crypto backend…"

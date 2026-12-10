@@ -35,6 +35,40 @@ export class BrandFlipper {
   public onNetworkChange: ((network: 'mainnet' | 'testnet') => void) | null = null;
 
   public flipped = false;
+  /** The `<section>` of this component — assigned by `ref`, like the dropside's `root`. */
+  public root: HTMLElement | null = null;
+
+  public attached(): void {
+    document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
+    document.addEventListener('keydown', this.onDocumentKeyDown);
+  }
+
+  public detaching(): void {
+    document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
+    document.removeEventListener('keydown', this.onDocumentKeyDown);
+  }
+
+  /**
+   * A menu that closes only on its own trigger is a trap: one click anywhere else puts it away.
+   * Capture phase, exactly like `DropsideMenu` — the pointer sequence still reaches the page
+   * underneath, so the click that closes the menu also does its job.
+   */
+  private readonly onDocumentPointerDown = (event: PointerEvent): void => {
+    if (!this.flipped) {
+      return;
+    }
+    const target = event.target as Node | null;
+    if (!target || !this.root || this.root.contains(target)) {
+      return;
+    }
+    this.flipped = false;
+  };
+
+  private readonly onDocumentKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.flipped) {
+      this.flipped = false;
+    }
+  };
 
   public get hostClass(): string {
     return this.compact ? 'brand-flipper brand-flipper--compact' : 'brand-flipper';

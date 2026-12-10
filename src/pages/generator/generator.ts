@@ -128,6 +128,10 @@ export class Generator {
 
   public activate(model: PageModel): void {
     this.revealed = model.revealed;
+    // `activate` runs before the bindable is bound, so the initial folds have to be set here — the
+    // change callback would not fire for a value that is already in place at bind time.
+    this.pathOpen = model.revealed;
+    this.addressPathOpen = model.revealed;
     this.onToggleReveal = model.onToggleReveal;
     this.isTauri = model.isTauri;
   }
@@ -139,6 +143,19 @@ export class Generator {
    */
   public get showHeader(): boolean {
     return !this.isTauri || this.isAndroid;
+  }
+
+  /** Masking while a suggestion list is open would leave it on screen — and its Enter key live. */
+  public revealedChanged(): void {
+    // A new mask state starts uniform: every row back to the eye, overrides forgotten.
+    this.rowHidden = {};
+    // Both path fields are paths, not keys: masking puts the blocks away instead of dotting them,
+    // and revealing brings them back. One click on a header overrides either way.
+    this.pathOpen = this.revealed;
+    this.addressPathOpen = this.revealed;
+    if (!this.revealed) {
+      this.closeSuggestions();
+    }
   }
 
   public readonly shellAvailable = isShellAvailable();
@@ -223,6 +240,11 @@ export class Generator {
   /** The path list hangs off the field's focus — no button permanently sitting next to it. */
   public pathListOpen = false;
   /**
+   * The path field is folded to its caption while the secrets are masked — same trade as the
+   * address path below: a path is not a key, so it is put away rather than dotted.
+   */
+  public pathOpen = true;
+  /**
    * The path the **address and public key** come from, in the 0o child-card spelling:
    * `path/0/0/` means "0/0 below the path above" (`m/44'/0'/0'` → `m/44'/0'/0'/0/0`).
    * An absolute `m/…` is taken as it is.
@@ -247,6 +269,11 @@ export class Generator {
     "pki/1'/3'/",
   ];
   public addressPathListOpen = false;
+  /**
+   * The address path block is folded to its header while the secrets are masked — a path is not a
+   * key, so it is put away rather than dotted. Clicking the header unfolds it, masked or not.
+   */
+  public addressPathOpen = true;
   public network: Network = 'mainnet';
   public format: ExportFormat = 'HD';
 
@@ -497,6 +524,19 @@ export class Generator {
 
   public get mask(): string {
     return '•'.repeat(48);
+  }
+
+  /**
+   * Per-row choice, keyed by the row's copy key: `true` = hidden, `false` = shown, absent = follow
+   * the eye. The template reads it as `rowHidden['id'] ?? !revealed`, which keeps both the record
+   * and the eye inside the expression — Aurelia only re-renders what the expression itself reads,
+   * so a helper method here would silently stop updating.
+   */
+  public rowHidden: Record<string, boolean> = {};
+
+  /** Hide or unhide exactly this row, and nothing else. */
+  public toggleRow(id: string): void {
+    this.rowHidden = { ...this.rowHidden, [id]: !(this.rowHidden[id] ?? !this.revealed) };
   }
 
   /**
@@ -1059,6 +1099,24 @@ export class Generator {
 
   public closeAddressPathList(): void {
     this.addressPathListOpen = false;
+  }
+
+  /**
+   * The caption of each path block is its fold: masking closes it (a path is not a key, so it is
+   * put away rather than dotted), and this click opens it again while the rest stays masked.
+   */
+  public togglePath(): void {
+    this.pathOpen = !this.pathOpen;
+    if (!this.pathOpen) {
+      this.closePathList();
+    }
+  }
+
+  public toggleAddressPath(): void {
+    this.addressPathOpen = !this.addressPathOpen;
+    if (!this.addressPathOpen) {
+      this.closeAddressPathList();
+    }
   }
 
   public async onAddressPathInput(event?: Event): Promise<void> {
@@ -1899,6 +1957,12 @@ export class Generator {
   }
 
   private updateSuggestions(index: number): void {
+    // Masked mode has no word list: it would show the words it filters by, so the eye would hide
+    // the field and the dropdown would hand the phrase back.
+    if (!this.revealed) {
+      this.closeSuggestions();
+      return;
+    }
     const value = this.words[index]?.value ?? '';
     if (this.importedWordlist) {
       if (!value || isCustomWord(value, this.importedWordlist.words)) {

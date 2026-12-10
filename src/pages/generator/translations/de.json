@@ -5,7 +5,9 @@
   },
   "common": {
     "copy": "Kopieren",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "hide": "Verbergen",
+    "unhide": "Anzeigen"
   },
   "browser": {
     "loading": "Das Krypto-Backend wird geladen …"

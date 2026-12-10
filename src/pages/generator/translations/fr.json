@@ -5,7 +5,9 @@
   },
   "common": {
     "copy": "Copier",
-    "dismiss": "Fermer"
+    "dismiss": "Fermer",
+    "hide": "Masquer",
+    "unhide": "Afficher"
   },
   "browser": {
     "loading": "Chargement du backend cryptographique…"

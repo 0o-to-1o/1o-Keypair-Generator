@@ -572,6 +572,13 @@ generator {
     font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
     font-size: 0.8rem;
 
+    // Masked mode turns these into password fields (`type.bind`), so Chromium/WebView2 masks every
+    // platform. Edge's own reveal eye would undo exactly that — the toolbar's eye owns the state.
+    &::-ms-reveal,
+    &::-ms-clear {
+      display: none;
+    }
+
     &:focus {
       border-width: 2px;
       box-shadow: 0 0 0 2px var(--border);
@@ -629,6 +636,26 @@ generator {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-secondary);
+
+    // A caption that is a control (the fold of the address path): same type, no button chrome —
+    // the chevron next to it is what says it can be opened.
+    &--toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      width: 100%;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+      }
+    }
   }
 
   &__input {
@@ -1134,6 +1161,16 @@ generator {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+  }
+
+  // Hide/Unhide sits next to Copy: two text links that belong to the same row, so the label keeps
+  // its place on the left and both actions stay on the right.
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+    white-space: nowrap;
   }
 
   &__label {
