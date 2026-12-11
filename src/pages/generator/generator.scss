@@ -223,26 +223,68 @@ generator {
   flex-wrap: wrap;
 }
 
-// Das Gegenstück zu den Umschaltern links: der **aufgelöste** Pfad, rechtsbündig. Er ist eine
-// Auskunft, kein Bedienelement — deshalb klein, monospace und in der sekundären Textfarbe.
-// Drei Zeilen, rechts in der Chip-Reihe: Node-Pfad, Identitätsteil, Total Path. Zwei Spalten, damit
-// die Pfade untereinander stehen — eine Auskunft, kein Bedienelement.
+// Die Pfad-Auskunft rechts in der Chip-Reihe: **eine Zeile**, aufklappbar. Sie erklärt nur, wo die
+// Karte rechnet, und darf die Karte nicht lauter machen als ihre Bedienung — deshalb kein Rahmen,
+// keine Fläche, keine Kastenform: Text, Pfad, Chevron.
 .ecdh-paths {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.1rem 0.6rem;
-  margin: 0 0 0 auto;
+  margin-left: auto;
   font-size: 0.72rem;
   line-height: 1.4;
+  text-align: right;
 
-  dt {
+  // Der globale `button`-Rahmen (4px double) und dessen Fläche sind hier abgeschaltet — sonst sähe
+  // eine Auskunft wie eine Aktion aus. Farbe und Hover folgen der `link-btn`-Familie.
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.05rem 0;
+    border: 0;
+    border-radius: 0;
+    max-height: none;
+    background: transparent;
     color: var(--text-secondary, #6b6259);
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text, #313131);
+
+      code {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary, #f9b14e);
+      outline-offset: 2px;
+    }
+  }
+
+  &__label {
     white-space: nowrap;
   }
 
-  dd {
-    margin: 0;
-    white-space: nowrap;
+  // Aufgeklappt: drei Zeilen, rechtsbündig untereinander (Label | Pfad).
+  &__body {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: end;
+    gap: 0.1rem 0.6rem;
+    margin: 0.2rem 0 0;
+    text-align: right;
+
+    dt {
+      color: var(--text-secondary, #6b6259);
+      white-space: nowrap;
+    }
+
+    dd {
+      margin: 0;
+      white-space: nowrap;
+    }
   }
 
   code {

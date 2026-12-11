@@ -461,17 +461,27 @@
               aria-pressed.bind="ecdhInvoiceFormat === 'brc29'" click.trigger="setInvoiceFormat('brc29')"
               i18n="ecdh.formatBrc29"></button>
           </div>
-          <!-- **Wo bin ich hier?** Drei Zeilen, eine Rechnung: Node-Pfad aus Karte 2, der
-               Identitätsteil aus dem Profilfeld und der Pfad, an dem die Karte wirklich ableitet
-               (`ecdhPathTotal` — dieselbe Verkettung benutzt `identityPath()`). -->
-          <dl if.bind="paymentKeyEnabled" id="kg-ecdh-paths" class="ecdh-paths" i18n="[title]ecdh.profilePathResolvedHint">
-            <dt i18n="ecdh.pathNode"></dt>
-            <dd><code>${ecdhPathNode}</code></dd>
-            <dt i18n="ecdh.pathIdentity"></dt>
-            <dd><code>${ecdhPathIdentity}</code></dd>
-            <dt i18n="ecdh.pathTotal"></dt>
-            <dd><code>${ecdhPathTotal}</code></dd>
-          </dl>
+          <!-- **Wo bin ich hier?** Zugeklappt eine Zeile (der Total Path), aufgeklappt alle drei:
+               Node-Pfad aus Karte 2, Identitätsteil (in seiner Schreibweise, `pki/…`) und der Pfad,
+               an dem die Karte wirklich ableitet (`ecdhPathTotal` — dieselbe Verkettung benutzt
+               `identityPath()`). -->
+          <div if.bind="paymentKeyEnabled" class="ecdh-paths">
+            <button type="button" id="kg-ecdh-paths-toggle" class="ecdh-paths__toggle"
+              aria-expanded.bind="ecdhPathsOpen" aria-controls="kg-ecdh-paths" click.trigger="toggleEcdhPaths()"
+              i18n="[title]ecdh.profilePathResolvedHint">
+              <span class="ecdh-paths__label" i18n="ecdh.pathTotal"></span>
+              <code>${ecdhPathTotal}</code>
+              <lucide icon.bind="ecdhPathsOpen ? 'chevron-up' : 'chevron-down'" size="12"></lucide>
+            </button>
+            <dl if.bind="ecdhPathsOpen" id="kg-ecdh-paths" class="ecdh-paths__body">
+              <dt i18n="ecdh.pathNode"></dt>
+              <dd><code>${ecdhPathNode}</code></dd>
+              <dt i18n="ecdh.pathIdentity"></dt>
+              <dd><code>${ecdhPathIdentity}</code></dd>
+              <dt i18n="ecdh.pathTotal"></dt>
+              <dd><code>${ecdhPathTotal}</code></dd>
+            </dl>
+          </div>
         </div>
 
         <!-- The one line that matters: the invoice **as it is hashed**. It is always shown, and it

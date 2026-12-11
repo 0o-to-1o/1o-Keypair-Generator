@@ -367,10 +367,20 @@ export class Generator {
     return node ? `m/${node}/` : 'm/';
   }
 
-  /** Der Identitätsteil aus dem Profilfeld — was **unter** dem Node-Pfad dazukommt. */
+  /** Der Identitätsteil aus dem Profilfeld — **in seiner eigenen Schreibweise** (`pki/1'/1'/`). */
   public get ecdhPathIdentity(): string {
-    const identity = pathSegments(this.ecdhProfilePathApplied);
-    return identity ? `/${identity}/` : '/';
+    const raw = String(this.ecdhProfilePathApplied ?? '').trim();
+    if (!raw) {
+      return '/';
+    }
+    return raw.endsWith('/') ? raw : `${raw}/`;
+  }
+
+  /** Auf/Zu für die Pfad-Zeilen — zugeklappt kostet die Auskunft eine Zeile statt drei. */
+  public ecdhPathsOpen = false;
+
+  public toggleEcdhPaths(): void {
+    this.ecdhPathsOpen = !this.ecdhPathsOpen;
   }
 
   /**
@@ -1505,6 +1515,7 @@ export class Generator {
     if (!typed) {
       this.ecdhProfilePath = 'pki/';
       this.ecdhProfilePathApplied = '';
+      this.ecdhPathsOpen = false;
       this.ecdhRun += 1;
       this.ecdhScanRun += 1;
       this.ecdh = null;
