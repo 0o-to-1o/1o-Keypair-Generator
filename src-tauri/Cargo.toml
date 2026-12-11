@@ -1,10 +1,10 @@
 [package]
 name = "keypair-generator"
-version = "0.6.16"
+version = "0.6.17"
 description = "Offline Bitcoin SV keypair generator (BIP-39 / BIP-32) — desktop and Android"
 authors = ["-NИЖKY~"]
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.94"
 license = "MIT"
 
 # `staticlib`/`cdylib` are what Tauri's mobile entry points link against; `rlib` keeps

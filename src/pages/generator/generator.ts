@@ -56,11 +56,11 @@ export interface PathPreset {
 const SUPPORTED_WORD_COUNTS = [12, 15, 18, 21, 24];
 
 /**
- * The counter as 0o spells it. It is the **default text of the suffix field**, not a second
- * control: `7` and `[7]` derive different ECDH addresses, so the card must never add a number
- * the field does not show.
+ * Where the suffix field starts: empty, so the invoice is the prefix alone. The counter form
+ * (`7`, `[7]`) stays a shorthand the page resolves into that child's address — never a value it
+ * fills in by itself, because a number in the field must be one the user typed.
  */
-const COUNTER_SUFFIX = '[7]';
+const EMPTY_SUFFIX = '';
 
 const wordFields = (length: number, values: string[] = []): WordField[] =>
   Array.from({ length }, (_, index) => ({ value: values[index] ?? '' }));
@@ -362,11 +362,11 @@ export class Generator {
   public ecdhInvoiceFormat: 'brc29' | 'raw' = 'raw';
   public ecdhPrefix = '';
   /**
-   * The counter as 0o spells it (`[7]`), so the invoice starts as `prefix/[7]` and the derived
-   * values show the real, hashed string. Typing another suffix overrides it — there is no spot
-   * that rewrites it behind the scenes.
+   * Empty until a suffix is typed, so the invoice is the prefix alone. An index-shaped suffix
+   * (`7`, `[7]`) is resolved into the child's address and the derived values show the real,
+   * hashed string — there is no spot that rewrites the field behind the scenes.
    */
-  public ecdhSuffix = COUNTER_SUFFIX;
+  public ecdhSuffix = EMPTY_SUFFIX;
   /**
    * The Base58 address an index-shaped suffix stands for — the child at `<profile>/<index>`. That
    * address is what the invoice carries (`prefix/<BIP32-Adresse>`); the brackets never are.
@@ -1556,7 +1556,7 @@ export class Generator {
     this.ecdhPaymail = '';
     this.ecdhPaymailName = '';
     this.ecdhPrefix = '';
-    this.ecdhSuffix = COUNTER_SUFFIX;
+    this.ecdhSuffix = EMPTY_SUFFIX;
     this.ecdhRandomEnabled = false;
     this.ecdhRandom = '';
     this.ecdh = null;

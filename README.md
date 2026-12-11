@@ -22,7 +22,7 @@ asks once on first start.
 
 ## Build
 
-Node.js 26.12.1+, Rust 1.92+, and for the Zeta build LLVM 21 with `wasm-ld` (Linux x86_64, or WSL on
+Node.js 26.12.1+, Rust 1.94+, and for the Zeta build LLVM 21 with `wasm-ld` (Linux x86_64, or WSL on
 Windows).
 
 ```sh
