@@ -1,6 +1,6 @@
 [package]
 name = "keypair-generator-wasm"
-version = "0.6.17"
+version = "0.6.18"
 edition = "2024"
 rust-version = "1.90"
 description = "Browser build of the offline keypair generator — the same core API as WebAssembly"
