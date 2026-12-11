@@ -141,7 +141,6 @@
     "optional": "optional",
     "profilePath": "Profile Path",
     "profilePathApply": "Derive at this profile path",
-    "profilePathHint": "Optional. Enter a profile path — pki/0'/0'/ is the BRC-157 identity the 0o wallet publishes — and press Enter (or the chevron) to open the card. It then derives the identity key at that path and, with the counterparty's key, the shared payment key (BRC-42 / BRC-29). Nothing is computed without a committed path.",
     "scan": "Suffix muster (recovery)",
     "scanHint": "The suffix is an index, not a passphrase: with the seed, this identity path, the sender's key and the prefix, every address in the range can be re-derived. Built for the day a database walks the plank — nothing gets broadcast.",
     "scanFrom": "From",
@@ -167,8 +166,11 @@
     "counterpartyNonce": "Payer noncePub (from the payment)",
     "payerKey": "Payer key",
     "payerKeyNonce": "nonce (B)",
-    "profilePathResolvedHint": "The resolved path of the identity key, as the core derives it. pki/… be only the BRC-157 spelling for m/… and starts at the master — it does not hang below the path from card 2, even when that path looks like a prefix.",
-    "profilePathResolved": "identity at"
+    "pathNode": "Node Path",
+    "pathIdentity": "Identity Path",
+    "pathTotal": "Total Path",
+    "profilePathResolvedHint": "Node path from card 2, then the identity segments below it — that be where the card derives. pki/… be only a spelling: what follows be appended to the node path.",
+    "profilePathHint": "Optional. Enter a profile path — pki/0'/0'/ be the BRC-157 spelling of the identity — and press Enter (or the chevron) to open the card. The segments after pki/ hang below the node path from card 2 (m/0'/1'/ + /1'/1'/ = m/0'/1'/1'/1'/), and with the counterparty key the card derives the shared payment key (BRC-42). Nothing be computed without a committed path."
   },
   "backup": {
     "title": "JSON backup",

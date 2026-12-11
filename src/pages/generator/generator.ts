@@ -89,6 +89,22 @@ const withoutBracket = (path: string): string => {
 };
 
 /**
+ * Die Segmente eines Pfads, ohne Namensraum: `pki/1'/1'/` und `m/1'/1'` ergeben beide `1'/1'`.
+ *
+ * Der Node-Pfad (Karte 2) und der Identitätsteil aus dem Profilfeld stehen in verschiedenen
+ * Schreibweisen auf demselben Schirm; verkettet wird **nach** diesem Schritt, damit „Node Path",
+ * „Identity Path" und „Total Path" dieselbe Sprache sprechen (`ecdhPathTotal`, `identityPath`).
+ */
+function pathSegments(raw: string): string {
+  return String(raw ?? '')
+    .trim()
+    .replace(/^pki\//i, '')
+    .replace(/^m\//i, '')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '');
+}
+
+/**
  * The generator page: mnemonic, derivation, ECDH payment key, JSON backup — plus the explanations
  * that sit under each step. No router, no store: theme and language are the only state that
  * survives a restart (see `ThemeService` and `src/i18n/locales.ts`).
@@ -344,15 +360,30 @@ export class Generator {
   public ecdhProfilePath = 'pki/';
   /** The committed path; empty while the card is closed. */
   public ecdhProfilePathApplied = '';
+
+  /** Der Node-Pfad aus Karte 2, in derselben Schreibweise wie der Total Path. */
+  public get ecdhPathNode(): string {
+    const node = pathSegments(this.path);
+    return node ? `m/${node}/` : 'm/';
+  }
+
+  /** Der Identitätsteil aus dem Profilfeld — was **unter** dem Node-Pfad dazukommt. */
+  public get ecdhPathIdentity(): string {
+    const identity = pathSegments(this.ecdhProfilePathApplied);
+    return identity ? `/${identity}/` : '/';
+  }
+
   /**
-   * **Der aufgelöste Pfad des Identitätsschlüssels** (`m/0'/0'/`), so wie der Core ihn rechnet.
+   * **Wo die Karte wirklich rechnet: Node-Pfad, dann die Identität darunter** (Vorgabe 2026-12-11:
+   * „Node Path m/0'/1'/ · Identity Path /1'/1'/ · Total Path m/0'/1'/1'/1'/").
    *
-   * `pki/…` ist nur die BRC-157-Schreibweise für `m/…` und hängt **nicht** unter dem Pfad aus
-   * Karte 2 — sie beginnt am Master. Genau diese Frage entsteht, wenn zwei Pfade auf einem Schirm
-   * stehen („wo bin ich hier?"), deshalb steht der aufgelöste Pfad neben den Umschaltern. Er kommt
-   * aus der Rechnung, nicht aus einer zweiten Textverkettung.
+   * Dieselbe Verkettung benutzt `identityPath()` — sonst zeigte die Zeile etwas anderes als das,
+   * woran abgeleitet wird.
    */
-  public ecdhIdentityPath = '';
+  public get ecdhPathTotal(): string {
+    const segments = [pathSegments(this.path), pathSegments(this.ecdhProfilePathApplied)].filter(Boolean).join('/');
+    return segments ? `m/${segments}/` : 'm/';
+  }
   public ecdhProfileListOpen = false;
   public ecdhCounterparty = '';
   /** The paymail whose public key is fetched into the counterparty field. */
@@ -1477,7 +1508,6 @@ export class Generator {
       this.ecdhRun += 1;
       this.ecdhScanRun += 1;
       this.ecdh = null;
-      this.ecdhIdentityPath = '';
       this.ecdhError = '';
       this.ecdhScan = null;
       this.ecdhScanError = '';
@@ -1729,7 +1759,11 @@ export class Generator {
   }
 
   /**
-   * The committed profile path, normalised by the core to `m/…` (`pki/0'/0'/` → `m/0'/0'/`).
+   * **Der Pfad, an dem die Identität wirklich liegt:** Node-Pfad aus Karte 2, dann der
+   * Identitätsteil aus dem Profilfeld (`pki/1'/1'/` ⇒ `…/1'/1'/`). Die Schreibweise `pki/…` bleibt
+   * erhalten, weil der Core sie ohnehin zu `m/…` normalisiert; verkettet wird **vor** der Ableitung,
+   * damit Anzeige und Rechnung nie auseinanderlaufen (`ecdhPathTotal`).
+   *
    * The core owns the spellings — the Zeta module walks the normalised form, and a typo is
    * reported here instead of deriving a different key.
    */
@@ -1737,7 +1771,7 @@ export class Generator {
     const profile = await api.derive({
       mnemonic: this.mnemonic,
       passphrase: this.usePassphrase ? this.passphrase : '',
-      path: this.ecdhProfilePathApplied,
+      path: this.ecdhPathTotal,
       network,
     });
     return profile.path;
@@ -1877,7 +1911,6 @@ export class Generator {
     this.ecdhSuffixResolved = '';
 
     if (!this.backendReady || !this.canExport || !this.paymentKeyEnabled) {
-      this.ecdhIdentityPath = '';
       return;
     }
 
@@ -1888,19 +1921,17 @@ export class Generator {
       passphrase: this.usePassphrase ? this.passphrase : '',
     };
 
-    // The identity lives at the **profile** path, not at card 2's path: the card shows the key
-    // the 0o wallet publishes (`pki/0'/0'/`) and normalises the spelling once, in the core.
+    // The identity lives **below the node path**: card 2's path first, then the profile segment
+    // (`pki/1'/1'/` ⇒ `…/1'/1'/`). `ecdhPathTotal` is the single place that composes it, so the
+    // three lines in the card can never say something different from what is derived here.
     let identity: string;
     try {
       identity = await this.identityPath(network);
     } catch (error) {
-      this.ecdhIdentityPath = '';
       this.ecdhError = String(error);
       return;
     }
     if (run !== this.ecdhRun) return;
-    // Der aufgelöste Pfad — die eine Zeile, die sagt, wo dieser Schlüssel wirklich sitzt.
-    this.ecdhIdentityPath = identity;
     const identityBase = identity.replace(/\/+$/, '');
 
     // An index-shaped suffix (`[7]`, `7`) is shorthand for the child at that index: the invoice

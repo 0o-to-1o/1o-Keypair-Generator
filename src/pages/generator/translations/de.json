@@ -141,7 +141,6 @@
     "optional": "optional",
     "profilePath": "Profil-Pfad",
     "profilePathApply": "Auf diesem Profil-Pfad ableiten",
-    "profilePathHint": "Optional. Profil-Pfad eingeben — pki/0'/0'/ ist die BRC-157-Identität, die die 0o-Wallet veröffentlicht — und mit Enter (oder dem Pfeil) bestätigen, um die Karte zu öffnen. Sie leitet dann den Identitätsschlüssel auf diesem Pfad ab und mit dem Schlüssel der Gegenseite den gemeinsamen Zahlungsschlüssel (BRC-42 / BRC-29). Ohne bestätigten Pfad wird nichts berechnet.",
     "scan": "Suffix-Scan (Recovery)",
     "scanHint": "Der Suffix ist ein Index, kein Passwort: mit Seed, diesem Identitätspfad, dem Schlüssel des Senders und dem Prefix lässt sich jede Adresse des Bereichs neu berechnen. Gedacht für den Fall einer verlorenen Datenbank — gesendet wird nichts.",
     "scanFrom": "Ab",
@@ -167,8 +166,11 @@
     "counterpartyNonce": "noncePub des Zahlers (aus der Zahlung)",
     "payerKey": "Zahler-Schlüssel",
     "payerKeyNonce": "Nonce (B)",
-    "profilePathResolvedHint": "Der aufgelöste Pfad des Identitätsschlüssels, so wie der Core ihn ableitet. pki/… ist nur die BRC-157-Schreibweise für m/… und beginnt am Master — er hängt nicht unter dem Pfad aus Karte 2, auch wenn der wie ein Präfix aussieht.",
-    "profilePathResolved": "Identität bei"
+    "pathNode": "Node-Pfad",
+    "pathIdentity": "Identitätspfad",
+    "pathTotal": "Gesamtpfad",
+    "profilePathResolvedHint": "Node-Pfad aus Karte 2, danach die Identitätssegmente darunter — hier rechnet die Karte. pki/… ist nur eine Schreibweise: der Teil dahinter wird an den Node-Pfad gehängt.",
+    "profilePathHint": "Optional. Trage einen Profilpfad ein — pki/0'/0'/ ist die BRC-157-Schreibweise der Identität — und drücke Enter (oder den Pfeil), um die Karte zu öffnen. Die Segmente hinter pki/ hängen unter dem Node-Pfad aus Karte 2 (m/0'/1'/ + /1'/1'/ = m/0'/1'/1'/1'/); mit dem Schlüssel der Gegenpartei leitet die Karte daraus den gemeinsamen Zahlschlüssel ab (BRC-42). Ohne übernommenen Pfad wird nichts gerechnet."
   },
   "backup": {
     "title": "JSON-Backup",

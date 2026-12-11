@@ -461,14 +461,17 @@
               aria-pressed.bind="ecdhInvoiceFormat === 'brc29'" click.trigger="setInvoiceFormat('brc29')"
               i18n="ecdh.formatBrc29"></button>
           </div>
-          <!-- **Wo bin ich hier?** `pki/…` ist nur die Schreibweise für `m/…` und beginnt am Master —
-               der Pfad aus Karte 2 sieht daneben aus wie ein Präfix, ist aber keiner. Gezeigt wird
-               deshalb der **aufgelöste** Pfad, so wie der Core ihn rechnet. -->
-          <span if.bind="ecdhIdentityPath" id="kg-ecdh-identity-path" class="row__end"
-            i18n="[title]ecdh.profilePathResolvedHint">
-            <span class="row__end-label" i18n="ecdh.profilePathResolved"></span>
-            <code>${ecdhIdentityPath}</code>
-          </span>
+          <!-- **Wo bin ich hier?** Drei Zeilen, eine Rechnung: Node-Pfad aus Karte 2, der
+               Identitätsteil aus dem Profilfeld und der Pfad, an dem die Karte wirklich ableitet
+               (`ecdhPathTotal` — dieselbe Verkettung benutzt `identityPath()`). -->
+          <dl if.bind="paymentKeyEnabled" id="kg-ecdh-paths" class="ecdh-paths" i18n="[title]ecdh.profilePathResolvedHint">
+            <dt i18n="ecdh.pathNode"></dt>
+            <dd><code>${ecdhPathNode}</code></dd>
+            <dt i18n="ecdh.pathIdentity"></dt>
+            <dd><code>${ecdhPathIdentity}</code></dd>
+            <dt i18n="ecdh.pathTotal"></dt>
+            <dd><code>${ecdhPathTotal}</code></dd>
+          </dl>
         </div>
 
         <!-- The one line that matters: the invoice **as it is hashed**. It is always shown, and it

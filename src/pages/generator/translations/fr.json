@@ -141,7 +141,6 @@
     "optional": "facultatif",
     "profilePath": "Chemin de profil",
     "profilePathApply": "Dériver sur ce chemin de profil",
-    "profilePathHint": "Facultatif. Saisissez un chemin de profil — pki/0'/0'/ est l'identité BRC-157 que publie le portefeuille 0o — puis validez avec Entrée (ou la flèche) pour ouvrir la carte. Elle dérive alors la clé d'identité sur ce chemin et, avec la clé de la contrepartie, la clé de paiement partagée (BRC-42 / BRC-29). Aucun chemin validé, aucun calcul.",
     "scan": "Balayage des suffixes (récupération)",
     "scanHint": "Le suffixe est un index, pas un mot de passe : avec la graine, ce chemin d'identité, la clé de l'expéditeur et le préfixe, chaque adresse de la plage peut être recalculée. Prévalu après la perte d'une base de données — rien n'est diffusé.",
     "scanFrom": "De",
@@ -167,8 +166,11 @@
     "counterpartyNonce": "noncePub du payeur (issu du paiement)",
     "payerKey": "Clé du payeur",
     "payerKeyNonce": "nonce (B)",
-    "profilePathResolvedHint": "Le chemin résolu de la clé d'identité, tel que le core le dérive. pki/… n'est que l'écriture BRC-157 de m/… et part du maître : il ne se trouve pas sous le chemin de la carte 2, même s'il y ressemble.",
-    "profilePathResolved": "identité à"
+    "pathNode": "Chemin du nœud",
+    "pathIdentity": "Chemin d'identité",
+    "pathTotal": "Chemin total",
+    "profilePathResolvedHint": "Le chemin du nœud de la carte 2, puis les segments d'identité en dessous : c'est là que la carte dérive. pki/… n'est qu'une écriture ; ce qui suit est ajouté au chemin du nœud.",
+    "profilePathHint": "Facultatif. Saisissez un chemin de profil — pki/0'/0'/ est l'écriture BRC-157 de l'identité — puis Entrée (ou la flèche) pour ouvrir la carte. Les segments après pki/ se placent sous le chemin du nœud de la carte 2 (m/0'/1'/ + /1'/1'/ = m/0'/1'/1'/1'/), et avec la clé de la contrepartie la carte dérive la clé de paiement partagée (BRC-42). Rien n'est calculé sans chemin validé."
   },
   "backup": {
     "title": "Sauvegarde JSON",

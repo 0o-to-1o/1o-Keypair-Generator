@@ -141,7 +141,6 @@
     "optional": "opcional",
     "profilePath": "Ruta de perfil",
     "profilePathApply": "Derivar en esta ruta de perfil",
-    "profilePathHint": "Opcional. Escribe una ruta de perfil — pki/0'/0'/ es la identidad BRC-157 que publica la cartera 0o — y confirma con Enter (o la flecha) para abrir la tarjeta. Entonces deriva la clave de identidad en esa ruta y, con la clave de la contraparte, la clave de pago compartida (BRC-42 / BRC-29). Sin una ruta confirmada no se calcula nada.",
     "scan": "Barrido de sufijos (recuperación)",
     "scanHint": "El sufijo es un índice, no una contraseña: con la semilla, esta ruta de identidad, la clave del remitente y el prefijo se puede recalcular cada dirección del rango. Pensado para una base de datos perdida — no se difunde nada.",
     "scanFrom": "Desde",
@@ -167,8 +166,11 @@
     "counterpartyNonce": "noncePub del pagador (del pago)",
     "payerKey": "Clave del pagador",
     "payerKeyNonce": "nonce (B)",
-    "profilePathResolvedHint": "La ruta resuelta de la clave de identidad, tal como la deriva el core. pki/… es solo la forma BRC-157 de m/… y empieza en el maestro: no cuelga de la ruta de la tarjeta 2, aunque lo parezca.",
-    "profilePathResolved": "identidad en"
+    "pathNode": "Ruta del nodo",
+    "pathIdentity": "Ruta de identidad",
+    "pathTotal": "Ruta total",
+    "profilePathResolvedHint": "La ruta del nodo de la tarjeta 2 y, debajo, los segmentos de identidad: ahí deriva la tarjeta. pki/… es solo una forma de escribirlo; lo que sigue se añade a la ruta del nodo.",
+    "profilePathHint": "Opcional. Escribe una ruta de perfil — pki/0'/0'/ es la forma BRC-157 de la identidad — y pulsa Enter (o la flecha) para abrir la tarjeta. Los segmentos tras pki/ cuelgan de la ruta del nodo de la tarjeta 2 (m/0'/1'/ + /1'/1'/ = m/0'/1'/1'/1'/), y con la clave de la contraparte la tarjeta deriva la clave de pago compartida (BRC-42). Sin una ruta confirmada no se calcula nada."
   },
   "backup": {
     "title": "Copia JSON",

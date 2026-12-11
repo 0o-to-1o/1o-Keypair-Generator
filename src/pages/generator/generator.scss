@@ -225,14 +225,25 @@ generator {
 
 // Das Gegenstück zu den Umschaltern links: der **aufgelöste** Pfad, rechtsbündig. Er ist eine
 // Auskunft, kein Bedienelement — deshalb klein, monospace und in der sekundären Textfarbe.
-.row__end {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin-left: auto;
-  color: var(--text-secondary, #6b6259);
+// Drei Zeilen, rechts in der Chip-Reihe: Node-Pfad, Identitätsteil, Total Path. Zwei Spalten, damit
+// die Pfade untereinander stehen — eine Auskunft, kein Bedienelement.
+.ecdh-paths {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.1rem 0.6rem;
+  margin: 0 0 0 auto;
   font-size: 0.72rem;
   line-height: 1.4;
+
+  dt {
+    color: var(--text-secondary, #6b6259);
+    white-space: nowrap;
+  }
+
+  dd {
+    margin: 0;
+    white-space: nowrap;
+  }
 
   code {
     font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
