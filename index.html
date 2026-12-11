@@ -7,8 +7,67 @@
     <meta name="theme-color" content="#f0ece6" />
     <meta name="description" content="Offline BIP-39 / BIP-32 keypair generator for Bitcoin SV. No network, no storage." />
     <title>1o Keypair Generator</title>
+    <!--
+      Boot-Splash — **statisches Markup**, keine Komponente: er muss vor dem ersten Modul zu sehen
+      sein (das Modul lädt Übersetzungen und WASM). `src/main.ts` blendet ihn aus, sobald die App
+      steht.
+
+      Die Farben kommen aus dem Theme (`--background`, `--theme-img-color`), mit dem Startton als
+      Rückfall — die Stylesheets sind zu diesem Zeitpunkt noch nicht geladen. Deshalb steht das
+      Nötigste hier inline statt in einem SCSS: eine zweite Anfrage vor dem ersten Bild wäre genau
+      die Verzögerung, die der Splash überbrücken soll.
+    -->
+    <style>
+      #boot-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--background, #f0ece6);
+        transition: opacity 0.5s ease-out;
+      }
+
+      #boot-overlay.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* 𝔹 — dieselbe Marke wie im Brandflipper (`/svg/brands/Double-Struck_B.svg`, maskiert),
+         nur groß und atmend. Kein Spinner: das Zeichen ist der Zustand. */
+      #boot-overlay .boot-overlay__glyph {
+        width: 96px;
+        height: 96px;
+        background-color: var(--theme-img-color, #313131);
+        mask-image: url('/svg/brands/Double-Struck_B.svg');
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
+        animation: boot-pulse 1.6s ease-in-out infinite;
+      }
+
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-overlay .boot-overlay__glyph {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body class="theme-burnedpaper">
+    <!-- Dekorativ: ein Screenreader soll keinen Ladehinweis ansagen, der in Bruchteilen einer
+         Sekunde wieder weg ist. -->
+    <div id="boot-overlay" aria-hidden="true"><span class="boot-overlay__glyph"></span></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

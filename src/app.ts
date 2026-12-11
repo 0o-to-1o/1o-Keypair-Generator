@@ -1,4 +1,4 @@
-import { isShellAvailable } from './services/keypair-api.ts';
+import { isShellAvailable, seedBackend } from './services/keypair-api.ts';
 import './app.scss';
 import type { PageModel } from './pages/page-model.ts';
 
@@ -42,6 +42,13 @@ export class App {
   public readonly isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   /** Only the desktop shell is frameless and gets our own title bar. */
   public readonly isDesktopShell = this.shellAvailable && !this.isAndroid;
+
+  /**
+   * Läuft dieser Build auf dem **Zeta**-Modul? Dann steht ein stilles Abzeichen in der Ecke
+   * (`app.html`) — der Start-Toast war auf Dauer lästig (Vorgabe 2026-12-11). Die Erklärung, was
+   * Zeta hier tut, hängt als `title` daran.
+   */
+  public readonly isZetaBackend = seedBackend() === 'zeta';
 
   public revealed = readRevealed();
   public page: Page = 'generator';

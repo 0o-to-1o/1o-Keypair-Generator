@@ -3,7 +3,6 @@ import { bindable, resolve } from 'aurelia';
 import {
   api,
   isShellAvailable,
-  seedBackend,
   siteOrigin,
   type AppInfo,
   type BackupOutput,
@@ -345,6 +344,15 @@ export class Generator {
   public ecdhProfilePath = 'pki/';
   /** The committed path; empty while the card is closed. */
   public ecdhProfilePathApplied = '';
+  /**
+   * **Der aufgelöste Pfad des Identitätsschlüssels** (`m/0'/0'/`), so wie der Core ihn rechnet.
+   *
+   * `pki/…` ist nur die BRC-157-Schreibweise für `m/…` und hängt **nicht** unter dem Pfad aus
+   * Karte 2 — sie beginnt am Master. Genau diese Frage entsteht, wenn zwei Pfade auf einem Schirm
+   * stehen („wo bin ich hier?"), deshalb steht der aufgelöste Pfad neben den Umschaltern. Er kommt
+   * aus der Rechnung, nicht aus einer zweiten Textverkettung.
+   */
+  public ecdhIdentityPath = '';
   public ecdhProfileListOpen = false;
   public ecdhCounterparty = '';
   /** The paymail whose public key is fetched into the counterparty field. */
@@ -484,11 +492,10 @@ export class Generator {
       this.appInfo = await api.appInfo();
       this.backendError = '';
       this.backendReady = true;
-      // The dev switch is not silent: whoever runs the app on Zeta should see that it is on, and
-      // that every derivation is compared against Rust before a key is shown.
-      if (seedBackend() === 'zeta') {
-        this.notify('info', this.i18n.tr('backend.zeta'));
-      }
+      // Kein Toast mehr beim Start (Vorgabe 2026-12-11: „it would be good to not show a toast
+      // related to zeta all the time at start up, it's a bit annoying"). Wer auf Zeta läuft, sieht
+      // es trotzdem dauerhaft: der Shell zeigt dafür ein stilles Abzeichen (`app.html`,
+      // `App.isZetaBackend`), und die Erklärung steht als `title` darauf.
     } catch (error) {
       this.backendError = error instanceof Error ? error.message : String(error);
       this.notify('error', this.backendError);
@@ -1470,6 +1477,7 @@ export class Generator {
       this.ecdhRun += 1;
       this.ecdhScanRun += 1;
       this.ecdh = null;
+      this.ecdhIdentityPath = '';
       this.ecdhError = '';
       this.ecdhScan = null;
       this.ecdhScanError = '';
@@ -1869,6 +1877,7 @@ export class Generator {
     this.ecdhSuffixResolved = '';
 
     if (!this.backendReady || !this.canExport || !this.paymentKeyEnabled) {
+      this.ecdhIdentityPath = '';
       return;
     }
 
@@ -1885,10 +1894,13 @@ export class Generator {
     try {
       identity = await this.identityPath(network);
     } catch (error) {
+      this.ecdhIdentityPath = '';
       this.ecdhError = String(error);
       return;
     }
     if (run !== this.ecdhRun) return;
+    // Der aufgelöste Pfad — die eine Zeile, die sagt, wo dieser Schlüssel wirklich sitzt.
+    this.ecdhIdentityPath = identity;
     const identityBase = identity.replace(/\/+$/, '');
 
     // An index-shaped suffix (`[7]`, `7`) is shorthand for the child at that index: the invoice

@@ -5,6 +5,12 @@
        somewhere else — the confirmation belongs to the window, not to a page. -->
   <p if.bind="toast" class="message message--ok" role="status">${toast}</p>
 
+  <!-- **Still statt laut:** ein Build auf dem Zeta-Modul sagt es dauerhaft in der Ecke, nicht als
+       Toast beim Start (Vorgabe 2026-12-11). Der `title` trägt die Erklärung. -->
+  <p if.bind="isZetaBackend" id="backend-badge" class="backend-badge" i18n="[title]backend.zeta">
+    <span i18n="backend.zetaShort"></span>
+  </p>
+
   <!-- Frameless window (decorations: false): the app draws its own bar, with the brand flipper
        in it. Android keeps the system chrome, and a plain browser has no window API, so both
        render the flipper in the page header instead. -->

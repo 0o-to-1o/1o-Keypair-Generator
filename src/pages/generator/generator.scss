@@ -223,6 +223,23 @@ generator {
   flex-wrap: wrap;
 }
 
+// Das Gegenstück zu den Umschaltern links: der **aufgelöste** Pfad, rechtsbündig. Er ist eine
+// Auskunft, kein Bedienelement — deshalb klein, monospace und in der sekundären Textfarbe.
+.row__end {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-left: auto;
+  color: var(--text-secondary, #6b6259);
+  font-size: 0.72rem;
+  line-height: 1.4;
+
+  code {
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    color: var(--text, #313131);
+  }
+}
+
 .tag {
   padding: 0.05rem 0.4rem;
   border: 1px solid var(--border-subtle);

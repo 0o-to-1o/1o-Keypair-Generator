@@ -166,7 +166,9 @@
     "payerKeyHintNonce": "Variante B, so macht es 0o: die Gegenpartei ist der Nonce des Zahlers — das BIP32-Kind &lt;card-xpub&gt;/[i_unused], das der Invoice-Suffix benennt. Sein öffentlicher Teil (noncePub) kommt mit der Remittance der Zahlung und ist nirgends veröffentlicht; ein pki-Lookup würde deshalb den falschen Schlüssel liefern.",
     "counterpartyNonce": "noncePub des Zahlers (aus der Zahlung)",
     "payerKey": "Zahler-Schlüssel",
-    "payerKeyNonce": "Nonce (B)"
+    "payerKeyNonce": "Nonce (B)",
+    "profilePathResolvedHint": "Der aufgelöste Pfad des Identitätsschlüssels, so wie der Core ihn ableitet. pki/… ist nur die BRC-157-Schreibweise für m/… und beginnt am Master — er hängt nicht unter dem Pfad aus Karte 2, auch wenn der wie ein Präfix aussieht.",
+    "profilePathResolved": "Identität bei"
   },
   "backup": {
     "title": "JSON-Backup",
@@ -214,6 +216,7 @@
     "linkFailed": "Das System hat das Öffnen des Links abgelehnt."
   },
   "backend": {
-    "zeta": "Zeta-Backend (dev): BIP-39-Seed und öffentlicher Schlüssel kommen aus Zeta — jede Ableitung wird vor der Anzeige gegen Rust geprüft."
+    "zeta": "Zeta-Backend (dev): BIP-39-Seed und öffentlicher Schlüssel kommen aus Zeta — jede Ableitung wird vor der Anzeige gegen Rust geprüft.",
+    "zetaShort": "Zeta (dev)"
   }
 }

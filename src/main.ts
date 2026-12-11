@@ -17,7 +17,14 @@ themeService.init();
 // The language may need one round trip into the shell — the installer's choice outranks the
 // WebView's, which only knows Windows. Starting after it resolves costs a few milliseconds and
 // prevents a first paint in the wrong language.
-void start();
+//
+// `finally`: der Splash aus `index.html` verschwindet auch dann, wenn der Start wirft — sonst
+// starrt der Nutzer auf ein Zeichen über einem leeren Fenster und weiß nicht, ob noch etwas kommt.
+void start()
+  .catch(error => {
+    console.error('[boot] the app did not start:', error);
+  })
+  .finally(hideBootOverlay);
 
 async function start(): Promise<void> {
   const language = await resolveInitialLanguage();
@@ -47,4 +54,18 @@ async function start(): Promise<void> {
   )
     .app(App)
     .start();
+}
+
+/**
+ * The splash from `index.html` goes away once the app is up — and it goes away **whatever**
+ * happened: a start that throws would otherwise leave the user staring at a glyph over a blank
+ * window with no way to know whether something is still coming.
+ */
+function hideBootOverlay(): void {
+  const overlay = document.getElementById('boot-overlay');
+  if (!overlay) {
+    return;
+  }
+  overlay.classList.add('is-hidden');
+  window.setTimeout(() => overlay.remove(), 600);
 }

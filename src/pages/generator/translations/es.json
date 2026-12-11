@@ -166,7 +166,9 @@
     "payerKeyHintNonce": "Variante B, lo que usa 0o: la contraparte es el nonce del pagador — el hijo BIP32 &lt;card-xpub&gt;/[i_unused] que nombra el sufijo de la factura. Su parte pública (noncePub) llega con la remesa del pago y no está publicada en ninguna parte; una consulta pki devolvería la clave equivocada.",
     "counterpartyNonce": "noncePub del pagador (del pago)",
     "payerKey": "Clave del pagador",
-    "payerKeyNonce": "nonce (B)"
+    "payerKeyNonce": "nonce (B)",
+    "profilePathResolvedHint": "La ruta resuelta de la clave de identidad, tal como la deriva el core. pki/… es solo la forma BRC-157 de m/… y empieza en el maestro: no cuelga de la ruta de la tarjeta 2, aunque lo parezca.",
+    "profilePathResolved": "identidad en"
   },
   "backup": {
     "title": "Copia JSON",
@@ -214,6 +216,7 @@
     "linkFailed": "El sistema se negó a abrir ese enlace."
   },
   "backend": {
-    "zeta": "Backend Zeta (dev): la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse."
+    "zeta": "Backend Zeta (dev): la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse.",
+    "zetaShort": "Zeta (dev)"
   }
 }

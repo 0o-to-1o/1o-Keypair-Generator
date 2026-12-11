@@ -461,6 +461,14 @@
               aria-pressed.bind="ecdhInvoiceFormat === 'brc29'" click.trigger="setInvoiceFormat('brc29')"
               i18n="ecdh.formatBrc29"></button>
           </div>
+          <!-- **Wo bin ich hier?** `pki/…` ist nur die Schreibweise für `m/…` und beginnt am Master —
+               der Pfad aus Karte 2 sieht daneben aus wie ein Präfix, ist aber keiner. Gezeigt wird
+               deshalb der **aufgelöste** Pfad, so wie der Core ihn rechnet. -->
+          <span if.bind="ecdhIdentityPath" id="kg-ecdh-identity-path" class="row__end"
+            i18n="[title]ecdh.profilePathResolvedHint">
+            <span class="row__end-label" i18n="ecdh.profilePathResolved"></span>
+            <code>${ecdhIdentityPath}</code>
+          </span>
         </div>
 
         <!-- The one line that matters: the invoice **as it is hashed**. It is always shown, and it

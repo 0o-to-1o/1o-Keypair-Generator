@@ -17,3 +17,23 @@
 // Nothing about the page here: `<generator>` brings its own stylesheet. The shell only owns the
 // frame — width, padding, scrolling. A custom element is inline by default, so the page itself
 // declares `display: flex` (see `src/pages/generator/generator.scss`).
+
+// Das stille Zeta-Abzeichen: eine Ecke, kein Popup. Es steht in **jeder** Shell (Browser, Desktop,
+// Android), weil es den Build beschreibt und nicht die Seite. `pointer-events` bleibt an, damit der
+// `title` mit der Erklärung erreichbar ist.
+.backend-badge {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 40;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--border, #c9c1b6);
+  border-radius: 4px;
+  background: var(--surface, var(--background, #f0ece6));
+  color: var(--text-secondary, #6b6259);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
