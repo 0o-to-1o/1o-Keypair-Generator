@@ -1,0 +1,63 @@
+name: retry-build-test
+
+# A **runner** failure is not a build failure. When GitHub cannot provision a hosted runner, the job
+# ends with `The job was not acquired by Runner of type hosted even after multiple attempts`: it
+# never runs a single step, its conclusion is `cancelled`, and the run is `failure` (measured
+# 2026-12-10, run 48644427694 — both `macos-15` arm64 legs, ~15 min of queueing each, everything else
+# green, `publish` skipped, `test-v0.6.13` never released).
+#
+# A job with **zero steps** therefore never touched our code, and re-running it is exactly what a
+# human does in the UI. A job that failed *inside* a step is left alone — that is our code or a real
+# flake (`npm install`, a `.dmg` that will not mount), and a silent retry would only hide it. The
+# warning in that case says which job it was.
+#
+# `gh run rerun` re-runs **all** jobs, not only the broken ones: `--failed` does not cover a
+# `cancelled` leg, and re-running the arm64 legs one by one would re-run their dependent `publish`
+# twice with the other leg still missing. `run_attempt` is bumped by every re-run and caps this at
+# three attempts, so a permanent outage cannot loop (a re-run does re-emit `workflow_run`).
+
+on:
+  workflow_run:
+    workflows: [build-test]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    name: retry jobs that never got a runner
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: re-run a run whose only failures never started
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          api="repos/$REPO/actions/runs/$RUN_ID/jobs"
+          # Everything that is not `success`/`skipped`, as `<steps>\t<name>`.
+          gh api "$api" --paginate \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+                  | "\(.steps | length)\t\(.name)"' > "${RUNNER_TEMP}/jobs.tsv"
+
+          if [ ! -s "${RUNNER_TEMP}/jobs.tsv" ]; then
+            echo "::notice::no failed job — nothing to retry"
+            exit 0
+          fi
+
+          # An annotation is one line — the names are joined, not newline-separated.
+          started=$(awk -F'\t' '$1 != 0 { printf "%s%s (%s step(s))", sep, $2, $1; sep=", " }' "${RUNNER_TEMP}/jobs.tsv")
+          if [ -n "$started" ]; then
+            echo "::warning::a job failed inside its steps — not retrying::${started}"
+            exit 0
+          fi
+
+          echo "::notice::attempt $ATTEMPT of 3 — no job ran a step, re-running the whole run"
+          cat "${RUNNER_TEMP}/jobs.tsv"
+          gh run rerun "$RUN_ID" --repo "$REPO"

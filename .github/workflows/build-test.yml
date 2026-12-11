@@ -458,6 +458,16 @@ jobs:
   # **Unsigned.** Gatekeeper asks once ("cannot be verified") until the `.dmg` is signed with a
   # Developer ID and notarised; that needs an Apple Developer Program membership and an App Store
   # Connect key, the same shape as Trusted Signing on Windows.
+  #
+  # **`macos-15` (arm64) is the leg GitHub runs out of.** When no hosted runner can be provisioned,
+  # the job ends with `The job was not acquired by Runner of type hosted even after multiple
+  # attempts`: 0 steps, conclusion `cancelled`, and because the matrix leg counts as failed,
+  # `publish` — which needs `macos` to be `success` — is skipped although every other artefact
+  # exists (measured 2026-12-10, run 48644427694: both arm64 legs after ~15 min of queueing, nine
+  # artefacts uploaded, no `test-v0.6.13`). `retry-build-test.yml` re-runs such a run automatically;
+  # when arm64 capacity is out for longer than that, set the repository variable
+  # `KEYGEN_MACOS_ARM64=false` and the matrix below drops to x64 only, so the release still happens
+  # (the manifest then simply has no `darwin-arm64` entry).
   macos:
     name: macos ${{ matrix.mac.arch }} (${{ matrix.backend }})
     needs: [check, zeta-module]
@@ -469,11 +479,11 @@ jobs:
       fail-fast: false
       matrix:
         backend: ${{ fromJSON(needs.zeta-module.result == 'success' && '["rust","zeta"]' || '["rust"]') }}
-        mac:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
+        # Same shape as the `backend` line above: a job-level `if` cannot see `matrix`, so the
+        # escape hatch (see the comment block) is the list itself.
+        mac: ${{ fromJSON(vars.KEYGEN_MACOS_ARM64 == 'false'
+          && '[{"runner":"macos-15-intel","arch":"x64"}]'
+          || '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x64"}]') }}
     env:
       VITE_KEYPAIR_BACKEND: ${{ matrix.backend }}
       VITE_SITE_ORIGIN: https://test.0o-to-1o.pro
@@ -534,6 +544,10 @@ jobs:
     # arm64 is optional — without that runner the job above is skipped and this one still runs (a
     # skipped `needs` job would otherwise skip its dependents too). When the version is already
     # published, `check` set `build=false` and nothing happens here.
+    #
+    # `macos` stays all-or-nothing: publishing a set without `darwin-x64` would be worse than
+    # publishing late, so a leg that never got a runner is retried by `retry-build-test.yml` instead
+    # (and `KEYGEN_MACOS_ARM64=false` removes the arm64 leg from the matrix when capacity is out).
     if: ${{ !cancelled() && needs.check.outputs.build == 'true' && needs.windows.result == 'success' && needs.linux-x64.result == 'success' && needs.macos.result == 'success' }}
     # Windows, because `--signed` is verified with `signtool verify /pa` — without the tool the
     # publisher aborts instead of claiming a signature.
