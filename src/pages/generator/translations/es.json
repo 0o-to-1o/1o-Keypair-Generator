@@ -148,8 +148,6 @@
     "scanCount": "Cantidad",
     "scanCapped": "lista limitada a 2000 filas",
     "invoiceFormat": "Formato de factura",
-    "formatBrc29": "BRC-29",
-    "formatEcdh": "0o-to-1o ECDH",
     "levelHint": "El nivel de seguridad es una regla de permiso de la cartera, no de fuerza — y forma parte de la cadena hasheada, así que ambas partes deben usar el mismo número. 0 = sin permiso; 1 = permiso una vez por protocolo, cualquier contraparte; 2 = permiso por contraparte (los pagos usan 2).",
     "scanNeedsCounterparty": "El barrido necesita las dos claves: la tuya (tarjetas 1 y 2) y la de la contraparte — en una recuperación, la del remitente. Sin ella no hay dirección que encontrar.",
     "scanNeedsPrefix": "Sin prefijo el barrido recorre un espacio de nombres que ningún flujo usa — pon el prefijo que usó el pagador, si no las direcciones no coincidirán con ningún pago.",
@@ -159,7 +157,16 @@
     "scanNonceAddress": "Dirección BIP32 como nonce (entrada)",
     "scanNoncePath": "ruta del nonce",
     "scanInvoice": "Factura (cadena hasheada)",
-    "outputsToggle": "Valores derivados"
+    "outputsToggle": "Valores derivados",
+    "formatBrc29": "KeyID BRC-29",
+    "formatHint": "BRC-42 es la matemática (secreto compartido, HMAC sobre la factura, tweak aditivo). Los dos botones solo eligen qué cadena se hashea: la nuestra es prefix/suffix, BRC-29 usa el keyID de BRC-43 2-3241645161d8-&lt;prefix&gt; &lt;suffix&gt;. Bajo ese protocolo, BRC-44 prohíbe que las carteras firmen o cifren datos con estas claves: son solo para pagos.",
+    "payerKeyIdentity": "identidad (A)",
+    "formatEcdh": "0o-to-1o prefix/suffix",
+    "payerKeyHintIdentity": "Variante A: la contraparte es la identidad del pagador — la clave publicada como pki, por lo que se puede resolver por handle. La misma matemática, pero esa clave pública no cambia entre pagos.",
+    "payerKeyHintNonce": "Variante B, lo que usa 0o: la contraparte es el nonce del pagador — el hijo BIP32 &lt;card-xpub&gt;/[i_unused] que nombra el sufijo de la factura. Su parte pública (noncePub) llega con la remesa del pago y no está publicada en ninguna parte; una consulta pki devolvería la clave equivocada.",
+    "counterpartyNonce": "noncePub del pagador (del pago)",
+    "payerKey": "Clave del pagador",
+    "payerKeyNonce": "nonce (B)"
   },
   "backup": {
     "title": "Copia JSON",

@@ -360,6 +360,20 @@ export class Generator {
    * `2-<level>-<protocol>-<prefix> <suffix>`, a secondary option for interop.
    */
   public ecdhInvoiceFormat: 'brc29' | 'raw' = 'raw';
+  /**
+   * **Wessen Schlüssel steht im Counterparty-Feld?** Beide Wege sind BRC-42 und rechnen dasselbe —
+   * nur der beigesteuerte Schlüssel ist ein anderer:
+   *
+   *  - `nonce` (**Variante B**, die Vorgabe in 0o): der `noncePub` einer Zahlung, also das BIP32-Kind
+   *    `<card-xpub>/[i_unused]`, das der Invoice-Suffix benennt. Er kommt ausschließlich aus der
+   *    Remittance — **nicht** aus `pki`.
+   *  - `identity` (**Variante A**): die Identität des Zahlers (`pki`-Kennung), pro Karte stabil und
+   *    damit per Handle auflösbar.
+   *
+   * Die Wahl ändert **keine** Ableitung (`deriveEcdh` bleibt wie es ist) — nur Beschriftung, Hinweis
+   * und ob der PKI-Lookup sinnvoll ist.
+   */
+  public ecdhPayerKeyMode: 'nonce' | 'identity' = 'nonce';
   public ecdhPrefix = '';
   /**
    * Empty until a suffix is typed, so the invoice is the prefix alone. An index-shaped suffix
@@ -1547,6 +1561,15 @@ export class Generator {
   public setInvoiceFormat(format: 'brc29' | 'raw'): void {
     this.ecdhInvoiceFormat = format;
     this.scheduleEcdh();
+  }
+
+  /**
+   * **Nur eine Beschriftung, keine Rechnung.** A und B sind derselbe BRC-42-Bau mit einem anderen
+   * Counterparty-Schlüssel; die Adresse bleibt dieselbe, solange derselbe Schlüssel und dieselbe
+   * Invoice im Feld stehen. Deshalb wird hier **nicht** neu abgeleitet.
+   */
+  public setPayerKeyMode(mode: 'nonce' | 'identity'): void {
+    this.ecdhPayerKeyMode = mode;
   }
 
   public clearEcdh(): void {

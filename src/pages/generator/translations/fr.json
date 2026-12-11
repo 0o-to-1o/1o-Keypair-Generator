@@ -148,8 +148,6 @@
     "scanCount": "Nombre",
     "scanCapped": "liste limitée à 2000 lignes",
     "invoiceFormat": "Format de facture",
-    "formatBrc29": "BRC-29",
-    "formatEcdh": "0o-to-1o ECDH",
     "levelHint": "Le niveau de sécurité est une règle d'autorisation du portefeuille, pas une force — et il fait partie de la chaîne hachée, les deux côtés doivent donc utiliser le même nombre. 0 = aucune autorisation ; 1 = autorisation une fois par protocole, toute contrepartie ; 2 = une autorisation par contrepartie (les paiements utilisent 2).",
     "scanNeedsCounterparty": "Le balayage a besoin des deux clés : la tienne (cartes 1 et 2) et celle de la contrepartie — lors d'une récupération, celle de l'expéditeur. Sans elle, aucune adresse à trouver.",
     "scanNeedsPrefix": "Sans préfixe, le balayage parcourt un espace de noms qu'aucun flux n'utilise — mets le préfixe qu'a utilisé le payeur, sinon les adresses ne correspondront à aucun paiement.",
@@ -159,7 +157,16 @@
     "scanNonceAddress": "Adresse BIP32 comme nonce (entrée)",
     "scanNoncePath": "chemin du nonce",
     "scanInvoice": "Facture (chaîne hachée)",
-    "outputsToggle": "Valeurs dérivées"
+    "outputsToggle": "Valeurs dérivées",
+    "formatBrc29": "KeyID BRC-29",
+    "formatHint": "BRC-42, c'est le calcul (secret partagé, HMAC sur la facture, tweak additif). Les deux boutons ne choisissent que la chaîne hachée : la nôtre est prefix/suffix, BRC-29 utilise le keyID BRC-43 2-3241645161d8-&lt;prefix&gt; &lt;suffix&gt;. Sous ce protocole, BRC-44 interdit aux portefeuilles de signer ou chiffrer des données avec ces clés : elles sont réservées aux paiements.",
+    "payerKeyIdentity": "identité (A)",
+    "formatEcdh": "0o-to-1o prefix/suffix",
+    "payerKeyHintIdentity": "Variante A : la contrepartie est l'identité du payeur — la clé publiée en pki, donc résoluble par handle. Même calcul, mais cette clé publique reste identique d'un paiement à l'autre.",
+    "payerKeyHintNonce": "Variante B, ce que fait 0o : la contrepartie est le nonce du payeur — l'enfant BIP32 &lt;card-xpub&gt;/[i_unused] nommé par le suffixe de la facture. Sa moitié publique (noncePub) arrive avec la remise du paiement et n'est publiée nulle part ; une recherche pki renverrait donc la mauvaise clé.",
+    "counterpartyNonce": "noncePub du payeur (issu du paiement)",
+    "payerKey": "Clé du payeur",
+    "payerKeyNonce": "nonce (B)"
   },
   "backup": {
     "title": "Sauvegarde JSON",

@@ -148,8 +148,6 @@
     "scanCount": "Anzahl",
     "scanCapped": "Liste bei 2000 Zeilen gedeckelt",
     "invoiceFormat": "Rechnungsformat",
-    "formatBrc29": "BRC-29",
-    "formatEcdh": "0o-to-1o ECDH",
     "levelHint": "Das Security Level ist eine Freigabe-Regel der Wallet, keine Stärke — und es steht in der gehashten Zeichenkette, beide Seiten müssen also dieselbe Zahl benutzen. 0 = keine Freigabe nötig; 1 = Freigabe einmal je Protokoll, jede Gegenpartei; 2 = je Gegenpartei eine neue Freigabe (Zahlungen nutzen 2).",
     "scanNeedsCounterparty": "Der Scan braucht beide Schlüssel: deinen (Karte 1 und 2) und den der Gegenpartei — bei einer Recovery also den des Senders. Ohne ihn gibt es keine Adresse zu finden.",
     "scanNeedsPrefix": "Ohne Prefix läuft der Scan in einem Namensraum, den kein Flow benutzt — setze den Prefix, den der Zahler verwendet hat, sonst passen die Adressen zu keiner Zahlung.",
@@ -159,7 +157,16 @@
     "scanNonceAddress": "BIP32-Adresse as Nonce (Input)",
     "scanNoncePath": "Nonce-Pfad",
     "scanInvoice": "Invoice (gehashte Zeichenkette)",
-    "outputsToggle": "Abgeleitete Werte"
+    "outputsToggle": "Abgeleitete Werte",
+    "formatBrc29": "BRC-29 KeyID",
+    "formatHint": "BRC-42 ist die Rechnung (Shared Secret, HMAC über die Invoice, additiver Tweak). Die beiden Knöpfe wählen nur, welcher String gehasht wird: unserer ist prefix/suffix, BRC-29 nimmt die BRC-43-KeyID 2-3241645161d8-&lt;prefix&gt; &lt;suffix&gt;. Unter diesem Protokoll verbietet BRC-44 den Wallets, mit diesen Schlüsseln Daten zu signieren oder zu verschlüsseln — sie sind payment-only.",
+    "payerKeyIdentity": "Identität (A)",
+    "formatEcdh": "0o-to-1o prefix/suffix",
+    "payerKeyHintIdentity": "Variante A: die Gegenpartei ist die Identität des Zahlers — die als pki veröffentlichte Kennung, also per Handle auflösbar. Dieselbe Rechnung, aber dieser öffentliche Schlüssel bleibt über alle Zahlungen hinweg gleich.",
+    "payerKeyHintNonce": "Variante B, so macht es 0o: die Gegenpartei ist der Nonce des Zahlers — das BIP32-Kind &lt;card-xpub&gt;/[i_unused], das der Invoice-Suffix benennt. Sein öffentlicher Teil (noncePub) kommt mit der Remittance der Zahlung und ist nirgends veröffentlicht; ein pki-Lookup würde deshalb den falschen Schlüssel liefern.",
+    "counterpartyNonce": "noncePub des Zahlers (aus der Zahlung)",
+    "payerKey": "Zahler-Schlüssel",
+    "payerKeyNonce": "Nonce (B)"
   },
   "backup": {
     "title": "JSON-Backup",

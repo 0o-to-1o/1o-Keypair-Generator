@@ -148,8 +148,6 @@
     "scanCount": "Count",
     "scanCapped": "list capped at 2000 rows",
     "invoiceFormat": "Invoice format",
-    "formatBrc29": "BRC-29",
-    "formatEcdh": "0o-to-1o ECDH",
     "levelHint": "Security level is a wallet permission rule, not firepower — and it rides inside the hashed string, so both sides must use the same number. 0 = no permission needed; 1 = permission once per protocol, any counterparty; 2 = a fresh grant per counterparty (payments use 2).",
     "scanNeedsCounterparty": "The scan needs both keys: yours (cards 1 and 2) and the counterparty — on a recovery that means the sender. Without it there is no address to find.",
     "scanNeedsPrefix": "Without a prefix the scan marches through a namespace no flow uses — set the prefix the payer used, or the addresses will match no payment at all.",
@@ -159,7 +157,16 @@
     "scanNonceAddress": "BIP32 address as nonce (input)",
     "scanNoncePath": "nonce path",
     "scanInvoice": "Invoice (hashed string)",
-    "outputsToggle": "Derived values"
+    "outputsToggle": "Derived values",
+    "formatBrc29": "BRC-29 KeyID",
+    "formatHint": "BRC-42 be the arithmetic (shared secret, HMAC over the invoice, additive tweak). The two buttons only choose which string gets hashed: ourn is prefix/suffix, BRC-29 takes the BRC-43 keyID 2-3241645161d8-&lt;prefix&gt; &lt;suffix&gt;. Under that protocol BRC-44 forbids wallets to sign or encrypt data with these keys — they be payment-only.",
+    "payerKeyIdentity": "identity (A)",
+    "formatEcdh": "0o-to-1o prefix/suffix",
+    "payerKeyHintIdentity": "Variant A: the counterparty be the payer's identity key — the one published as pki, so a handle lookup works. Same arithmetic, but that public key stays the same across payments.",
+    "payerKeyHintNonce": "Variant B, what 0o sails with: the counterparty be the payer's nonce — the BIP32 child &lt;card-xpub&gt;/[i_unused] that the invoice suffix names. Its public half (noncePub) arrives with the payment remittance and be published nowhere, so a pki lookup would hand ye the wrong key.",
+    "counterpartyNonce": "Payer noncePub (from the payment)",
+    "payerKey": "Payer key",
+    "payerKeyNonce": "nonce (B)"
   },
   "backup": {
     "title": "JSON backup",

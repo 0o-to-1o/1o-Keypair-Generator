@@ -469,6 +469,9 @@
           <code id="kg-ecdh-invoice-preview" class.bind="invoiceClass">${invoicePreview || '—'}</code>
         </div>
 
+        <!-- The layers, in one line: without it the two chips above look like two algorithms. -->
+        <p class="hint" i18n="ecdh.formatHint"></p>
+
         <!-- Critical and invisible: every change to a building block yields a different address,
              with no error message. The box sits directly below the string so the warning
              does not belong to a field you are not touching right now. -->
@@ -476,6 +479,26 @@
           <lucide icon="triangle-alert" size="14" stroke-width="2"></lucide>
           <span i18n="ecdh.invoiceWarning"></span>
         </p>
+
+        <!-- **Wessen Schlüssel ist die Gegenpartei?** A und B rechnen dasselbe (BRC-42); nur der
+             Schlüssel unterscheidet sich: B nimmt den `noncePub` einer Zahlung (kommt aus der
+             Remittance), A die veröffentlichte Identität (per `pki` auflösbar). Ändert nur
+             Beschriftung und Hinweis — die Ableitung darunter bleibt unverändert. -->
+        <div class="row ecdh-payerkey">
+          <span class="field__label" i18n="ecdh.payerKey"></span>
+          <div class="segmented segmented--small" role="group" i18n="[aria-label]ecdh.payerKey">
+            <button type="button" id="kg-ecdh-payerkey-nonce" class.bind="cls('seg-btn', ecdhPayerKeyMode === 'nonce')"
+              aria-pressed.bind="ecdhPayerKeyMode === 'nonce'" click.trigger="setPayerKeyMode('nonce')"
+              i18n="ecdh.payerKeyNonce"></button>
+            <button type="button" id="kg-ecdh-payerkey-identity"
+              class.bind="cls('seg-btn', ecdhPayerKeyMode === 'identity')"
+              aria-pressed.bind="ecdhPayerKeyMode === 'identity'" click.trigger="setPayerKeyMode('identity')"
+              i18n="ecdh.payerKeyIdentity"></button>
+          </div>
+        </div>
+
+        <p if.bind="ecdhPayerKeyMode === 'nonce'" class="hint" i18n="ecdh.payerKeyHintNonce"></p>
+        <p else class="hint" i18n="ecdh.payerKeyHintIdentity"></p>
 
         <div class="ecdh-fields">
           <!-- Paymail on the left, key on the right: the chevron in between fetches the paymail's
@@ -493,10 +516,19 @@
                 spellcheck="false" autocomplete="off" />
             </label>
             <button type="button" id="kg-ecdh-lookup" class="ecdh-key__fetch" click.trigger="lookupPaymailKey()"
-              disabled.bind="ecdhLookupBusy" i18n="[aria-label]ecdh.lookup;[title]ecdh.lookup">
+              disabled.bind="ecdhLookupBusy || ecdhPayerKeyMode === 'nonce'"
+              i18n="[aria-label]ecdh.lookup;[title]ecdh.lookup">
               <lucide icon="chevron-right" size="18"></lucide>
             </button>
-            <label class="field">
+            <!-- Zwei Beschriftungen, ein Feld: unter B ist die Gegenpartei der Nonce einer Zahlung,
+                 unter A die veröffentlichte Identität. Nur eine der beiden Zeilen existiert. -->
+            <label class="field" if.bind="ecdhPayerKeyMode === 'nonce'">
+              <span class="field__label" i18n="ecdh.counterpartyNonce"></span>
+              <input id="kg-ecdh-counterparty" class="field__input field__input--mono" value.bind="ecdhCounterparty"
+                input.trigger="onEcdhInput()" i18n="[placeholder]ecdh.counterpartyHint;[aria-label]ecdh.counterpartyNonce"
+                spellcheck="false" />
+            </label>
+            <label class="field" else>
               <span class="field__label" i18n="ecdh.counterparty"></span>
               <input id="kg-ecdh-counterparty" class="field__input field__input--mono" value.bind="ecdhCounterparty"
                 input.trigger="onEcdhInput()" i18n="[placeholder]ecdh.counterpartyHint;[aria-label]ecdh.counterparty"
