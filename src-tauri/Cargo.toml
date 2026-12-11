@@ -1,6 +1,6 @@
 [package]
 name = "keypair-generator"
-version = "0.6.20"
+version = "0.6.21"
 description = "Offline Bitcoin SV keypair generator (BIP-39 / BIP-32) — desktop and Android"
 authors = ["-NИЖKY~"]
 edition = "2024"
