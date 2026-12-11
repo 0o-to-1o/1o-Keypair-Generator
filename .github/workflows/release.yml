@@ -71,7 +71,13 @@ jobs:
             }
           }
 
-          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY --clobber @assets
+          # `publish-downloads.mjs` statt `gh release upload`: es benennt die Artefakte nach der
+          # Hauskonvention (`<root>-<version>-<target>[-portable][-<kanal>]`), schreibt
+          # `manifest.json` mit Größe und SHA-256 je Datei und lädt beides hoch. **Ohne dieses
+          # Manifest kann die Download-Seite das Release nicht anbieten:** sie liest je Version
+          # genau dieses Asset (`scripts/tools/sync-keygen-release.mjs` im 0o-Repo spiegelt es),
+          # und ein Release ohne Manifest wird dort übersprungen.
+          node scripts/publish-downloads.mjs --channel stable --unsigned --release $env:TAG
           if ($LASTEXITCODE -ne 0) {
-            throw "Could not upload assets to release $env:TAG."
+            throw "Could not publish the release assets for $env:TAG."
           }
