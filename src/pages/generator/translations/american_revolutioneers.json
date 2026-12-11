@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "1o Keypair Generator",
-    "tagline": "BIP-39 seed phrase · BIP-32 derivation · BRC-42 payment keys · offline, good sir"
+    "tagline": "BIP-39 seed phrase · BIP-32 derivation · BRC-42 payment keys · offline"
   },
   "common": {
     "copy": "Copy",
@@ -18,14 +18,14 @@
     "paste": "Paste phrase",
     "copy": "Copy phrase",
     "wordCount": "Word count",
-    "wordlist": "Wordlist, good sir",
+    "wordlist": "Wordlist",
     "languageHint": "Most wallets support the English BIP-39 list best. Existing phrases are detected automatically.",
-    "wordlistInfo": "What does the wordlist decide, good sir?",
+    "wordlistInfo": "What does the wordlist decide?",
     "progress": "Words filled",
     "passphrase": "BIP-39 passphrase",
     "passphraseHint": "Optional — a different passphrase gives a different wallet",
     "checksumOk": "Checksum valid",
-    "customListAdd": "Add a custom wordlist, good sir.",
+    "customListAdd": "Add a custom wordlist.",
     "customListRemove": "Remove custom wordlist",
     "customListCompatible": "This list can verify the BIP-39 checksum. Its contents stay in memory only.",
     "customListUnverified": "This list is not BIP-39-compatible. Checksum validation is unavailable; derivation is allowed only for words in this list. The list stays in memory only.",
@@ -95,7 +95,7 @@
     "copyJson": "Copy JSON",
     "hint": "0o.card-backup v1 — cards, format and network. The passphrase is never written.",
     "watchHint": "The xpub only — no phrase, no private key. The wallet can show the addresses of this card but cannot sign with it.",
-    "androidHint": "Android apps cannot write wherever you like, good sir: copy the backup to the clipboard and paste it into a file, a password manager or an encrypted note.",
+    "androidHint": "Android apps cannot write wherever you like: copy the backup to the clipboard and paste it into a file, a password manager or an encrypted note.",
     "hdHint": "The phrase, the master key and the xprv — everything needed to restore and to spend. Treat the file like cash.",
     "vault": "Vault",
     "vaultHint": "0o.vault — the same key writ out in named steps: phrase, path, public key, address, WIF. Made to be read (by a person or a language model), not to be imported. The passphrase is never written.",
@@ -111,21 +111,18 @@
     "paymailOffline": "The desktop app stays offline — paste the public key by hand, or use the browser version.",
     "counterparty": "Counterparty public key identity (PKI)",
     "counterpartyHint": "33-byte compressed hex",
+    "provider": "Provider String",
+    "providerHint": "e.g. steam.0o-to-1o.pro",
     "level": "Security level",
     "protocol": "Protocol",
     "prefix": "Prefix",
     "suffix": "Suffix",
-    "prefixHint": "The prefix plays the role of the derivation path",
-    "suffixHint": "The suffix plays the role of the passphrase",
-    "segmentsTitle": "Timbers of the reckoning",
     "segmentPrefixFixed": "Prefix · public",
     "segmentSuffixFixed": "Suffix · deterministically private (index)",
     "segmentRandom": "True random",
-    "segmentRandomNew": "fresh",
     "segmentRandomHint": "16 bytes from the CSPRNG (hex) — kept only if thou keepest it",
     "invoiceWarning": "Any change to prefix, suffix or random gives another address forthwith — without so much as an error. Keep the whole reckoning with every payment.",
     "randomWarning": "The random cannot be reckoned from the seed. If it be lost, the address and the coin upon it are lost — there is no second road.",
-    "segmentsHint": "On the left it can be reckoned from the seed, on the right it is private: prefix and suffix are walked back from the seed; the random makes the address unique but is lost without it. A fourth string known to but one side cannot exist in the reckoning — both sides must hash the same text, else two different addresses arise. A secret only we know would be no timber of the invoice but a pledge: without it the recipient cannot spend (custody). Whilst the random stays empty, the string is unchanged.",
     "randomUnavailable": "No CSPRNG at hand — no random value was struck.",
     "invoice": "Invoice",
     "address": "Payment address",
@@ -142,17 +139,16 @@
     "empty": "Paste the other party's public key to derive the shared payment key.",
     "clear": "Clear",
     "optional": "optional",
-    "enable": "Enable",
-    "enableHint": "Optional. Ticking the box derives a shared payment key with a counterparty (BRC-42 / BRC-29) — public key and address for the identity, the counterparty and the payment key itself. Nothing is computed while it stays unticked.",
+    "profilePath": "Profile Path",
+    "profilePathApply": "Derive at this profile path",
+    "profilePathHint": "Optional. Enter a profile path — pki/0'/0'/ is the BRC-157 identity the 0o wallet publishes — and press Enter (or the chevron) to open the card. It then derives the identity key at that path and, with the counterparty's key, the shared payment key (BRC-42 / BRC-29). Nothing is computed without a committed path.",
     "scan": "Suffix muster (recovery)",
     "scanHint": "The suffix is an index, not a passphrase: with the seed, this identity path, the sender's key and the prefix, every address in the range can be re-derived. Built for the day a database walks the plank — nothing gets broadcast.",
     "scanFrom": "From",
     "scanCount": "Count",
-    "scanTemplate": "Suffix pattern",
     "scanCapped": "list capped at 2000 rows",
     "invoiceFormat": "Invoice format",
     "formatBrc29": "BRC-29",
-    "invoiceFormatHint": "BRC-29 builds 2-{level}-{protocol}-{prefix} {suffix} — level and protocol ride along in the string, so the other side must shoulder the same ones (level 2 = with counterparty, protocol 3241645161d8 = paymail). 0o-to-1o ECDH builds what our wallet and paymail service hash: {prefix}/{suffix}, no wrapper, no level — same keys, a different address.",
     "formatEcdh": "0o-to-1o ECDH",
     "levelHint": "Security level is a wallet permission rule, not firepower — and it rides inside the hashed string, so both sides must use the same number. 0 = no permission needed; 1 = permission once per protocol, any counterparty; 2 = a fresh grant per counterparty (payments use 2).",
     "scanNeedsCounterparty": "The scan needs both keys: yours (cards 1 and 2) and the counterparty — on a recovery that means the sender. Without it there is no address to find.",
@@ -163,14 +159,7 @@
     "scanNonceAddress": "BIP32 address as nonce (input)",
     "scanNoncePath": "nonce path",
     "scanInvoice": "Invoice (hashed string)",
-    "outputsToggle": "Derived values",
-    "variantsTitle": "Result per variant",
-    "suffixCounter": "suffix = tally",
-    "suffixAddress": "suffix = child address",
-    "suffixIndex": "station",
-    "netMainnet": "Mainnet",
-    "netTestnet": "Testnet",
-    "variantsHint": "In BRC-42 the suffix is the text that is hashed. As a tally it is a number; as a child address it hangs upon a true key (`<path>/<station>`). Each row shows the invoice and the payment address — the same identity, two declarations."
+    "outputsToggle": "Derived values"
   },
   "backup": {
     "title": "JSON backup",
@@ -199,7 +188,7 @@
     "wordCount": "The file has {{n}} words — this app works with 12, 15, 18, 21 or 24."
   },
   "footer": {
-    "offline": "Offline by design. No network, no telemetry, no update check. The phrase never touches the disk unless you save it, and no seed is kept after the window closes. Only two booleans are remembered, good sir: the screen-recording switch and whether the eye shows the secrets.",
+    "offline": "Offline by design. No network, no telemetry, no update check. The phrase never touches the disk unless you save it, and no seed is kept after the window closes. Only two booleans are remembered: the screen-recording switch and whether the eye shows the secrets.",
     "app": "app",
     "core": "core",
     "backup": "backup"
@@ -213,9 +202,9 @@
     "invalid": "That phrase is not valid.",
     "clipboardEmpty": "The clipboard does not contain a seed phrase.",
     "clipboardBlocked": "The system did not allow reading the clipboard — paste with Ctrl/⌘+V into a word field.",
-    "clipboardCleared": "Clipboard emptied, good sir — a secret has no business lingering there.",
-    "noBackend": "The crypto backend didn't load. The desktop and Android builds carry it inside; a browser needs the WebAssembly files, good sir (npm run wasm:build).",
-    "linkFailed": "The system refused to open that link, good sir."
+    "clipboardCleared": "Clipboard emptied — a secret has no business lingering there.",
+    "noBackend": "The crypto backend didn't load. The desktop and Android builds carry it inside; a browser needs the WebAssembly files (npm run wasm:build).",
+    "linkFailed": "The system refused to open that link."
   },
   "backend": {
     "zeta": "Zeta backend (dev): the BIP-39 seed and the public key come from Zeta — each derivation is checked against Rust before it shows."

@@ -180,9 +180,15 @@ const en: DocBundle = {
           ],
         },
         {
+          heading: 'The identity comes from a profile path',
+          paragraphs: [
+            "The identity the card derives with is not card 2's key: it lives at a BRC-157 profile path, `pki/<branch>'/<profile>'/` — and `pki/0'/0'/` is the identity the 0o wallet publishes through paymail. The field in the card head takes that path; Enter or the chevron commits it, and an empty field closes the card again. `pki/` on its own is the master key — the root of the namespace, not a profile.",
+          ],
+        },
+        {
           heading: 'The suffix as an index',
           paragraphs: [
-            'If the suffix is a counter, the invoice number is the only thing separating one payment from the next. Seed, identity path, counterparty key and prefix are then enough to rebuild every address of a range — which is what the suffix scan does, without broadcasting anything. A suffix that is not a number (an older envelope carries `alice/status/123/[0]`, where the page is still in the suffix) names no slot, so the scan shows no nonce address for it.',
+            'If the suffix is a counter, the invoice number is the only thing separating one payment from the next. Seed, identity path, counterparty key and prefix are then enough to rebuild every address of a range — which is what the suffix scan does, without broadcasting anything. A suffix that is not a number (an older envelope carries `alice/status/123/[0]`, where the page is still in the suffix) names no slot, so the scan shows no nonce address for it. A suffix in index form — `[7]` or a bare `7` — is shorthand for the child at that index: the invoice carries its Base58 address, never the brackets.',
           ],
         },
         {
@@ -381,9 +387,15 @@ const de: DocBundle = {
           ],
         },
         {
+          heading: 'Die Identität kommt aus einem Profil-Pfad',
+          paragraphs: [
+            "Die Identität, mit der die Karte rechnet, ist nicht der Schlüssel von Karte 2: sie liegt auf einem BRC-157-Profil-Pfad `pki/<Zweig>'/<Profil>'/` — und `pki/0'/0'/` ist die Identität, die die 0o-Wallet über Paymail veröffentlicht. Das Feld im Kartenkopf nimmt diesen Pfad; Enter oder der Pfeil bestätigt ihn, ein leeres Feld schließt die Karte wieder. `pki/` allein ist der Master-Schlüssel — die Wurzel des Namensraums, kein Profil.",
+          ],
+        },
+        {
           heading: 'Das Suffix als Index',
           paragraphs: [
-            'Ist das Suffix ein Zähler, trennt nur die Rechnungsnummer eine Zahlung von der nächsten. Seed, Identitätspfad, Gegenpart-Schlüssel und Prefix reichen dann, um jede Adresse eines Bereichs neu zu bauen — genau das tut der Suffix-Scan, ohne etwas zu senden. Ein Suffix, das keine Zahl ist (eine ältere Hülle trägt `alice/status/123/[0]`, dort steckt die Seite noch im Suffix), benennt keinen Slot; der Scan zeigt dafür keine Nonce-Adresse.',
+            'Ist das Suffix ein Zähler, trennt nur die Rechnungsnummer eine Zahlung von der nächsten. Seed, Identitätspfad, Gegenpart-Schlüssel und Prefix reichen dann, um jede Adresse eines Bereichs neu zu bauen — genau das tut der Suffix-Scan, ohne etwas zu senden. Ein Suffix, das keine Zahl ist (eine ältere Hülle trägt `alice/status/123/[0]`, dort steckt die Seite noch im Suffix), benennt keinen Slot; der Scan zeigt dafür keine Nonce-Adresse. Ein Suffix in Indexform — `[7]` oder einfach `7` — steht für das Kind an dieser Stelle: die Rechnung trägt dessen Base58-Adresse, nie die Klammern.',
           ],
         },
         {
@@ -582,9 +594,15 @@ const fr: DocBundle = {
           ],
         },
         {
+          heading: "L'identité vient d'un chemin de profil",
+          paragraphs: [
+            "L'identité avec laquelle la carte calcule n'est pas la clé de la carte 2 : elle vit sur un chemin de profil BRC-157 `pki/<branche>'/<profil>'/` — et `pki/0'/0'/` est l'identité que le portefeuille 0o publie via paymail. Le champ en tête de carte prend ce chemin ; Entrée ou la flèche le valide, un champ vide referme la carte. `pki/` seul est la clé maîtresse — la racine de l'espace de noms, pas un profil.",
+          ],
+        },
+        {
           heading: 'Le suffixe comme index',
           paragraphs: [
-            "Si le suffixe est un compteur, seul le numéro de facture sépare un paiement du suivant. Graine, chemin d'identité, clé de la contrepartie et préfixe suffisent alors à reconstruire toutes les adresses d'une plage — c'est ce que fait le balayage de suffixes, sans rien diffuser. Un suffixe qui n'est pas un nombre (`7/[0]`, un identifiant de publication) ne nomme aucun emplacement : le balayage n'affiche alors aucune adresse de nonce.",
+            "Si le suffixe est un compteur, seul le numéro de facture sépare un paiement du suivant. Graine, chemin d'identité, clé de la contrepartie et préfixe suffisent alors à reconstruire toutes les adresses d'une plage — c'est ce que fait le balayage de suffixes, sans rien diffuser. Un suffixe qui n'est pas un nombre (`7/[0]`, un identifiant de publication) ne nomme aucun emplacement : le balayage n'affiche alors aucune adresse de nonce. Un suffixe sous forme d'indice — `[7]` ou simplement `7` — désigne l'enfant à cette position : la facture porte son adresse Base58, jamais les crochets.",
           ],
         },
         {
@@ -783,9 +801,15 @@ const es: DocBundle = {
           ],
         },
         {
+          heading: 'La identidad viene de una ruta de perfil',
+          paragraphs: [
+            "La identidad con la que calcula la tarjeta no es la clave de la tarjeta 2: vive en una ruta de perfil BRC-157 `pki/<rama>'/<perfil>'/` — y `pki/0'/0'/` es la identidad que la cartera 0o publica vía paymail. El campo de la cabecera toma esa ruta; Enter o la flecha la confirman, y un campo vacío vuelve a cerrar la tarjeta. `pki/` solo es la clave maestra — la raíz del espacio de nombres, no un perfil.",
+          ],
+        },
+        {
           heading: 'El sufijo como índice',
           paragraphs: [
-            'Si el sufijo es un contador, solo el número de factura separa un pago del siguiente. Semilla, ruta de identidad, clave de la contraparte y prefijo bastan entonces para reconstruir todas las direcciones de un rango — eso hace el escaneo de sufijos, sin difundir nada. Un sufijo que no es un número (un sobre antiguo lleva `alice/status/123/[0]`, donde la página sigue en el sufijo) no nombra ningún hueco: el escaneo no muestra dirección de nonce para él.',
+            'Si el sufijo es un contador, solo el número de factura separa un pago del siguiente. Semilla, ruta de identidad, clave de la contraparte y prefijo bastan entonces para reconstruir todas las direcciones de un rango — eso hace el escaneo de sufijos, sin difundir nada. Un sufijo que no es un número (un sobre antiguo lleva `alice/status/123/[0]`, donde la página sigue en el sufijo) no nombra ningún hueco: el escaneo no muestra dirección de nonce para él. Un sufijo en forma de índice — `[7]` o simplemente `7` — designa el hijo en esa posición: la factura lleva su dirección Base58, nunca los corchetes.',
           ],
         },
         {

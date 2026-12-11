@@ -36,32 +36,6 @@ import './generator.scss';
 
 type MessageKind = 'ok' | 'warn' | 'error' | 'info';
 
-/** Where the suffix of the BRC-42 invoice comes from. */
-export type EcdhSuffixSource = 'counter' | 'address';
-
-/**
- * One row of the result matrix: suffix source × network.
- *
- * `address` **and** `invoice` both live in it because they are statements about the same thing:
- * the invoice is the text BRC-42 hashes, the address its result. Whoever sees only the address
- * cannot recompute why it reads the way it does.
- */
-export interface EcdhVariant {
-  /** `counter-mainnet`, `address-testnet`, … — a stable key for `repeat.for`. */
-  key: string;
-  suffixSource: EcdhSuffixSource;
-  network: Network;
-  /** The suffix that actually went into the invoice (a number or a child address). */
-  suffix: string;
-  invoice: string;
-  address: string;
-  publicKey: string;
-  identityAddress: string;
-  counterpartyAddress: string;
-  /** Empty when this row was computed. */
-  error: string;
-}
-
 /**
  * One mnemonic field. An **object** on purpose: `repeat.for` tracks identity, so editing
  * `word.value` updates the text without rebuilding the item — rebuilding would drop focus and
@@ -80,6 +54,13 @@ export interface PathPreset {
 }
 
 const SUPPORTED_WORD_COUNTS = [12, 15, 18, 21, 24];
+
+/**
+ * The counter as 0o spells it. It is the **default text of the suffix field**, not a second
+ * control: `7` and `[7]` derive different ECDH addresses, so the card must never add a number
+ * the field does not show.
+ */
+const COUNTER_SUFFIX = '[7]';
 
 const wordFields = (length: number, values: string[] = []): WordField[] =>
   Array.from({ length }, (_, index) => ({ value: values[index] ?? '' }));
@@ -342,10 +323,29 @@ export class Generator {
   // BRC-42 payment key (ECDH). `prefix` plays the role the derivation path plays for BIP-32,
   // `suffix` plays the role the passphrase plays: both only feed the invoice string.
   //
-  // The card is opt-in: an advanced derivation nobody needs for a plain backup stays switched
-  // off until it is ticked, and nothing is computed before that.
+  // The card is opt-in, and the switch is the **profile path**: the identity key comes from
+  // `pki/<branch>'/<profile>'/` (BRC-157), not from the path of card 2 — that is how the 0o
+  // wallet derives it. Committing the field opens the card; an empty field closes it again.
   public readonly securityLevels = ['0', '1', '2'];
-  public paymentKeyEnabled = false;
+  /**
+   * The paths behind the profile field — paths only, no labels, in the legacy 0o spelling
+   * (`pki/<branch>'/<profile>'/`): branch 0 is the user, branch 1 the service.
+   */
+  public readonly ecdhProfilePathPresets = [
+    "pki/0'/0'/",
+    "pki/0'/1'/",
+    "pki/0'/2'/",
+    "pki/0'/3'/",
+    "pki/1'/0'/",
+    "pki/1'/1'/",
+    "pki/1'/2'/",
+    "pki/1'/3'/",
+  ];
+  /** The field text. `pki/` is the namespace root — a starting point, not a chosen profile. */
+  public ecdhProfilePath = 'pki/';
+  /** The committed path; empty while the card is closed. */
+  public ecdhProfilePathApplied = '';
+  public ecdhProfileListOpen = false;
   public ecdhCounterparty = '';
   /** The paymail whose public key is fetched into the counterparty field. */
   public ecdhPaymail = '';
@@ -361,7 +361,17 @@ export class Generator {
    */
   public ecdhInvoiceFormat: 'brc29' | 'raw' = 'raw';
   public ecdhPrefix = '';
-  public ecdhSuffix = '';
+  /**
+   * The counter as 0o spells it (`[7]`), so the invoice starts as `prefix/[7]` and the derived
+   * values show the real, hashed string. Typing another suffix overrides it — there is no spot
+   * that rewrites it behind the scenes.
+   */
+  public ecdhSuffix = COUNTER_SUFFIX;
+  /**
+   * The Base58 address an index-shaped suffix stands for — the child at `<profile>/<index>`. That
+   * address is what the invoice carries (`prefix/<BIP32-Adresse>`); the brackets never are.
+   */
+  public ecdhSuffixResolved = '';
   public ecdh: EcdhDerived | null = null;
 
   /**
@@ -380,19 +390,6 @@ export class Generator {
   public ecdhRandomEnabled = false;
   public ecdhRandom = '';
 
-  /**
-   * Which suffix sources and networks are shown — **checkboxes**, not a toggle: the counter
-   * address and the address-suffix address are two statements about the same identity, and
-   * mainnet/testnet are two networks. You want to see them side by side, not one after the other.
-   */
-  public ecdhSuffixCounter = true;
-  public ecdhSuffixAddress = false;
-  /** Position below the path whose address serves as suffix (`<path>/<index>`). */
-  public ecdhSuffixIndex = '7';
-  public ecdhNetMainnet = true;
-  public ecdhNetTestnet = false;
-  /** One row per combination of suffix source and network. */
-  public ecdhVariants: EcdhVariant[] = [];
   /** The list of derived values sits behind a disclosure and starts collapsed. */
   public ecdhOutputsOpen = false;
   public ecdhError = '';
@@ -406,6 +403,9 @@ export class Generator {
   public ecdhScan: EcdhRangeAddresses | null = null;
   public ecdhScanError = '';
   private ecdhTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A newer refresh wins: an older one may still be in flight and must not mix its rows in. */
+  private ecdhRun = 0;
+  private ecdhScanRun = 0;
 
   public busy = false;
   public message = '';
@@ -520,6 +520,11 @@ export class Generator {
 
   public get canExport(): boolean {
     return this.isComplete && this.derived !== null;
+  }
+
+  /** A committed profile path is what opens the ECDH card — there is no separate switch. */
+  public get paymentKeyEnabled(): boolean {
+    return this.ecdhProfilePathApplied !== '';
   }
 
   public get mask(): string {
@@ -1412,27 +1417,68 @@ export class Generator {
     void this.lookupPaymailKey();
   }
 
-  /** The checkbox is bound, so this only reacts to its new value. */
-  public onPaymentKeyToggle(): void {
-    if (!this.paymentKeyEnabled) {
+  /** Enter in the profile field commits it — the chevron next to it does the same. */
+  public onEcdhProfileKey(event: KeyboardEvent): void {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    this.applyEcdhProfilePath();
+  }
+
+  public onEcdhProfileTyping(event: Event): void {
+    this.ecdhProfilePath = (event.target as HTMLInputElement).value;
+  }
+
+  /** Focus opens the list, typing closes it — exactly as with the path fields above. */
+  public openEcdhProfileList(): void {
+    this.ecdhProfileListOpen = true;
+  }
+
+  public closeEcdhProfileList(): void {
+    this.ecdhProfileListOpen = false;
+  }
+
+  /** A preset is the same field, only filled in — and committed like a typed path. */
+  public useEcdhProfilePath(preset: string): void {
+    this.ecdhProfilePath = preset;
+    this.applyEcdhProfilePath();
+  }
+
+  /**
+   * Commits the field: the committed text is what the card derives at. An empty field closes the
+   * card again — the same place the old checkbox was, without a second control next to the path.
+   */
+  public applyEcdhProfilePath(): void {
+    this.ecdhProfileListOpen = false;
+    const typed = this.ecdhProfilePath.trim();
+    if (!typed) {
+      this.ecdhProfilePath = 'pki/';
+      this.ecdhProfilePathApplied = '';
+      this.ecdhRun += 1;
+      this.ecdhScanRun += 1;
       this.ecdh = null;
       this.ecdhError = '';
       this.ecdhScan = null;
       this.ecdhScanError = '';
       return;
     }
-    this.scheduleEcdh();
+    this.ecdhProfilePath = typed.endsWith('/') ? typed : `${typed}/`;
+    this.ecdhProfilePathApplied = this.ecdhProfilePath;
+    if (this.ecdhTimer) {
+      clearTimeout(this.ecdhTimer);
+      this.ecdhTimer = null;
+    }
+    void this.refreshEcdh();
+    void this.refreshEcdhScan();
   }
 
   /**
-   * The invoice as it would be built **right now** — before a counterparty is pasted, so the fields
-   * above can be checked as a string. The authoritative value is the core's `invoice` once it
-   * derives; this line is a preview and follows the same convention (raw: `prefix/suffix`, BRC-29:
-   * `2-<level>-<protocol>-<prefix> <suffix>`).
+   * The invoice as it is hashed **right now** — always shown, because it is the only string that
+   * matters. An index-shaped suffix (`[7]` or `7`) has already been turned into the child's
+   * Base58 address; a literal suffix stands as typed.
    */
   public get invoicePreview(): string {
     const prefix = this.ecdhPrefix.trim();
-    const suffix = this.ecdhSuffix.trim();
+    const suffix = (this.ecdhSuffixResolved || this.ecdhSuffix).trim();
     if (!prefix && !suffix) {
       return '';
     }
@@ -1446,6 +1492,13 @@ export class Generator {
         : `${this.ecdhSecurityLevel}-${this.ecdhProtocol.trim()}-${[prefix, suffix].filter(Boolean).join(' ')}`;
     const { random } = this.ecdhExtras;
     return [invoice, random].filter(Boolean).join('/');
+  }
+
+  /** The invoice line shrinks instead of wrapping — a broken string would be worse than a small one. */
+  public get invoiceClass(): string {
+    const length = this.invoicePreview.length;
+    const size = length > 150 ? ' ecdh-invoice__value--xs' : length > 96 ? ' ecdh-invoice__value--sm' : '';
+    return `ecdh-invoice__value${size}`;
   }
 
   /**
@@ -1490,31 +1543,23 @@ export class Generator {
   public get ecdhScanHasNonceAddress(): boolean {
     return Boolean(this.ecdhScan?.entries[0]?.nonceAddress);
   }
-  /** The invoice convention decides which fields matter — see the hint under the switch. */
+  /** The invoice convention decides which fields matter — the invoice line below shows the result. */
   public setInvoiceFormat(format: 'brc29' | 'raw'): void {
     this.ecdhInvoiceFormat = format;
     this.scheduleEcdh();
   }
 
-  /**
-   * The shape of the string that is hashed, in the mode currently chosen — so the line above the
-   * fields never advertises a wrapper the result will not have.
-   */
-  public get invoiceExample(): string {
-    const base = this.ecdhInvoiceFormat === 'raw' ? '<prefix>/<suffix>' : '2-<level>-<protocol>-<prefix> <suffix>';
-    return `${base}${this.ecdhRandomEnabled ? '/<random>' : ''}`;
-  }
-
   public clearEcdh(): void {
+    this.ecdhRun += 1;
+    this.ecdhScanRun += 1;
     this.ecdhCounterparty = '';
     this.ecdhPaymail = '';
     this.ecdhPaymailName = '';
     this.ecdhPrefix = '';
-    this.ecdhSuffix = '';
+    this.ecdhSuffix = COUNTER_SUFFIX;
     this.ecdhRandomEnabled = false;
     this.ecdhRandom = '';
     this.ecdh = null;
-    this.ecdhVariants = [];
     this.ecdhError = '';
     this.ecdhScan = null;
     this.ecdhScanError = '';
@@ -1652,16 +1697,52 @@ export class Generator {
     this.scheduleEcdh();
   }
 
-  /** One of the four variant checkboxes changed — recompute (like any other ECDH input). */
-  public onEcdhVariantToggle(): void {
-    this.scheduleEcdh();
+  /**
+   * The committed profile path, normalised by the core to `m/…` (`pki/0'/0'/` → `m/0'/0'/`).
+   * The core owns the spellings — the Zeta module walks the normalised form, and a typo is
+   * reported here instead of deriving a different key.
+   */
+  private async identityPath(network: Network): Promise<string> {
+    const profile = await api.derive({
+      mnemonic: this.mnemonic,
+      passphrase: this.usePassphrase ? this.passphrase : '',
+      path: this.ecdhProfilePathApplied,
+      network,
+    });
+    return profile.path;
   }
 
   /**
-   * The recovery listing: one row per suffix on the same identity key and counterparty. A payee
-   * who lost the suffixes only needs the sender's key and the prefix — the suffix is an index.
+   * `[7]` — or a bare `7` — names the child at index 7 below the profile path. `null` for
+   * everything that is already a literal suffix (a page, a handle, an address).
+   */
+  private suffixIndex(raw: string): number | null {
+    const match = raw.trim().match(/^\[?(\d+)\]?$/);
+    if (!match) {
+      return null;
+    }
+    const index = Number(match[1]);
+    return Number.isSafeInteger(index) && index >= 0 ? index : null;
+  }
+
+  /** The Base58 address of the child at `index` — the suffix the invoice actually carries. */
+  private async suffixAddress(
+    request: { mnemonic: string; passphrase: string },
+    identityBase: string,
+    index: number,
+    network: Network,
+  ): Promise<string> {
+    const derived = await api.derive({ ...request, path: `${identityBase}/${index}`, network });
+    return derived.address;
+  }
+
+  /**
+   * The recovery listing: one row per index, same identity key and counterparty. Every suffix is
+   * the Base58 address of `<profile>/<index>` — the same rule the invoice line follows, so a lost
+   * payment can be rebuilt from the seed alone.
    */
   private async refreshEcdhScan(): Promise<void> {
+    const run = ++this.ecdhScanRun;
     this.ecdhScan = null;
     this.ecdhScanError = '';
 
@@ -1672,42 +1753,67 @@ export class Generator {
       return;
     }
 
+    const keyRequest = {
+      mnemonic: this.mnemonic,
+      passphrase: this.usePassphrase ? this.passphrase : '',
+    };
+
+    let identity: string;
     try {
-      this.ecdhScan = await api.deriveEcdhRange({
-        mnemonic: this.mnemonic,
-        passphrase: this.usePassphrase ? this.passphrase : '',
-        path: this.path,
-        network: this.network,
-        counterpartyPublicKey: this.ecdhCounterparty,
-        securityLevel: Number(this.ecdhSecurityLevel),
+      identity = await this.identityPath(this.network);
+    } catch (error) {
+      this.ecdhScanError = String(error);
+      return;
+    }
+    if (run !== this.ecdhScanRun) return;
+    const identityBase = identity.replace(/\/+$/, '');
+
+    const base = {
+      ...keyRequest,
+      network: this.network,
+      counterpartyPublicKey: this.ecdhCounterparty,
+      securityLevel: Number(this.ecdhSecurityLevel),
+      protocolId: this.ecdhProtocol,
+      prefix: this.ecdhPrefix,
+      invoiceFormat: this.ecdhInvoiceFormat,
+      ...this.ecdhExtras,
+    };
+
+    const from = this.scanNumber(this.ecdhScanFrom, 0);
+    const requested = Math.max(1, this.scanNumber(this.ecdhScanCount, 10));
+    const count = Math.min(requested, 2000);
+    const entries: EcdhRangeAddresses['entries'] = [];
+
+    try {
+      for (let index = from; index < from + count; index += 1) {
+        const suffix = await this.suffixAddress(keyRequest, identityBase, index, this.network);
+        const derived = await api.deriveEcdh({ ...base, path: identity, suffix });
+        if (run !== this.ecdhScanRun) return;
+        entries.push({
+          index,
+          suffix,
+          invoice: derived.invoice,
+          nonceAddress: '',
+          address: derived.address,
+          publicKey: derived.publicKey,
+          privateKeyWif: derived.privateKeyWif,
+        });
+      }
+      this.ecdhScan = {
+        prefix: this.ecdhPrefix.trim(),
+        suffixTemplate: `${this.ecdhProfilePathApplied}/{i}`,
         protocolId: this.ecdhProtocol,
-        prefix: this.ecdhPrefix,
-        suffixTemplate: this.ecdhScanSuffixTemplate,
-        ...this.ecdhExtras,
-        from: this.scanNumber(this.ecdhScanFrom, 0),
-        count: this.scanNumber(this.ecdhScanCount, 10),
-        invoiceFormat: this.ecdhInvoiceFormat,
-      });
+        securityLevel: Number(this.ecdhSecurityLevel),
+        nonceBasePath: identity,
+        identityPublicKey: '',
+        counterpartyPublicKey: this.ecdhCounterparty,
+        entries,
+        total: requested,
+        limit: count,
+      };
     } catch (error) {
       this.ecdhScanError = String(error);
     }
-  }
-
-  /**
-   * The suffix pattern the scan walks. It is the suffix field itself when that already names the
-   * index (`[0]` → `[{i}]`), so a user who pasted a whole suffix does not have to think in
-   * placeholders twice.
-   */
-  public get ecdhScanSuffixTemplate(): string {
-    const typed = this.ecdhSuffix.trim();
-    if (!typed) {
-      return '[{i}]';
-    }
-    if (typed.includes('{i}')) {
-      return typed;
-    }
-    const digits = typed.match(/^(.*?)(\d+)(\D*)$/);
-    return digits ? `${digits[1]}{i}${digits[3]}` : typed;
   }
 
   /**
@@ -1734,98 +1840,71 @@ export class Generator {
   }
 
   private async refreshEcdh(): Promise<void> {
+    const run = ++this.ecdhRun;
     this.ecdh = null;
     this.ecdhError = '';
-    this.ecdhVariants = [];
+    this.ecdhSuffixResolved = '';
 
     if (!this.backendReady || !this.canExport || !this.paymentKeyEnabled) {
       return;
     }
-    if (!this.ecdhCounterparty.trim()) {
-      return;
-    }
 
-    // What is displayed is decided by four checkboxes: suffix source and network, each toggled
-    // separately. Both sources at once are the normal case — you want to see the counter address and
-    // the address-suffix address side by side, not to switch between them.
-    const networks: Network[] = [];
-    if (this.ecdhNetMainnet) networks.push('mainnet');
-    if (this.ecdhNetTestnet) networks.push('testnet');
-    const sources: EcdhSuffixSource[] = [];
-    if (this.ecdhSuffixCounter) sources.push('counter');
-    if (this.ecdhSuffixAddress) sources.push('address');
-    if (!networks.length || !sources.length) {
-      return;
-    }
-
-    const index = this.scanNumber(this.ecdhSuffixIndex, 7);
+    // The network is the shell's (the flipper in the header) — one switch for the whole page.
+    const network = this.network;
     const keyRequest = {
       mnemonic: this.mnemonic,
       passphrase: this.usePassphrase ? this.passphrase : '',
     };
 
-    for (const network of networks) {
-      for (const source of sources) {
-        const base = {
-          ...keyRequest,
-          network,
-          counterpartyPublicKey: this.ecdhCounterparty,
-          securityLevel: Number(this.ecdhSecurityLevel),
-          protocolId: this.ecdhProtocol,
-          prefix: this.ecdhPrefix,
-          invoiceFormat: this.ecdhInvoiceFormat,
-          ...this.ecdhExtras,
-        };
-        try {
-          // Address mode: the suffix **is** the address of the child keypair at position `index`
-          // below the path — a derivation, not a literal.
-          const suffix =
-            source === 'address'
-              ? (
-                  await api.derive({
-                    ...keyRequest,
-                    path: `${this.path.trim().replace(/\/+$/, '')}/${index}`,
-                    network,
-                  })
-                ).address
-              : this.ecdhSuffix;
+    // The identity lives at the **profile** path, not at card 2's path: the card shows the key
+    // the 0o wallet publishes (`pki/0'/0'/`) and normalises the spelling once, in the core.
+    let identity: string;
+    try {
+      identity = await this.identityPath(network);
+    } catch (error) {
+      this.ecdhError = String(error);
+      return;
+    }
+    if (run !== this.ecdhRun) return;
+    const identityBase = identity.replace(/\/+$/, '');
 
-          const derived = await api.deriveEcdh({ ...base, path: this.path, suffix });
-          this.ecdhVariants.push({
-            key: `${source}-${network}`,
-            suffixSource: source,
-            network,
-            suffix,
-            invoice: derived.invoice,
-            address: derived.address,
-            publicKey: derived.publicKey,
-            identityAddress: derived.identityAddress,
-            counterpartyAddress: derived.counterpartyAddress,
-            error: '',
-          });
-          // The detail list below still shows **one** derivation (the first one that succeeded).
-          if (!this.ecdh) this.ecdh = derived;
-        } catch (error) {
-          this.ecdhVariants.push({
-            key: `${source}-${network}`,
-            suffixSource: source,
-            network,
-            suffix: '',
-            invoice: '',
-            address: '',
-            publicKey: '',
-            identityAddress: '',
-            counterpartyAddress: '',
-            error: String(error),
-          });
-        }
+    // An index-shaped suffix (`[7]`, `7`) is shorthand for the child at that index: the invoice
+    // carries its Base58 address, never the brackets. A literal suffix stands as typed.
+    let suffix = this.ecdhSuffix.trim();
+    const index = this.suffixIndex(suffix);
+    if (index !== null) {
+      try {
+        suffix = await this.suffixAddress(keyRequest, identityBase, index, network);
+      } catch (error) {
+        this.ecdhError = String(error);
+        return;
       }
+      if (run !== this.ecdhRun) return;
+      this.ecdhSuffixResolved = suffix;
     }
 
-    // Only when **no** variant computes is it an error of the input; otherwise it sits in the
-    // affected row (e.g. a testnet key with a mainnet counterparty).
-    if (this.ecdhVariants.length && this.ecdhVariants.every(variant => variant.error)) {
-      this.ecdhError = this.ecdhVariants[0].error;
+    // The invoice line needs no counterparty — it is text. Only the payment key does.
+    if (!this.ecdhCounterparty.trim()) {
+      return;
+    }
+
+    const base = {
+      ...keyRequest,
+      network,
+      counterpartyPublicKey: this.ecdhCounterparty,
+      securityLevel: Number(this.ecdhSecurityLevel),
+      protocolId: this.ecdhProtocol,
+      prefix: this.ecdhPrefix,
+      invoiceFormat: this.ecdhInvoiceFormat,
+      ...this.ecdhExtras,
+    };
+
+    try {
+      const derived = await api.deriveEcdh({ ...base, path: identity, suffix });
+      if (run !== this.ecdhRun) return;
+      this.ecdh = derived;
+    } catch (error) {
+      this.ecdhError = String(error);
     }
   }
 

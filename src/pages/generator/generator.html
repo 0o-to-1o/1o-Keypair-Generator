@@ -574,11 +574,45 @@
             ></a>
           </em>
         </h2>
-        <div class="row">
-          <label class="check">
-            <input type="checkbox" id="kg-ecdh-enable" checked.bind="paymentKeyEnabled" change.trigger="onPaymentKeyToggle()" />
-            <span i18n="ecdh.enable"></span>
+        <div class="row ecdh-profile">
+          <!-- The path is the switch: a committed profile path opens the card, an empty field
+               closes it again. Enter and the chevron commit the same value. -->
+          <label class="field field--suggest ecdh-profile__field">
+            <span class="field__label" i18n="ecdh.profilePath"></span>
+            <input
+              id="kg-ecdh-profile"
+              class="field__input field__input--mono"
+              value.bind="ecdhProfilePath"
+              focus.trigger="openEcdhProfileList()"
+              click.trigger="openEcdhProfileList()"
+              blur.trigger="closeEcdhProfileList()"
+              input.trigger="onEcdhProfileTyping($event)"
+              keydown.trigger="onEcdhProfileKey($event)"
+              placeholder="pki/"
+              spellcheck="false"
+              role="combobox"
+              aria-expanded.bind="ecdhProfileListOpen"
+              aria-controls="kg-ecdh-profile-list"
+              i18n="[aria-label]ecdh.profilePath"
+            />
+            <!-- Paths only: no labels, no interpretation — the path is the statement. -->
+            <ul id="kg-ecdh-profile-list" class="suggest" role="listbox" if.bind="ecdhProfileListOpen">
+              <li repeat.for="preset of ecdhProfilePathPresets">
+                <button type="button" class="suggest__item" role="option" mousedown.trigger="useEcdhProfilePath(preset)">
+                  <span class="suggest__path">${preset}</span>
+                </button>
+              </li>
+            </ul>
           </label>
+          <button
+            type="button"
+            id="kg-ecdh-profile-apply"
+            class="ecdh-key__fetch"
+            click.trigger="applyEcdhProfilePath()"
+            i18n="[title]ecdh.profilePathApply;[aria-label]ecdh.profilePathApply"
+          >
+            <lucide icon="chevron-right" size="18"></lucide>
+          </button>
           <button
             type="button"
             id="kg-ecdh-clear"
@@ -592,7 +626,7 @@
         </div>
       </div>
 
-      <p if.bind="!paymentKeyEnabled" class="hint" i18n="ecdh.enableHint"></p>
+      <p if.bind="!paymentKeyEnabled" class="hint" i18n="ecdh.profilePathHint"></p>
 
       <div if.bind="paymentKeyEnabled" class="ecdh">
         <!-- First the choice, then everything that depends on it: formula, fields, explanations. -->
@@ -617,13 +651,11 @@
           </div>
         </div>
 
-        <p class="hint" i18n="ecdh.invoiceFormatHint"></p>
-        <p class="hint"><code>${invoiceExample}</code> — <span i18n="ecdh.prefixHint"></span>, <span i18n="ecdh.suffixHint"></span>.</p>
-
-        <!-- The whole string as it would be built right now — before any derivation. -->
-        <p if.bind="invoicePreview" class="hint">
-          <code id="kg-ecdh-invoice-preview">${invoicePreview}</code>
-        </p>
+        <!-- The one line that matters: the invoice **as it is hashed**. It is always shown, and it
+             shrinks instead of wrapping — a broken string is worse than a small one. -->
+        <div class="ecdh-invoice">
+          <code id="kg-ecdh-invoice-preview" class.bind="invoiceClass">${invoicePreview || '—'}</code>
+        </div>
 
         <!-- Critical and invisible: every change to a building block yields a different address,
              with no error message. The box sits directly below the string so the warning
@@ -676,6 +708,20 @@
               />
             </label>
           </div>
+
+          <!-- Reserved: a business claims its own path string — the legacy (BIP-32) spelling and
+                 the ECDH string — and it becomes part of the invoice. Disabled until claiming
+                 exists; the field is here so the row does not appear out of nowhere later. -->
+          <label class="field field--wide ecdh-provider">
+            <span class="field__label" i18n="ecdh.provider"></span>
+            <input
+              id="kg-ecdh-provider"
+              class="field__input field__input--mono"
+              disabled
+              i18n="[placeholder]ecdh.providerHint;[aria-label]ecdh.provider"
+              spellcheck="false"
+            />
+          </label>
 
           <!-- Level and protocol belong only to the BRC-29 invoice (`2-<level>-<protocol>-…`).
                  Our invoice is `prefix/suffix` — there the two would be dead controls, which is why
@@ -753,7 +799,6 @@
              produces exactly the string of the previous version. A fourth string known only to us
              deliberately does not exist: both sides must hash the same text. -->
         <div class="ecdh-segments">
-          <span class="field__label" i18n="ecdh.segmentsTitle"></span>
           <div class="ecdh-segments__row">
             <span class="ecdh-segments__fixed" id="kg-ecdh-segment-prefix" i18n="ecdh.segmentPrefixFixed"></span>
             <span class="ecdh-segments__fixed" id="kg-ecdh-segment-suffix" i18n="ecdh.segmentSuffixFixed"></span>
@@ -764,16 +809,7 @@
           </div>
           <div if.bind="ecdhRandomEnabled" class="ecdh-segments__values">
             <div class="field">
-              <span class="field__label field__label--with-info">
-                <span i18n="ecdh.segmentRandom"></span>
-                <button
-                  type="button"
-                  id="kg-ecdh-random-new"
-                  class="ghost-btn"
-                  click.trigger="regenerateEcdhRandom()"
-                  i18n="ecdh.segmentRandomNew"
-                ></button>
-              </span>
+              <span class="field__label" i18n="ecdh.segmentRandom"></span>
               <input
                 id="kg-ecdh-random"
                 class="field__input field__input--mono"
@@ -791,74 +827,9 @@
               <span i18n="ecdh.randomWarning"></span>
             </p>
           </div>
-          <p class="hint" i18n="ecdh.segmentsHint"></p>
         </div>
 
         <p if.bind="ecdhError" class="field__error">${ecdhError}</p>
-
-        <!-- What is computed is decided by four checkboxes: suffix source and network. Both sources
-             at once are the normal case — the counter address and the address-suffix address
-             belong side by side, not in a toggle. Every row shows the invoice **and** the
-             payment address, so the address stays recomputable. -->
-        <div class="ecdh-variants">
-          <span class="field__label" i18n="ecdh.variantsTitle"></span>
-          <div class="ecdh-variants__controls">
-            <label class="check">
-              <input type="checkbox" id="kg-ecdh-suffix-counter" checked.bind="ecdhSuffixCounter" change.trigger="onEcdhVariantToggle()" />
-              <span i18n="ecdh.suffixCounter"></span>
-            </label>
-            <label class="check">
-              <input type="checkbox" id="kg-ecdh-suffix-address" checked.bind="ecdhSuffixAddress" change.trigger="onEcdhVariantToggle()" />
-              <span i18n="ecdh.suffixAddress"></span>
-            </label>
-            <label class="check">
-              <input type="checkbox" id="kg-ecdh-net-mainnet" checked.bind="ecdhNetMainnet" change.trigger="onEcdhVariantToggle()" />
-              <span i18n="ecdh.netMainnet"></span>
-            </label>
-            <label class="check">
-              <input type="checkbox" id="kg-ecdh-net-testnet" checked.bind="ecdhNetTestnet" change.trigger="onEcdhVariantToggle()" />
-              <span i18n="ecdh.netTestnet"></span>
-            </label>
-            <label class="check" if.bind="ecdhSuffixAddress">
-              <span i18n="ecdh.suffixIndex"></span>
-              <input
-                id="kg-ecdh-suffix-index"
-                class="field__input field__input--mono"
-                type="number"
-                min="0"
-                value.bind="ecdhSuffixIndex"
-                input.trigger="onEcdhInput()"
-                i18n="[aria-label]ecdh.suffixIndex"
-              />
-            </label>
-          </div>
-          <p class="hint" i18n="ecdh.variantsHint"></p>
-
-          <div if.bind="ecdhVariants.length" class="ecdh-variants__rows">
-            <div repeat.for="variant of ecdhVariants" class="ecdh-variants__row" id.bind="'kg-ecdh-variant-' + variant.key">
-              <span class="ecdh-variants__label">
-                <span i18n.bind="variant.suffixSource === 'counter' ? 'ecdh.suffixCounter' : 'ecdh.suffixAddress'"></span>
-                <em>${variant.network}</em>
-              </span>
-              <template if.bind="variant.error">
-                <span class="field__error ecdh-variants__error">${variant.error}</span>
-              </template>
-              <template if.bind="!variant.error">
-                <code class="ecdh-variants__invoice" title.bind="variant.suffix">${variant.invoice}</code>
-                <button
-                  type="button"
-                  class.bind="copiedKey === variant.address ? 'copy-text is-copied' : 'copy-text'"
-                  id.bind="'kg-ecdh-variant-address-' + variant.key"
-                  click.trigger="copy(variant.address, variant.address)"
-                  i18n="[title]common.copy;[aria-label]ecdh.address"
-                >
-                  <code class="ecdh-variants__address">${revealed ? variant.address : mask}</code>
-                </button>
-              </template>
-            </div>
-          </div>
-          <p if.bind="!ecdhVariants.length && !ecdhError && ecdhCounterparty" class="empty" i18n="ecdh.deriving"></p>
-        </div>
 
         <!-- The derived values sit behind a disclosure: part of them (shared secret,
                tweak, identity row) has not been cross-checked yet and must not
@@ -1127,8 +1098,8 @@
               />
             </label>
             <div class="field">
-              <span class="field__label" i18n="ecdh.scanTemplate"></span>
-              <code class="ecdh-scan__template">${ecdhScanSuffixTemplate}</code>
+              <span class="field__label" i18n="ecdh.scanNoncePath"></span>
+              <code class="ecdh-scan__template">${ecdhProfilePathApplied}{i}</code>
             </div>
           </div>
 

@@ -689,6 +689,22 @@ generator {
   gap: 0.85rem;
 }
 
+// Profile path in the card head: the path itself opens the card, the chevron commits it, and the
+// suggestion list hangs off the field like every other path list on the page.
+.ecdh-profile {
+  align-items: flex-end;
+  gap: 0.4rem;
+
+  &__field {
+    width: min(15rem, 62vw);
+  }
+
+  // The chevron is the same control as the paymail lookup: one click applies the field.
+  .ecdh-key__fetch {
+    flex: 0 0 auto;
+  }
+}
+
 // Two columns, not three: prefix + suffix share one row (50 % each instead of a third),
 // protocol + security level the next. The counterparty block still spans both.
 .ecdh-fields {
@@ -698,6 +714,32 @@ generator {
 
   @media (min-width: $breakpoint-medium) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// The invoice line: the one string that matters, shown as it is hashed. It never wraps —
+// it shrinks (`invoiceClass` picks the step), because a wrapped invoice reads like two.
+.ecdh-invoice {
+  display: flex;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  overflow-x: auto;
+
+  &__value {
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    &--sm {
+      font-size: 0.8rem;
+    }
+
+    &--xs {
+      font-size: 0.66rem;
+    }
   }
 }
 
@@ -1428,72 +1470,5 @@ generator {
     gap: 0.35rem;
     flex-wrap: wrap;
     font-variant-numeric: tabular-nums;
-  }
-}
-
-// ── ECDH variants (counter suffix vs. child-address suffix, per network) ──────
-// Four checkboxes, N rows: the rows are the result, not the setting. Hence a
-// list with a leading column (source · network) and two values (invoice, payment address) — the
-// address is the copy button, as in the scan table.
-.ecdh-variants {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--separator);
-
-  // The checkbox row wraps once the index control joins it — otherwise it runs off the edge
-  // on narrow windows. `flex-wrap` is not available as a utility here, so it stays local.
-  &__controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem 1rem;
-  }
-
-  &__rows {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    overflow-x: auto;
-  }
-
-  &__row {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 0.6rem;
-    align-items: center;
-    min-width: 0;
-  }
-
-  &__label {
-    display: flex;
-    flex-direction: column;
-    font-size: 0.76rem;
-
-    em {
-      color: var(--text-muted);
-      font-style: normal;
-      font-size: 0.72rem;
-    }
-  }
-
-  &__invoice,
-  &__address {
-    display: block;
-    overflow-wrap: anywhere;
-    font-size: 0.76rem;
-    // Both are long strings: they must be allowed to wrap, otherwise one row pushes the
-    // whole card into horizontal scrolling.
-    line-height: 1.35;
-  }
-
-  &__address {
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__error {
-    grid-column: 2 / -1;
-    font-size: 0.74rem;
   }
 }
