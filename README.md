@@ -17,7 +17,10 @@ requests. Private keys stay on your device unless you export them.
 
 [GitHub Releases](https://github.com/0o-to-1o/1o-Keypair-Generator/releases). Every target ships
 **twice** — `...-rust` (the Rust core) and `...-zeta` (the same derivation in Zeta, `core-zeta/`) —
-for Windows x64, Linux x64/arm64 and macOS arm64/x64. The macOS `.dmg` is unsigned, so Gatekeeper
+for Windows x64, Linux x64/arm64 and macOS arm64/x64. The portable build is one file: `…-portable-*.exe`
+on Windows, `…-portable-*.bin` on Linux and macOS (a bare executable has no natural extension, and
+without one the save dialog reads the version as the file type). On Linux/macOS make it executable
+with `chmod +x` after downloading. The macOS `.dmg` is unsigned, so Gatekeeper
 asks once on first start.
 
 ## Build

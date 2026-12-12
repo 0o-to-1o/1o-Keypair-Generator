@@ -266,8 +266,9 @@ jobs:
       # Every artefact carries its backend in the name — `…-portable-rust.exe` next to
       # `…-portable-zeta.exe`. Target, format and channel are the same, so without the marker
       # `publish-downloads.mjs` maps both variants to one published name.
-      # `Extension` cannot decide this: a Linux portable has none, and PowerShell would read
-      # `.4-linux-x64-portable` out of `…-v0.6.4-linux-x64-portable` as its extension.
+      # Relying on Extension alone would not do either: on a name without one PowerShell reads
+      # .4-linux-x64-portable out of …-v0.6.4-linux-x64-portable as its extension — the list
+      # below is explicit for that reason.
       - name: name the artefacts by backend
         shell: pwsh
         run: |
@@ -275,7 +276,7 @@ jobs:
           foreach ($dir in 'dist-portable', 'dist-bundles') {
             if (-not (Test-Path $dir)) { continue }
             Get-ChildItem $dir -File | ForEach-Object {
-              $name = if ($_.Name -match '\.(exe|msi|deb|rpm|appimage|dmg|apk|sha256)$') {
+              $name = if ($_.Name -match '\.(exe|msi|deb|rpm|appimage|dmg|apk|bin|sha256)$') {
                 "$($_.BaseName)-$suffix$($_.Extension)"
               } else {
                 "$($_.Name)-$suffix"
@@ -338,8 +339,9 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
-      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — a `*.*` test would match
-      # its version (`v0.6.4`) and splice the marker into the middle of it.
+      # The extension is what decides where the marker goes: `…-portable.bin` becomes
+      # `…-portable-rust.bin`. A `*.*` test would not do — it matches the version (`v0.6.4`)
+      # of a name without one and splices the marker into the middle.
       - name: name the artefacts by backend
         shell: bash
         run: |
@@ -349,7 +351,7 @@ jobs:
             for f in "$dir"/*; do
               [ -f "$f" ] || continue
               case "${f##*/}" in
-                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.sha256)
+                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.bin|*.sha256)
                   mv -- "$f" "${f%.*}-$suffix.${f##*.}" ;;
                 *)
                   mv -- "$f" "$f-$suffix" ;;
@@ -416,8 +418,9 @@ jobs:
 
       - run: node scripts/build-installer.mjs
 
-      # `1o-keypair-generator-v0.6.4-linux-x64-portable` has no extension — a `*.*` test would match
-      # its version (`v0.6.4`) and splice the marker into the middle of it.
+      # The extension is what decides where the marker goes: `…-portable.bin` becomes
+      # `…-portable-rust.bin`. A `*.*` test would not do — it matches the version (`v0.6.4`)
+      # of a name without one and splices the marker into the middle.
       - name: name the artefacts by backend
         shell: bash
         run: |
@@ -427,7 +430,7 @@ jobs:
             for f in "$dir"/*; do
               [ -f "$f" ] || continue
               case "${f##*/}" in
-                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.sha256)
+                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.bin|*.sha256)
                   mv -- "$f" "${f%.*}-$suffix.${f##*.}" ;;
                 *)
                   mv -- "$f" "$f-$suffix" ;;
@@ -521,7 +524,7 @@ jobs:
             for f in "$dir"/*; do
               [ -f "$f" ] || continue
               case "${f##*/}" in
-                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.sha256)
+                *.exe|*.msi|*.deb|*.rpm|*.AppImage|*.appimage|*.dmg|*.apk|*.bin|*.sha256)
                   mv -- "$f" "${f%.*}-$suffix.${f##*.}" ;;
                 *)
                   mv -- "$f" "$f-$suffix" ;;

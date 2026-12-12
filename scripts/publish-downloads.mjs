@@ -192,10 +192,11 @@ for (const source of sources) {
       `${PRODUCT.root}-${version}-${target}${portable ? '-portable' : ''}${backend ? `-${backend}` : ''}` +
       `${channel === 'stable' ? '' : `-${channel}`}`;
     const destinationDir = join(DOWNLOADS, PRODUCT.root, version, target, channel);
-    // A Linux binary has **no** extension, and `${stem}.${extension}` then produced a trailing dot
-    // (`…-linux-arm64-test.`) that left `format` empty and the file unrecognisable in a browser
-    // (measured 2026-11-18). The channel marker belongs to the stem, the extension only when there
-    // is one — and `-portable` stays, because `formatOf` reads the format from the name.
+    // A collected file may still have **no** extension (an old `-portable` artefact from before
+    // `build-portable.mjs` wrote `.bin`, or a Gradle name); `${stem}.${extension}` then produced a
+    // trailing dot (`…-linux-arm64-test.`) that left `format` empty and the file unrecognisable in a
+    // browser (measured 2026-11-18). The channel marker belongs to the stem, the extension only when
+    // there is one — and `-portable` stays, because `formatOf` reads the format from the name.
     const name = `${stem}${extension ? `.${extension}` : ''}`;
     // What the bytes say, not what this run claims: one publish collects Windows (signable, may be
     // signed) and Linux (cannot carry Authenticode) side by side.

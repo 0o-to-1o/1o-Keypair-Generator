@@ -45,7 +45,11 @@ const metadata = JSON.parse(
 const targetDir = join(metadata.target_directory, 'release');
 
 const source = join(targetDir, binaryName);
-const extension = isWindows ? '.exe' : '';
+// A Unix binary has no natural extension, and leaving it off is worse than it looks: a browser's
+// save dialog reads the **last dot** of `…-0.6.22-darwin-arm64-portable-rust-test` as the type
+// (`22-darwin-arm64-portable-rust-test`) and double-clicking it opens nothing. `.bin` is the
+// honest label for "one executable file" without claiming to be a package.
+const extension = isWindows ? '.exe' : '.bin';
 // `-portable` marks this single-file build, distinguishing it from an installer bundle.
 const name = `1o-keypair-generator-v${pkg.version}-${process.platform}-${process.arch}-portable${extension}`;
 mkdirSync(outDir, { recursive: true });
