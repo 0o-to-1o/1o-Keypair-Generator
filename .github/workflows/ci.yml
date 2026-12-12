@@ -34,4 +34,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check:types
       - run: npm run check:wordlist
+      # The script rules (name → artefact, name → extension) are plain Node tests; without this line
+      # they existed but nobody ran them.
+      - run: node --test tests/
       - run: npm run build

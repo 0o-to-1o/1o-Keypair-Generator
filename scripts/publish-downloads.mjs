@@ -29,6 +29,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DOWNLOAD_PRODUCTS, writeDownloadsIndex } from './lib/downloads-index.mjs';
 import { isProductArtifact } from './lib/product-artifact.mjs';
+import { extensionOf, hasRealExtension } from './lib/artifact-name.mjs';
 import { findSignTool, isSignedFile, SIGNABLE } from './lib/signtool.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,7 +83,6 @@ function appVersion() {
 }
 
 const version = appVersion();
-const extensionOf = name => (name.match(/\.([A-Za-z0-9]+)$/)?.[1] ?? '').toLowerCase();
 
 /**
  * `1o-keypair-generator-v0.2.1-win32-x64-portable-test.exe` → `win32-x64`; the Gradle name
@@ -211,6 +211,25 @@ for (const source of sources) {
       signed: signature === null && !SIGNABLE.test(file) ? false : signature,
     });
   }
+}
+
+/**
+ * **Kein Artefakt ohne echte Endung** (2026-12-12, gemeldet): `build-portable.mjs` lieferte
+ * Linux/macOS als `…-0.6.22-darwin-arm64-portable-rust-test` aus. Der Save-Dialog liest den letzten
+ * Punkt als Typ (`.22-darwin-arm64-portable-rust-test`), Windows bietet dafür kein Programm an,
+ * macOS hat nichts, womit es die Datei öffnet. Die Regel steht hier und nicht im Build-Skript, damit
+ * **jedes** künftige Skript darunter fällt: was keine bekannte Endung trägt, wird nicht
+ * veröffentlicht. `.sha256`-Dateien sind hier längst aussortiert.
+ */
+const unnamed = collected.filter(entry => !hasRealExtension(entry.name));
+if (unnamed.length > 0) {
+  console.error('[publish] artefact(s) without a file extension — refusing to publish:');
+  for (const entry of unnamed) console.error(`  ${posix(entry.file)}`);
+  console.error(
+    '  Give each one a real extension in the build script (.exe / .bin for a single file, ' +
+      '.appimage / .deb / .dmg / .apk for a package), or add the format to lib/artifact-name.mjs.',
+  );
+  process.exit(1);
 }
 
 /**
