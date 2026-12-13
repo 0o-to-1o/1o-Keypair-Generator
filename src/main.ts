@@ -8,11 +8,17 @@ import { App } from './app.ts';
 import { loadLocalization } from './i18n/resources.ts';
 import { applyHtmlLang, resolveInitialLanguage } from './i18n/locales.ts';
 import { ThemeService } from './services/theme-service.ts';
+import { DesignSystemService } from './services/design-system-service.ts';
 
 // Theme and language are applied **before** the app starts: the theme is nothing but a class on
 // `<body>`, and the first paint should not flash the wrong palette or language.
 const themeService = new ThemeService();
 themeService.init();
+
+// Dasselbe für die Zeichenart (Classic/Modern): sie ist eine Klasse an `<html>` und ebenso
+// billig — aber ebenso sichtbar, wenn sie erst nach dem ersten Bild käme.
+const designSystemService = new DesignSystemService();
+designSystemService.init();
 
 // The language may need one round trip into the shell — the installer's choice outranks the
 // WebView's, which only knows Windows. Starting after it resolves costs a few milliseconds and
@@ -51,6 +57,7 @@ async function start(): Promise<void> {
       };
     }),
     Registration.instance(ThemeService, themeService),
+    Registration.instance(DesignSystemService, designSystemService),
   )
     .app(App)
     .start();

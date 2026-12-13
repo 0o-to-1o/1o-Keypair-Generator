@@ -1,6 +1,7 @@
 {
   "toolbar": {
     "theme": "Tema",
+    "designSystem": "Diseño",
     "language": "Idioma",
     "font": "Fuente",
     "fontLoadFailed": "No se pudo cargar Geist.",

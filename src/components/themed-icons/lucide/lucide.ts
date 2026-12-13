@@ -16,10 +16,14 @@ import {
   Copy,
   createElement,
   Dices,
+  // Die zwei Zeichenarten im Umschalter: `frame` = Doppelrahmen (Classic), `drafting-compass` =
+  // Zeichnung (Modern). Beide werden **nur** dort gebraucht, deshalb stehen sie einzeln hier.
+  DraftingCompass,
   Eye,
   EyeOff,
   FileJson,
   Flame,
+  Frame,
   Info,
   Languages,
   Lens,
@@ -53,6 +57,9 @@ const ICONS: Record<string, IconNode> = {
   'clipboard-paste': ClipboardPaste,
   copy: Copy,
   dices: Dices,
+  // Design system: Classic is a frame (the double rule), Modern is the drawing compass.
+  'drafting-compass': DraftingCompass,
+  frame: Frame,
   eye: Eye,
   'eye-off': EyeOff,
   // The drop overlay: a dragged `0o.card-backup` lands as a JSON file, not as a generic page.

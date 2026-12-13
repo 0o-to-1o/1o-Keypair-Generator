@@ -23,7 +23,7 @@
     "wordlistInfo": "Que détermine la liste de mots ?",
     "progress": "Mots remplis",
     "passphrase": "Phrase secrète BIP-39",
-    "passphraseHint": "Facultatif — une autre phrase secrète donne un autre portefeuille",
+    "passphraseHint": "facultatif · jamais enregistré",
     "checksumOk": "Somme de contrôle valide",
     "customListAdd": "Ajouter une liste de mots personnalisée",
     "customListRemove": "Supprimer la liste personnalisée",

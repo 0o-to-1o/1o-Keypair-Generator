@@ -9,6 +9,10 @@
 @use './0o-to-1o' as equals;
 @use './scrollbar';
 @use './toast';
+// Die zweite Zeichenart. Sie hängt vollständig an `html.design-modern` und ist ohne diese Klasse
+// wirkungslos — deshalb darf sie hier stehen, ohne „Classic" anzufassen (siehe
+// `services/design-system-service.ts`).
+@use './design-modern';
 
 *,
 *::before,

@@ -221,6 +221,14 @@ generator {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+
+  // Die vier Aktionen der Mnemonic-Karte: erster Knopf an der linken, letzter an der rechten
+  // Kante, gleiche Abstände dazwischen. `space-evenly` verteilt auch die Außenabstände — dann
+  // schwimmt die Reihe, und der erste Knopf steht nicht mehr auf der Kante der Karte.
+  &--between {
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
 }
 
 // Die Pfad-Auskunft rechts in der Chip-Reihe: **eine Zeile**, aufklappbar. Sie erklärt nur, wo die
@@ -362,13 +370,37 @@ generator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.4rem;
+  // Kein festes Quadrat mehr: der Knopf trägt sein Wort. Ohne Wort (Bracket-Modus) hält
+  // `min-width` die quadratische Form — dort sind 2,4 rem genau Icon plus Polsterung.
+  width: auto;
+  min-width: 2.4rem;
   height: 2.4rem;
-  padding: 0;
+  // Symmetrisch: Icon und Wort sitzen mittig im Rahmen. (Der Abstand steckt hier, nicht in der
+  // Wortmarke — sonst klebt das Icon an der linken Kante und rechts bleibt Luft.)
+  padding: 0 0.55rem;
+  gap: 0.4rem;
   border-radius: 8px;
   background: none;
   color: var(--text);
   max-height: none;
+
+  // Die Wortmarke ist die Beschriftung des Knopfes; sie steht **in** beiden Zeichenarten
+  // (Modern: Mono-Versalien, Classic: die App-Schrift). Das `aria-label` bleibt für Vorleser.
+  &__label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  // Ohne Wort ist der Knopf ein **Quadrat** (Bracket-Modus). Die Polsterung des Wort-Knopfes würde
+  // ihn genau um diese Polsterung breiter als hoch machen — deshalb eine eigene Marke statt einer
+  // Lücke im Raster.
+  &--square {
+    width: 2.4rem;
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+  }
 
   // The host is an unknown element and defaults to inline: no line box, no descender space.
   lucide {
@@ -546,11 +578,6 @@ generator {
     &:hover {
       color: var(--text);
     }
-
-    &[aria-expanded='true'] {
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
-    }
   }
 
   &__title {
@@ -575,14 +602,52 @@ generator {
 
   // Read the file before it is written. A fixed max-height keeps the card from pushing the
   // toolbar off-screen, and `pre-wrap` avoids a horizontal scrollbar for long xprv strings.
+  //
+  // Der Kopier-Knopf sitzt **im** Block oben rechts (`.json-preview__code` trägt den Bezug) —
+  // deshalb rechts Polsterung, damit keine Zeile unter ihm beginnt, und `scroll-padding-top`,
+  // damit die erste Zeile beim Scrollen nicht halb unter dem Knopf liegt.
+  &__code {
+    position: relative;
+  }
+
+  &__copy {
+    position: absolute;
+    top: 0.55rem;
+    // Gut links der Bildlaufleiste und mit Abstand zur Kante: der Knopf ist eine Handlung am
+    // Code, kein Schmuck am Rand.
+    right: 1rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    // **Feste** Kante (`--border`), nicht die gedämpfte Haarlinie: auf dem Code-Block muss der
+    // Knopf als Knopf erkennbar sein, auch ohne Zeiger.
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    max-height: none;
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-raised);
+    }
+  }
+
   &__body {
     margin: 0;
     max-height: 22rem;
     overflow: auto;
-    padding: 0.6rem 0.7rem;
+    padding: 0.6rem 2.6rem 0.6rem 0.7rem;
+    scroll-padding-top: 2.4rem;
+    // **Vollständig gerahmt**: zwischen Leiste und Code liegt ein Abstand, der Code ist also ein
+    // eigener Kasten — ohne Oberkante sah er aus wie ein angeschnittenes Blatt.
     border: 2px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 6px 6px;
+    border-radius: 6px;
     background: var(--surface-sunken, rgba(0, 0, 0, 0.04));
     font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
     font-size: 0.75rem;
@@ -616,16 +681,23 @@ generator {
   &__item {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
     min-width: 0;
   }
 
+  // Die Position steht **im** Feld, links — eine Zelle, ein Rahmen. Sie ist Beschriftung, kein
+  // Wert: gedimmt, tabellarisch, ohne eigenen Kasten. `pointer-events: none`, damit ein Klick auf
+  // die Zahl im Feld landet (der `label for` würde sonst doppelt fokussieren).
   &__label {
-    width: 1.3rem;
-    text-align: right;
+    position: absolute;
+    left: 0.55rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.2rem;
+    text-align: center;
     font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-    flex: 0 0 auto;
+    pointer-events: none;
   }
 
   &__field {
@@ -636,7 +708,8 @@ generator {
 
   &__input {
     width: 100%;
-    padding: 0.3rem 0.45rem;
+    // Links der Platz für die Nummer im Feld.
+    padding: 0.3rem 0.45rem 0.3rem 2rem;
     border-width: 2px;
     border-radius: 6px;
     font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
@@ -766,12 +839,35 @@ generator {
   gap: 0.4rem;
 
   &__field {
+    position: relative;
     width: min(15rem, 62vw);
-  }
 
-  // The chevron is the same control as the paymail lookup: one click applies the field.
-  .ecdh-key__fetch {
-    flex: 0 0 auto;
+    // Platz für den Pfeil **im** Feld — dieselbe Idee wie `input-wrapper` in 0o: das Feld behält
+    // seine eine Kante, der Knopf steht darin statt daneben.
+    .field__input {
+      height: 2.4rem;
+      padding-right: 2.5rem;
+    }
+
+    // Der Pfeil ist die Handlung des Feldes, kein zweites Feld: kein Rahmen, keine Fläche im
+    // Ruhezustand — nur das Zeichen. Erst der Zeiger macht daraus einen Knopf.
+    .ecdh-key__fetch {
+      position: absolute;
+      right: 0.2rem;
+      bottom: 0.2rem;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      color: var(--text-muted);
+
+      &:hover:not(:disabled) {
+        background: var(--surface-raised);
+        color: var(--text);
+      }
+    }
   }
 }
 
@@ -1126,10 +1222,36 @@ generator {
   }
 }
 
+// **Eine Zeile**, nicht zwei: Kästchen links, Feld rechts daneben — wie auf dem Blatt
+// (`.kp-checks`). Eine Spalte ließ das Feld unter das Kästchen rutschen und die Karte wachsen.
 .passphrase {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.passphrase .field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// Die Beschriftung bleibt **eine Zeile**: „BIP-39 passphrase" ist kurz, und ein Umbruch stellte
+// das Kästchen in eine zweizeilige Gruppe, die dann höher war als das Feld daneben.
+.passphrase .check {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+// Das Feld steht immer da, nur gesperrt, solange die Passphrase aus ist — und dann **gestrichelt**:
+// eine unterbrochene Linie heißt „hier ist noch nichts", eine durchgezogene „hier kann etwas
+// stehen". Dieselbe Zeichnung in beiden Zeichenarten.
+.passphrase .field__input:disabled {
+  border-style: dashed;
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .check {

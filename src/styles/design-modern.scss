@@ -1,0 +1,480 @@
+/**
+ * Modern — die Sculta-Zeichenart (Haarlinie, spitze Ecken, Mono für alles, was ein Wert ist).
+ *
+ * **Alles hier hängt an `html.design-modern`**, nicht an einem Theme: die Palette kommt weiter aus
+ * `themes.scss` (`body.theme-*`), diese Schicht ändert nur die Zeichnung. Deshalb steht hier keine
+ * einzige Farbe fest — jede Linie ist aus `--text` gemischt, jede Fläche ist ein Theme-Token. So
+ * bleibt „Modern + Dark" genauso gültig wie „Modern + Burned paper".
+ *
+ * Die Variablen liegen bewusst an `body` und nicht an `html`: `--text` wird vom `body.theme-*`
+ * gesetzt, und eine Custom Property löst `var()` **an ihrem eigenen Element** auf — an `<html>`
+ * wäre `var(--text)` leer und jede Linie unsichtbar.
+ */
+
+/**
+ * Vier Winkelmarken (L in jeder Ecke), gezeichnet aus acht Verläufen.
+ *
+ * Acht Verläufe statt vier `::before`/`::after`: die Pseudo-Elemente sind in diesem Projekt schon
+ * an anderer Stelle vergeben, und eine Marke ist eine Fläche, kein Inhalt.
+ */
+@mixin corner-ticks($color, $len: 7px, $weight: 1px) {
+  background-image:
+    linear-gradient($color, $color), linear-gradient($color, $color), linear-gradient($color, $color),
+    linear-gradient($color, $color), linear-gradient($color, $color), linear-gradient($color, $color),
+    linear-gradient($color, $color), linear-gradient($color, $color);
+  background-size:
+    $len $weight,
+    $weight $len,
+    $len $weight,
+    $weight $len,
+    $len $weight,
+    $weight $len,
+    $len $weight,
+    $weight $len;
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+  background-repeat: no-repeat;
+}
+
+html.design-modern body {
+  --design-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --design-line: 1px solid color-mix(in srgb, var(--text) 34%, transparent);
+  --design-line-strong: 1px solid color-mix(in srgb, var(--text) 55%, transparent);
+  --design-line-soft: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  --design-tick: color-mix(in srgb, var(--text) 55%, transparent);
+
+  /* Millimeterpapier statt Farbfläche: das Raster ist der Grund, warum die Haarlinien überhaupt
+     als Zeichnung lesbar sind. Zehn Pixel, wie auf den Blättern. */
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+// ── Karten ─────────────────────────────────────────────────────────────────
+// Doppelrahmen, 10 px Ecken und Fläche werden zu einer Linie mit zwei Pixeln Ecke — plus die
+// Winkelmarken der Knopf-Familie aus den Blättern. Acht Verläufe, vier L: hätte jede Ecke ein
+// `::before`, wäre das Pseudo-Element für den nächsten Zweck schon vergeben.
+html.design-modern .card,
+html.design-modern .modal,
+html.design-modern .notice {
+  border: var(--design-line);
+  border-radius: 2px;
+}
+
+html.design-modern .card {
+  background-color: var(--surface);
+  @include corner-ticks(var(--design-tick));
+}
+
+// Die Schritt-Nummer ist ein **Feld der Zeichnung**, kein Kreis-Badge.
+html.design-modern .step {
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 1px solid color-mix(in srgb, var(--text) 55%, transparent);
+  border-radius: 2px;
+  font-family: var(--design-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+// Titel und Beschriftungen tragen die Monoschrift: sie sind Teil des Rasters, nicht Prosa. Der
+// Fließtext bleibt in der Schrift, die der Font-Umschalter gewählt hat (Geist/Raleway).
+html.design-modern .card h2,
+html.design-modern .card h3,
+html.design-modern .field__label,
+html.design-modern .output__label,
+html.design-modern .tag,
+html.design-modern .chip {
+  font-family: var(--design-mono);
+  letter-spacing: 0.13em;
+}
+
+html.design-modern .field__label,
+html.design-modern .output__label {
+  font-size: 0.64rem;
+}
+
+// ── Knöpfe ─────────────────────────────────────────────────────────────────
+// Aus der 4-px-Doppellinie wird eine Haarlinie; das Wort steht in Versalien-Mono, weil die
+// Fläche jetzt flach ist und der Rahmen nichts mehr trägt.
+html.design-modern .btn {
+  border: var(--design-line);
+  border-radius: 2px;
+  font-family: var(--design-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  &--small {
+    border-width: 1px;
+    font-size: 0.64rem;
+  }
+
+  &--primary {
+    border-color: var(--primary);
+    // `background-color`, nicht `background`: sonst fallen die Winkelmarken weg (Kurzform).
+    background-color: var(--primary);
+    color: var(--primary_text);
+
+    &:hover:not(:disabled) {
+      border-color: var(--text);
+      background-color: var(--text);
+      color: var(--background);
+    }
+  }
+}
+
+html.design-modern .icon-btn {
+  border: var(--design-line);
+  border-radius: 2px;
+
+  &.is-active,
+  &--primary {
+    border-color: var(--primary);
+  }
+}
+
+html.design-modern .link-btn,
+html.design-modern .ghost-btn {
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--design-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+// „Kopieren" bleibt die dunkle Platte (sie trägt den Kontrast), bekommt aber eine Haarlinie statt
+// des Doppelrahmens: die Fläche sagt „das ist eine Handlung", die Linie sagt nur noch, wo sie endet.
+html.design-modern .link-btn {
+  border: 1px solid var(--text);
+  background: var(--text);
+  color: var(--background);
+}
+
+// ── Wahl (Segmented) ───────────────────────────────────────────────────────
+// Ein Fächer ohne Füllung: die Gruppe ist **eine** Linie, die gewählte Zelle ist die einzige
+// Fläche. Einzeln gerahmte Zellen mit Abstand lasen sich wie drei Knöpfe statt einer Wahl.
+html.design-modern .segmented {
+  gap: 0;
+  border: var(--design-line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+html.design-modern .seg-btn {
+  border: 0;
+  border-left: var(--design-line-soft);
+  border-radius: 0;
+  font-family: var(--design-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+
+  &:first-child {
+    border-left: 0;
+  }
+
+  &.is-active {
+    background: var(--primary);
+    color: var(--primary_text);
+  }
+}
+
+// ── Felder ─────────────────────────────────────────────────────────────────
+// Die Basis setzt auf `input:focus` eine 6-px-Doppellinie und einen Ring — beides ist hier
+// abgeschaltet, sonst springt das Feld beim ersten Klick 10 px auf und die Linie läuft über die
+// Karte. Fokus ist eine **dunklere Haarlinie**, mehr nicht.
+html.design-modern input,
+html.design-modern select,
+html.design-modern textarea {
+  border: var(--design-line);
+  border-radius: 2px;
+  background: transparent;
+
+  &:focus,
+  &:active {
+    border: 1px solid var(--text);
+    box-shadow: none;
+  }
+}
+
+html.design-modern .mnemonic {
+  // Etwas enger als im Klassischen (0,4 rem): die Zellen sind jetzt gerahmt, der Abstand muss die
+  // Linien trennen, nicht die Wörter.
+  gap: 0.35rem 0.5rem;
+}
+
+// **Ein Wort ist eine Zelle, nicht ein Feld mit Nummer davor.** Nummer und Eingabe teilen sich
+// einen Rahmen, die Nummer hat ihre eigene Kante — so wie auf dem Blatt (`.kp-word`). Vorher stand
+// die Zahl nackt neben einem gerahmten Feld, und beides zusammen las sich wie zwei Dinge.
+html.design-modern .mnemonic__item {
+  // Ein Kind (das Feld) — die Nummer sitzt jetzt **darin**, wie der Pfeil im ECDH-Feld.
+  display: block;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 70%, var(--background));
+}
+
+html.design-modern .mnemonic__label {
+  // Wie auf dem Blatt (`.kp-word`): die Nummer steht in der Zelle und ihre Kante ist die
+  // Trennlinie zum Feld — hier ist die Zelle der Feldrahmen, die Nummer sitzt darin links.
+  left: 0;
+  top: 0;
+  bottom: 0;
+  transform: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: auto;
+  border-right: var(--design-line-soft);
+  font-family: var(--design-mono);
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+html.design-modern .mnemonic__field {
+  min-width: 0;
+}
+
+html.design-modern .mnemonic__input {
+  padding: 0.32rem 0.45rem 0.32rem 1.9rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--design-mono);
+  font-size: 0.74rem;
+
+  // Der Rahmen gehört der Zelle — ein zweiter um das Feld wäre eine Linie zu viel, und der
+  // Fokus-Ring der Basis würde aus der Zelle herauslaufen.
+  &:focus,
+  &:active {
+    border: 0;
+    box-shadow: none;
+    outline: none;
+  }
+}
+
+// ── Prüfungen (Passphrase) ─────────────────────────────────────────────────
+// Row, Abstände und das gestrichelte Feld stehen in `generator.scss` — sie gelten in beiden
+// Zeichenarten. Hier bleibt nur die Schreibweise der Beschriftung (Mono-Versalien).
+html.design-modern .passphrase .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--design-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  input {
+    width: 0.9rem;
+    height: 0.9rem;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+}
+
+// ── Die Knopfreihe ─────────────────────────────────────────────────────────
+
+// Die vier Aktionen tragen ihr Wort in **beiden** Zeichenarten; hier bekommt es nur die
+// Schreibweise des Blattes — Mono, Versalien, gesperrt. Geometrie und Polsterung stehen in
+// `generator.scss`, weil sie nichts mit der Zeichenart zu tun haben.
+html.design-modern .icon-btn {
+  height: 2rem;
+
+  // Der wortlose Knopf bleibt ein Quadrat — in dieser Zeichenart 2 rem, weil die Höhe flacher ist.
+  &--square {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+  }
+
+  &__label {
+    font-family: var(--design-mono);
+    font-size: 0.66rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  // Die „gewählt/aktiv"-Fläche ist in dieser Zeichenart die Marke (`--primary`) — wie beim
+  // Segment und bei `.btn--primary`. Die dunkle Platte des Klassischen bleibt dort.
+  //
+  // `background-color` statt `background`: die Kurzform würde `background-image` auf `none`
+  // zurücksetzen und damit die Winkelmarken löschen (auch im klassischen Hover, der dasselbe tut).
+  &--primary,
+  &.is-active {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary_text);
+
+    &:hover:not(:disabled) {
+      background-color: var(--text);
+      border-color: var(--text);
+      color: var(--background);
+    }
+  }
+}
+
+// Der Pfeil **zwischen** den beiden Paymail-Feldern ist ein eigener Knopf (die Mitte der
+// Dreispalten-Zeile) und bekommt die Haarlinie. Der Pfeil **im** Profil-Feld sitzt dagegen im
+// Eingaberahmen (siehe `generator.scss`) und darf dort keine zweite Linie ziehen.
+html.design-modern .ecdh-key .ecdh-key__fetch {
+  border: var(--design-line);
+  border-radius: 2px;
+}
+
+html.design-modern .ecdh-profile__field .ecdh-key__fetch {
+  border-radius: 2px;
+}
+
+// Winkelmarken für alles, was hier ein Knopf ist — **einschließlich der Zustände**, die eine Fläche
+// setzen: `background` ist eine Kurzform und löscht `background-image`. Stehen die Zustände in
+// derselben Selektorliste, gewinnt für `background-image` immer diese Regel, egal in welcher
+// Reihenfolge die Stylesheets geladen wurden.
+html.design-modern .btn,
+html.design-modern .icon-btn,
+html.design-modern .ecdh-key .ecdh-key__fetch,
+html.design-modern .btn:hover:not(:disabled),
+html.design-modern .icon-btn:hover:not(:disabled),
+html.design-modern .btn--primary,
+html.design-modern .icon-btn--primary,
+html.design-modern .icon-btn.is-active {
+  @include corner-ticks(color-mix(in srgb, currentColor 45%, transparent), 6px);
+}
+
+// Der Hover der Basis schreibt `background:` (Kurzform, löscht die Marken) — hier nur die Farbe.
+// Die Primär-Variante ist **ausgenommen**: sie hat ihren eigenen Hover, und zwei Hover-Regeln auf
+// demselben Knopf sind ein Wettstreit, den niemand lesen kann.
+html.design-modern .btn:not(.btn--primary):hover:not(:disabled),
+html.design-modern .icon-btn:not(.icon-btn--primary):not(.is-active):hover:not(:disabled) {
+  background-color: var(--surface-raised);
+}
+
+// ── Werte ──────────────────────────────────────────────────────────────────
+// Eine Ausgabe ist **eine Zeile mit Linie**, keine gefüllte Platte: Label in Mono-Versalien, Wert
+// darunter in Mono, die Handlungen rechts über beide Zeilen — das Blatt (`.kp-out`).
+//
+// `display: contents` am Kopf ist der Trick, der die Struktur unangetastet lässt: Label und
+// Handlungen liegen im Markup zusammen in `.output__head`; als Rasterkinder zählen sie trotzdem
+// einzeln, und die Handlungen können Spalte 2 über zwei Zeilen belegen.
+html.design-modern .output {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: var(--design-line-soft);
+  border-radius: 0;
+  background: none;
+}
+
+// Die Gruppe beginnt mit einer Linie, jede Zeile endet mit einer — wie `.kp-outputs`.
+html.design-modern .outputs {
+  border-top: var(--design-line-soft);
+}
+
+html.design-modern .output__head {
+  display: contents;
+}
+
+html.design-modern .output__label {
+  grid-column: 1;
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+
+html.design-modern .output__value {
+  grid-column: 1;
+  min-width: 0;
+  font-family: var(--design-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  word-break: break-all;
+  color: var(--text-secondary);
+}
+
+html.design-modern .output__actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  margin-left: 0;
+}
+
+html.design-modern .output__actions > * + * {
+  padding-left: 0.5rem;
+  border-left: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+// Handlungen sind Text, keine Knöpfe: sie stehen neben dem Wert, nicht über ihm. Die Platte
+// (`.link-btn`) war im Klassischen der Kontrast — hier trägt ihn die Schrift.
+html.design-modern .output__actions .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--design-mono);
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent);
+  text-underline-offset: 0.18em;
+
+  &:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+    text-decoration-color: var(--text);
+  }
+}
+
+html.design-modern .tag,
+html.design-modern .chip {
+  border-radius: 2px;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+}
+
+// ── Flächen, die aufklappen ────────────────────────────────────────────────
+html.design-modern .modal,
+html.design-modern .suggestions,
+html.design-modern .drop-zone,
+html.design-modern .json-preview__toggle,
+html.design-modern .json-preview__body {
+  border-radius: 2px;
+}
+
+// Der Kopier-Knopf im Code-Block behält seine **feste** Kante aus der Basis (auf einer Fläche
+// braucht er sie deutlicher als eine Haarlinie); hier ist nur die Ecke die der Zeichenart.
+html.design-modern .json-preview__copy {
+  border-radius: 2px;
+}
+
+html.design-modern .progress-chip {
+  border-radius: 2px;
+  font-family: var(--design-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

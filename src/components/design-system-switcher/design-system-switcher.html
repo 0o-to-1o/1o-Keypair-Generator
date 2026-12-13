@@ -1,0 +1,45 @@
+<import from="src/components/themed-icons/lucide/lucide"></import>
+
+<div class="dropside design-system-switcher" ref="root" mouseenter.trigger="onHoverEnter()" mouseleave.trigger="onHoverLeave()">
+  <button
+    type="button"
+    id="design-system-switcher"
+    class.bind="menu ? 'dropside-row' : 'button-text design-system-switcher__trigger'"
+    aria-haspopup="true"
+    aria-expanded.bind="isOpen"
+    aria-controls="design-system-switcher-panel"
+    i18n="[title]toolbar.designSystem;[aria-label]toolbar.designSystem"
+    click.trigger="toggle()"
+  >
+    <!-- Das Symbol zeigt die **gewählte** Zeichenart, nicht die andere: man sieht, wo man steht. -->
+    <lucide icon.bind="currentIcon"></lucide>
+    <span if.bind="menu" class="dropside-row__label" i18n="toolbar.designSystem"></span>
+    <span if.bind="menu" class="dropside-row__value">${labelFor(current)}</span>
+  </button>
+
+  <div
+    if.bind="isOpen"
+    id="design-system-switcher-panel"
+    class.bind="menu
+      ? 'dropside-content design-system-switcher__panel design-system-switcher__panel--row'
+      : 'dropside-content design-system-switcher__panel'"
+    role="menu"
+  >
+    <!-- Wie beim Theme: Symbol **und** Name je Eintrag, Zeigen sieht vor, Klicken wählt. -->
+    <button
+      type="button"
+      repeat.for="system of systems"
+      class.bind="itemClass(system)"
+      role="menuitemradio"
+      aria-checked.bind="system === current"
+      title.bind="labelFor(system)"
+      aria-label.bind="labelFor(system)"
+      click.trigger="select(system)"
+      mouseenter.trigger="preview(system)"
+      mouseleave.trigger="endPreview()"
+    >
+      <lucide icon.bind="iconFor(system)"></lucide>
+      <span class="design-system-switcher__label">${labelFor(system)}</span>
+    </button>
+  </div>
+</div>

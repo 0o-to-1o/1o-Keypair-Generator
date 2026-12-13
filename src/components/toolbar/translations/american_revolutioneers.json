@@ -1,6 +1,7 @@
 {
   "toolbar": {
     "theme": "Theme",
+    "designSystem": "Design",
     "language": "Language",
     "font": "Font",
     "fontLoadFailed": "Geist could not be loaded.",

@@ -1,0 +1,93 @@
+.design-system-switcher {
+  display: inline-flex;
+  align-items: center;
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    max-height: none;
+  }
+
+  // Eine senkrechte Liste gehört **unter** den Auslöser: `.dropside-content` zentriert sich
+  // standardmäßig über ihm (`top: 50%` + `translate(-50%, -50%)`) und würde ihn verdecken.
+  &__panel {
+    flex-direction: column;
+    top: 100%;
+    margin-top: 0.35rem;
+    transform: translateX(-50%);
+    height: auto;
+    min-height: 0;
+    min-width: 10.5rem;
+    padding: 0.35rem;
+    gap: 0.15rem;
+    border: 1px solid var(--menu-border);
+    background-color: var(--menu-background);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  // Eine Zeile je Zeichenart: Symbol, Name — und bei der gewählten eine gefüllte Fläche.
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--menu-text);
+    // Ein `<button>` behält sonst die UA-Schrift (13,3 px) — `font: inherit` macht die Zeile so
+    // groß wie den Auslöser daneben.
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    max-height: none;
+
+    &:hover {
+      background-color: var(--menu-hover);
+    }
+
+    &.is-active {
+      font-weight: 700;
+      color: var(--menu-text);
+      background-color: color-mix(in srgb, var(--menu-text) 18%, transparent);
+    }
+  }
+
+  &__label {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+// In der Spalte des Brand-Flippers öffnet das Panel **rechts** neben seiner Zeile: darunter würde
+// es die nächsten Zeilen verdecken, und das Menü ist nur so breit wie ein Wort. Zwei Klassen, damit
+// die Regel unabhängig von der Reihenfolge der Stylesheets gewinnt.
+.design-system-switcher .design-system-switcher__panel--row {
+  top: 0;
+  left: 100%;
+  margin-top: 0;
+  margin-left: 0.35rem;
+  transform: none;
+}
+
+// Die gewählte Zeichenart ist in „Modern" eine Haarlinie, nicht ein 6-px-Kasten: das Panel selbst
+// gehört zur Zeichnung, die es umschaltet.
+html.design-modern .design-system-switcher__trigger,
+html.design-modern .design-system-switcher__item {
+  border-radius: 2px;
+}
+
+html.design-modern .design-system-switcher__panel {
+  border-radius: 2px;
+  box-shadow: none;
+}

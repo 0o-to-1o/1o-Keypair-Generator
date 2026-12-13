@@ -23,7 +23,7 @@
     "wordlistInfo": "¿Qué determina la lista de palabras?",
     "progress": "Palabras rellenadas",
     "passphrase": "Frase de contraseña BIP-39",
-    "passphraseHint": "Opcional — otra frase de contraseña da otro monedero",
+    "passphraseHint": "opcional · nunca se guarda",
     "checksumOk": "Suma de verificación válida",
     "customListAdd": "Añadir lista de palabras personalizada",
     "customListRemove": "Quitar lista de palabras personalizada",

@@ -23,7 +23,7 @@
     "wordlistInfo": "Was legt die Wortliste fest?",
     "progress": "Ausgefüllte Wörter",
     "passphrase": "BIP-39 Passphrase",
-    "passphraseHint": "Optional — eine andere Passphrase ergibt eine andere Wallet",
+    "passphraseHint": "optional · nie gespeichert",
     "checksumOk": "Prüfsumme gültig",
     "customListAdd": "Eigene Wortliste hinzufügen",
     "customListRemove": "Eigene Wortliste entfernen",

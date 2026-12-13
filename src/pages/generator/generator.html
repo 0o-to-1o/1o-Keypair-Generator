@@ -88,22 +88,26 @@
         <p if.bind="customWordlistError" class="field__error" role="alert">${customWordlistError}</p>
       </div>
 
-      <div class="row space-evenly">
+      <div class="row row--between">
         <button type="button" id="kg-entropy-open" class="icon-btn" click.trigger="openEntropy()"
           i18n="[aria-label]entropy.title">
           <lucide icon="dices" size="18"></lucide>
+          <span class="icon-btn__label" i18n="entropy.title"></span>
         </button>
         <button type="button" id="kg-generate" class="icon-btn icon-btn--primary" click.trigger="generate()"
           disabled.bind="busy || !backendReady || importedWordlist !== null" i18n="[aria-label]mnemonic.generate">
           <lucide icon="sparkles" size="18"></lucide>
+          <span class="icon-btn__label" i18n="mnemonic.generate"></span>
         </button>
         <button type="button" id="kg-copy-mnemonic" class="icon-btn" click.trigger="copyMnemonic()"
           disabled.bind="!mnemonic" i18n="[aria-label]mnemonic.copy">
           <lucide icon="copy" size="18"></lucide>
+          <span class="icon-btn__label" i18n="mnemonic.copy"></span>
         </button>
         <button type="button" id="kg-paste" class="icon-btn" click.trigger="pastePhrase()"
           disabled.bind="busy || !backendReady" i18n="[aria-label]mnemonic.paste">
           <lucide icon="clipboard-paste" size="18"></lucide>
+          <span class="icon-btn__label" i18n="mnemonic.paste"></span>
         </button>
       </div>
       <!-- Entropy choices live in a modal: they are a setting, not a section of the form. -->
@@ -178,8 +182,10 @@
 
       <div class="mnemonic" paste.trigger="onPaste($event)">
         <div class="mnemonic__item" repeat.for="word of words">
-          <label class="mnemonic__label" for="kg-word-${$index}">${$index + 1}</label>
           <div class="mnemonic__field">
+            <!-- Die Position steht **im** Feld, links: sie beschriftet das Eingabefeld und teilt
+                 dessen Rahmen — wie der Pfeil im ECDH-Pfadfeld, nur auf der anderen Seite. -->
+            <label class="mnemonic__label" for="kg-word-${$index}">${$index + 1}</label>
             <input id="kg-word-${$index}"
               class.bind="cls('mnemonic__input', activeWord === $index && suggestions.length > 0)"
               type.bind="revealed ? 'text' : 'password'" autocomplete="off" autocapitalize="none" autocorrect="off"
@@ -204,8 +210,11 @@
           <input type="checkbox" checked.bind="usePassphrase" change.trigger="onPassphraseToggle()" />
           <span i18n="mnemonic.passphrase"></span>
         </label>
-        <input if.bind="usePassphrase" id="kg-passphrase" class="field__input" type="password" autocomplete="off"
-          value.bind="passphrase" input.trigger="onPassphraseInput()" i18n="[placeholder]mnemonic.passphraseHint" />
+        <!-- Das Feld bleibt **stehen**, nur gesperrt: ein Feld, das beim Anhaken erscheint, lässt
+             die Karte springen und verschweigt, dass es die Passphrase überhaupt gibt. -->
+        <input id="kg-passphrase" class="field__input" type="password" autocomplete="off"
+          disabled.bind="!usePassphrase" value.bind="passphrase" input.trigger="onPassphraseInput()"
+          i18n="[placeholder]mnemonic.passphraseHint" />
       </div>
 
       <p if.bind="validation && !validation.valid" class="field__error">${validation.error}</p>
@@ -227,7 +236,7 @@
     <section class="card">
       <div class="card__head">
         <h2><span class="step">2</span> <span i18n="derive.title"></span></h2>
-        <button type="button" id="kg-brackets" class="icon-btn"
+        <button type="button" id="kg-brackets" class="icon-btn icon-btn--square"
           class.bind="bracketMode ? 'icon-btn is-active' : 'icon-btn'" aria-pressed.bind="bracketMode"
           click.trigger="toggleBracketMode()" i18n="[aria-label]derive.brackets">
           <lucide icon="brackets" size="18"></lucide>
@@ -426,6 +435,13 @@
               keydown.trigger="onEcdhProfileKey($event)" placeholder="pki/" spellcheck="false" role="combobox"
               aria-expanded.bind="ecdhProfileListOpen" aria-controls="kg-ecdh-profile-list"
               i18n="[aria-label]ecdh.profilePath" />
+            <!-- Der Pfeil ist die Handlung **des Feldes** und sitzt deshalb in seinem Rahmen — wie
+                 der Lösch-Knopf in 0o (`input-wrapper`), nicht als zweiter Kasten daneben. -->
+            <button type="button" id="kg-ecdh-profile-apply" class="ecdh-key__fetch"
+              click.trigger="applyEcdhProfilePath()"
+              i18n="[title]ecdh.profilePathApply;[aria-label]ecdh.profilePathApply">
+              <lucide icon="chevron-right" size="18"></lucide>
+            </button>
             <!-- Paths only: no labels, no interpretation — the path is the statement. -->
             <ul id="kg-ecdh-profile-list" class="suggest" role="listbox" if.bind="ecdhProfileListOpen">
               <li repeat.for="preset of ecdhProfilePathPresets">
@@ -436,11 +452,6 @@
               </li>
             </ul>
           </label>
-          <button type="button" id="kg-ecdh-profile-apply" class="ecdh-key__fetch"
-            click.trigger="applyEcdhProfilePath()"
-            i18n="[title]ecdh.profilePathApply;[aria-label]ecdh.profilePathApply">
-            <lucide icon="chevron-right" size="18"></lucide>
-          </button>
           <button type="button" id="kg-ecdh-clear" class="ghost-btn" if.bind="paymentKeyEnabled && ecdhCounterparty"
             click.trigger="clearEcdh()" i18n="[title]ecdh.clear;[aria-label]ecdh.clear">
             <lucide icon="x"></lucide>
@@ -972,8 +983,6 @@
           aria-expanded.bind="importOpen" aria-controls="kg-import" i18n="import.title"></button>
         <button type="button" id="kg-preview-refresh" class="btn" click.trigger="loadPreview(true)"
           disabled.bind="!canExport || previewBusy" i18n="view.refresh"></button>
-        <button type="button" id="kg-copy-json" class="btn" click.trigger="copyPreview()" disabled.bind="!previewJson"
-          i18n="export.copyJson"></button>
       </div>
 
       <p if.bind="isAndroid" class="hint" i18n="export.androidHint"></p>
@@ -991,8 +1000,16 @@
           <span id="kg-preview-size" class="json-preview__meta">${previewJson.length}</span>
         </button>
 
-        <pre if.bind="jsonOpen" id="kg-json-preview" class="json-preview__body" tabindex="0"
-          i18n="[aria-label]view.title"><code>${revealed ? previewJson : mask}</code></pre>
+        <div if.bind="jsonOpen" class="json-preview__code">
+          <!-- Der Code ist der Gegenstand, das Kopieren gehört zu ihm: der Knopf sitzt **im** Block
+               oben rechts (wo man ihn bei Code erwartet) und scrollt deshalb nicht mit. -->
+          <button type="button" id="kg-copy-json" class="json-preview__copy" click.trigger="copyPreview()"
+            disabled.bind="!previewJson" i18n="[title]export.copyJson;[aria-label]export.copyJson">
+            <lucide icon.bind="copiedKey === previewJson ? 'check' : 'copy'" size="16"></lucide>
+          </button>
+          <pre id="kg-json-preview" class="json-preview__body" tabindex="0"
+            i18n="[aria-label]view.title"><code>${revealed ? previewJson : mask}</code></pre>
+        </div>
       </div>
 
       <!-- import: the paste field + file dialog, opened by the Import button -->

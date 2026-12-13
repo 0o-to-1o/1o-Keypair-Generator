@@ -146,6 +146,10 @@ src/components/brand-flipper/translations/      network labels for the flipper
 src/components/title-bar/translations/          window-control labels
 src/components/toolbar/translations/            toolbar labels
 src/pages/docs/docs.ts|.html|.scss        the documentation page
+src/services/theme-service.ts              palette: one class on <body> (theme-<name>)
+src/services/design-system-service.ts      drawing: one class on <html> (design-classic|design-modern)
+src/styles/design-modern.scss              the Modern layer, inert without html.design-modern
+src/components/design-system-switcher/     the two-entry picker in the toolbar
 src/i18n/locales.ts                       locale metadata, selection and formatting
 src/i18n/resources.ts                     discovers and merges module bundles for i18next
 src/pages/docs/data/documentation.ts                 long-form documentation (content, not chrome)
@@ -160,3 +164,27 @@ Two pages, no router: both are plain Aurelia components (`<generator>`, `<docs>`
 shows one of them (`page`). Navigation is one window event, `kg:navigate` — the 𝔻 button in the
 brand flipper asks for `docs`, the back button (and 𝔻 again) asks for `generator`. Both pages
 receive `revealed`/`on-toggle-reveal` from the shell because the title bar lives there.
+
+## 8. Two axes, not one
+
+The app has **two independent choices** about how it looks, and they must not be merged:
+
+|                 | Theme                                   | Design system                                                 |
+| --------------- | --------------------------------------- | ------------------------------------------------------------- |
+| What it decides | the palette                             | the drawing (corners, line weight, which type carries values) |
+| Where it lives  | `body.theme-<name>`                     | `html.design-<name>`                                          |
+| Service         | `services/theme-service.ts`             | `services/design-system-service.ts`                           |
+| Storage key     | `kg:theme`                              | `kg:design-system`                                            |
+| Values          | black, dark, burned paper, light, white | Classic (own), Modern (Sculta)                                |
+
+Because the axes are separate, "Modern + Dark" is a valid combination and neither file has to know
+about the other. `styles/design-modern.scss` therefore contains **no colour**: every line is mixed
+from `--text`, every surface is a theme token. Its custom properties hang off `html.design-modern
+body`, not `<html>` — `--text` is set by `body.theme-*`, and a custom property resolves `var()` at
+its own element, so a variable on `<html>` would read an empty `--text` and draw nothing.
+
+Both services are applied in `main.ts` **before** Aurelia starts: each is one class swap, and
+without it the first paint shows the other choice. `DesignSystemService` also supports a hover
+preview (the picker paints the other system while the pointer is on the entry and restores the
+committed one when it leaves) — that is the whole reason it keeps a `committed` value next to
+`current`.

@@ -1,8 +1,10 @@
 <import from="src/components/themed-icons/lucide/lucide"></import>
+<import from="src/components/design-system-switcher/design-system-switcher"></import>
 <import from="src/components/theme-switcher/theme-switcher"></import>
 <import from="src/components/languages/languages"></import>
 <import from="src/components/font-switcher/font-switcher"></import>
 <div class.bind="menu ? 'toolbar toolbar--menu' : 'toolbar'">
+  <design-system-switcher menu.bind="menu"></design-system-switcher>
   <theme-switcher menu.bind="menu"></theme-switcher>
   <span if.bind="!menu" class="toolbar__sep" aria-hidden="true"></span>
   <languages menu.bind="menu"></languages>
