@@ -268,7 +268,7 @@ interface Backend {
   generate(wordCount: number, language: MnemonicLanguage, entropy: EntropyRequest): Promise<GeneratedMnemonic>;
   validate(mnemonic: string, customWordlist?: readonly string[]): Promise<MnemonicValidation>;
   derive(request: CommonRequest): Promise<DerivedKey>;
-  /** The same key from a seed another backend hashed (the Zeta dev switch). */
+  /** The same key from a seed another backend hashed (the Zeta backend). */
   deriveFromSeed(request: SeedRequest): Promise<DerivedKey>;
   deriveRange(request: RangeRequest): Promise<RangeAddresses>;
   deriveRangeFromSeed(request: SeedRangeRequest): Promise<RangeAddresses>;

@@ -218,7 +218,7 @@
     "linkFailed": "El sistema se negó a abrir ese enlace."
   },
   "backend": {
-    "zeta": "Backend Zeta (dev): la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse.",
-    "zetaShort": "Zeta (dev)"
+    "zeta": "Backend Zeta: la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse.",
+    "zetaShort": "Zeta"
   }
 }

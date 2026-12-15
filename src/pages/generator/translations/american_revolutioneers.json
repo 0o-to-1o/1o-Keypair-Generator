@@ -218,7 +218,7 @@
     "linkFailed": "The system refused to open that link."
   },
   "backend": {
-    "zeta": "Zeta backend (dev): the BIP-39 seed and the public key come from Zeta — each derivation is checked against Rust before it shows.",
-    "zetaShort": "Zeta (dev)"
+    "zeta": "Zeta backend: the BIP-39 seed and the public key come from Zeta — each derivation is checked against Rust before it shows.",
+    "zetaShort": "Zeta"
   }
 }

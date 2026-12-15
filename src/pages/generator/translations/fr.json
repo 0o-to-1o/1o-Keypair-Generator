@@ -218,7 +218,7 @@
     "linkFailed": "Le système a refusé d'ouvrir ce lien."
   },
   "backend": {
-    "zeta": "Backend Zeta (dev) : la graine BIP-39 et la clé publique viennent de Zeta — chaque dérivation est comparée à Rust avant affichage.",
-    "zetaShort": "Zeta (dev)"
+    "zeta": "Backend Zeta : la graine BIP-39 et la clé publique viennent de Zeta — chaque dérivation est comparée à Rust avant affichage.",
+    "zetaShort": "Zeta"
   }
 }

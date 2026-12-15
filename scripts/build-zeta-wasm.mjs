@@ -5,7 +5,7 @@
 // it. On Windows the compiler is a Linux x86_64 binary: the build then runs in WSL, in the
 // distribution named by `WSL_DISTRO` (default `archlinux`, the one the parity test uses).
 //
-// Output is a dev artefact and is git-ignored, like `public/wasm/`. Only the seed step is exported;
+// Output is a build artefact and is git-ignored, like `public/wasm/`. Only the seed step is exported;
 // see `core-zeta/src/entry.z` for the ABI and `core-zeta/README.md` for why that is all.
 //
 // Usage: node scripts/build-zeta-wasm.mjs
