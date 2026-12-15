@@ -216,9 +216,5 @@
     "clipboardCleared": "Presse-papiers vidé — un secret n'y a pas sa place.",
     "noBackend": "Le backend cryptographique n'a pas pu être chargé. Les versions bureau et Android le contiennent ; dans un navigateur, les fichiers WebAssembly sont nécessaires (npm run wasm:build).",
     "linkFailed": "Le système a refusé d'ouvrir ce lien."
-  },
-  "backend": {
-    "zeta": "Backend Zeta : la graine BIP-39 et la clé publique viennent de Zeta — chaque dérivation est comparée à Rust avant affichage.",
-    "zetaShort": "Zeta"
   }
 }

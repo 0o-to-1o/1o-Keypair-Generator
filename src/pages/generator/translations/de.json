@@ -216,9 +216,5 @@
     "clipboardCleared": "Zwischenablage geleert — ein Geheimnis gehört da nicht hinein.",
     "noBackend": "Das Krypto-Backend ließ sich nicht laden. In der Desktop- und Android-App ist es einkompiliert; im Browser braucht es die WebAssembly-Dateien (npm run wasm:build).",
     "linkFailed": "Das System hat das Öffnen des Links abgelehnt."
-  },
-  "backend": {
-    "zeta": "Zeta-Backend: BIP-39-Seed und öffentlicher Schlüssel kommen aus Zeta — jede Ableitung wird vor der Anzeige gegen Rust geprüft.",
-    "zetaShort": "Zeta"
   }
 }

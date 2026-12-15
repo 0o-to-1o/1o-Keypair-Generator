@@ -533,10 +533,7 @@ export class Generator {
       this.appInfo = await api.appInfo();
       this.backendError = '';
       this.backendReady = true;
-      // Kein Toast mehr beim Start (Vorgabe 2026-12-11: „it would be good to not show a toast
-      // related to zeta all the time at start up, it's a bit annoying"). Wer auf Zeta läuft, sieht
-      // es trotzdem dauerhaft: der Shell zeigt dafür ein stilles Abzeichen (`app.html`,
-      // `App.isZetaBackend`), und die Erklärung steht als `title` darauf.
+      // No startup toast about the backend: which one is baked in is visible in the file name.
     } catch (error) {
       this.backendError = error instanceof Error ? error.message : String(error);
       this.notify('error', this.backendError);

@@ -216,9 +216,5 @@
     "clipboardCleared": "Clipboard emptied — a secret has no business lingering there.",
     "noBackend": "The crypto backend didn't load. The desktop and Android builds carry it inside; a browser needs the WebAssembly files (npm run wasm:build).",
     "linkFailed": "The system refused to open that link."
-  },
-  "backend": {
-    "zeta": "Zeta backend: the BIP-39 seed and the public key come from Zeta — each derivation is checked against Rust before it shows.",
-    "zetaShort": "Zeta"
   }
 }

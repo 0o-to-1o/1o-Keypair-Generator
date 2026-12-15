@@ -216,9 +216,5 @@
     "clipboardCleared": "Portapapeles vaciado — un secreto no pertenece ahí.",
     "noBackend": "El backend criptográfico no se pudo cargar. Las versiones de escritorio y Android lo llevan dentro; en un navegador hacen falta los archivos WebAssembly (npm run wasm:build).",
     "linkFailed": "El sistema se negó a abrir ese enlace."
-  },
-  "backend": {
-    "zeta": "Backend Zeta: la semilla BIP-39 y la clave pública vienen de Zeta — cada derivación se compara con Rust antes de mostrarse.",
-    "zetaShort": "Zeta"
   }
 }
