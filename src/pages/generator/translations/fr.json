@@ -215,6 +215,7 @@
     "clipboardBlocked": "Le système refuse la lecture du presse-papiers — colle avec Ctrl/⌘+V dans un champ de mot.",
     "clipboardCleared": "Presse-papiers vidé — un secret n'y a pas sa place.",
     "noBackend": "Le backend cryptographique n'a pas pu être chargé. Les versions bureau et Android le contiennent ; dans un navigateur, les fichiers WebAssembly sont nécessaires (npm run wasm:build).",
-    "linkFailed": "Le système a refusé d'ouvrir ce lien."
+    "linkFailed": "Le système a refusé d'ouvrir ce lien.",
+    "phraseCopied": "Phrase copiée dans le presse-papiers."
   }
 }

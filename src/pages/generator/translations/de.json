@@ -215,6 +215,7 @@
     "clipboardBlocked": "Das System erlaubt kein Lesen der Zwischenablage — füge mit Strg/⌘+V in ein Wortfeld ein.",
     "clipboardCleared": "Zwischenablage geleert — ein Geheimnis gehört da nicht hinein.",
     "noBackend": "Das Krypto-Backend ließ sich nicht laden. In der Desktop- und Android-App ist es einkompiliert; im Browser braucht es die WebAssembly-Dateien (npm run wasm:build).",
-    "linkFailed": "Das System hat das Öffnen des Links abgelehnt."
+    "linkFailed": "Das System hat das Öffnen des Links abgelehnt.",
+    "phraseCopied": "Phrase in die Zwischenablage kopiert."
   }
 }

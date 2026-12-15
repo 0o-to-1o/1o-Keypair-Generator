@@ -215,6 +215,7 @@
     "clipboardBlocked": "El sistema no permite leer el portapapeles — pega con Ctrl/⌘+V en un campo de palabra.",
     "clipboardCleared": "Portapapeles vaciado — un secreto no pertenece ahí.",
     "noBackend": "El backend criptográfico no se pudo cargar. Las versiones de escritorio y Android lo llevan dentro; en un navegador hacen falta los archivos WebAssembly (npm run wasm:build).",
-    "linkFailed": "El sistema se negó a abrir ese enlace."
+    "linkFailed": "El sistema se negó a abrir ese enlace.",
+    "phraseCopied": "Frase copiada al portapapeles."
   }
 }

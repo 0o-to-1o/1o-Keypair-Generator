@@ -44,11 +44,18 @@
             <span i18n="mnemonic.progress"></span>
             <strong>${filledWords}/${wordCount}</strong>
           </span> -->
-        <div class="segmented segmented--small" role="group" i18n="[aria-label]mnemonic.wordCount">
-          <button type="button" repeat.for="count of wordCounts" class.bind="cls('seg-btn', wordCount === count)"
-            aria-pressed.bind="wordCount === count" click.trigger="setWordCount(count)">
-            ${count}
+        <div class="card__head-actions">
+          <button type="button" id="kg-entropy-open" class="seg-btn entropy-trigger" click.trigger="openEntropy()"
+            i18n="[aria-label]entropy.title;[title]entropy.title">
+            <lucide icon="dices" size="14"></lucide>
+            <span i18n="entropy.title"></span>
           </button>
+          <div class="segmented segmented--small segmented--compact" role="group" i18n="[aria-label]mnemonic.wordCount">
+            <button type="button" repeat.for="count of wordCounts" class.bind="cls('seg-btn', wordCount === count)"
+              aria-pressed.bind="wordCount === count" click.trigger="setWordCount(count)">
+              ${count}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -61,16 +68,23 @@
           </button>
           <span id="kg-wordlist-hint-box" class="info-box" role="tooltip" i18n="mnemonic.languageHint"></span>
         </span>
-        <span class="field__select">
-          <select id="kg-generation-language" class="field__input" disabled.bind="importedWordlist !== null"
-            change.trigger="onGenerationLanguageChange($event)">
-            <option repeat.for="language of mnemonicLanguages" value.bind="language.id"
-              selected.bind="language.id === generationLanguage">
-              ${language.label}
-            </option>
-            <option value="add-custom-wordlist" i18n="mnemonic.customListAdd"></option>
-          </select>
-        </span>
+        <div class="field__row">
+          <span class="field__select">
+            <select id="kg-generation-language" class="field__input" disabled.bind="importedWordlist !== null"
+              change.trigger="onGenerationLanguageChange($event)">
+              <option repeat.for="language of mnemonicLanguages" value.bind="language.id"
+                selected.bind="language.id === generationLanguage">
+                ${language.label}
+              </option>
+              <option value="add-custom-wordlist" i18n="mnemonic.customListAdd"></option>
+            </select>
+          </span>
+          <button type="button" id="kg-generate" class="icon-btn icon-btn--primary" click.trigger="generate()"
+            disabled.bind="busy || !backendReady || importedWordlist !== null" i18n="[aria-label]mnemonic.generate">
+            <lucide icon="sparkles" size="18"></lucide>
+            <span class="icon-btn__label" i18n="mnemonic.generate"></span>
+          </button>
+        </div>
       </div>
       <div class="custom-wordlist">
         <button if.bind="importedWordlist" type="button" class="btn btn--small" click.trigger="clearCustomWordlist()"
@@ -88,28 +102,6 @@
         <p if.bind="customWordlistError" class="field__error" role="alert">${customWordlistError}</p>
       </div>
 
-      <div class="row row--between">
-        <button type="button" id="kg-entropy-open" class="icon-btn" click.trigger="openEntropy()"
-          i18n="[aria-label]entropy.title">
-          <lucide icon="dices" size="18"></lucide>
-          <span class="icon-btn__label" i18n="entropy.title"></span>
-        </button>
-        <button type="button" id="kg-generate" class="icon-btn icon-btn--primary" click.trigger="generate()"
-          disabled.bind="busy || !backendReady || importedWordlist !== null" i18n="[aria-label]mnemonic.generate">
-          <lucide icon="sparkles" size="18"></lucide>
-          <span class="icon-btn__label" i18n="mnemonic.generate"></span>
-        </button>
-        <button type="button" id="kg-copy-mnemonic" class="icon-btn" click.trigger="copyMnemonic()"
-          disabled.bind="!mnemonic" i18n="[aria-label]mnemonic.copy">
-          <lucide icon="copy" size="18"></lucide>
-          <span class="icon-btn__label" i18n="mnemonic.copy"></span>
-        </button>
-        <button type="button" id="kg-paste" class="icon-btn" click.trigger="pastePhrase()"
-          disabled.bind="busy || !backendReady" i18n="[aria-label]mnemonic.paste">
-          <lucide icon="clipboard-paste" size="18"></lucide>
-          <span class="icon-btn__label" i18n="mnemonic.paste"></span>
-        </button>
-      </div>
       <!-- Entropy choices live in a modal: they are a setting, not a section of the form. -->
       <dialog class="modal" ref="entropyDialog" aria-labelledby="kg-entropy-title"
         click.trigger="onEntropyBackdrop($event)" keydown.trigger="onEntropyKeydown($event)"
@@ -180,7 +172,9 @@
         </div>
       </dialog>
 
-      <div class="mnemonic" paste.trigger="onPaste($event)">
+      <div class.bind="allWordsSelected ? 'mnemonic is-selecting-all' : 'mnemonic'"
+        paste.trigger="onPaste($event)" copy.trigger="onWordsCopy($event)"
+        pointerdown.trigger="onWordsPointerDown()">
         <div class="mnemonic__item" repeat.for="word of words">
           <div class="mnemonic__field">
             <!-- Die Position steht **im** Feld, links: sie beschriftet das Eingabefeld und teilt

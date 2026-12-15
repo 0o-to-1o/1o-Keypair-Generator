@@ -485,6 +485,8 @@ export class Generator {
   public suggestions: string[] = [];
   public suggestionIndex = 0;
   public activeWord = -1;
+  /** Ctrl/⌘+A in a word field marks every word, so Ctrl/⌘+C copies the whole phrase. */
+  public allWordsSelected = false;
 
   private deriveTimer: ReturnType<typeof setTimeout> | null = null;
   private estimateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -706,6 +708,7 @@ export class Generator {
     }
     this.busy = true;
     this.backup = null;
+    this.allWordsSelected = false;
     try {
       const generated = await api.generate(this.wordCount, this.generationLanguage, {
         method: this.entropyMethod,
@@ -737,6 +740,7 @@ export class Generator {
     );
     this.wordCount = count;
     this.validation = null;
+    this.allWordsSelected = false;
     this.closeSuggestions();
     this.scheduleDerive();
   }
@@ -907,12 +911,14 @@ export class Generator {
     // Same object, new value: the repeat keeps the element (and its focus).
     this.words[index].value = clean;
     this.validation = null;
+    this.allWordsSelected = false;
     this.updateSuggestions(index);
     this.scheduleDerive();
   }
 
   public onWordFocus(index: number): void {
     this.cancelPendingBlur();
+    this.allWordsSelected = false;
     this.updateSuggestions(index);
   }
 
@@ -925,6 +931,23 @@ export class Generator {
   }
 
   public onWordKeydown(index: number, event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a') {
+      if (this.mnemonic) {
+        event.preventDefault();
+        this.selectAllWords();
+      }
+      return;
+    }
+
+    if (this.allWordsSelected) {
+      const modifierOnly =
+        event.key === 'Control' || event.key === 'Meta' || event.key === 'Shift' || event.key === 'Alt';
+      const copyShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'c';
+      if (!modifierOnly && !copyShortcut) {
+        this.allWordsSelected = false;
+      }
+    }
+
     if (this.activeWord === index && this.suggestions.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
@@ -1007,23 +1030,29 @@ export class Generator {
     await this.refreshDerivation();
   }
 
-  public async pastePhrase(): Promise<void> {
-    try {
-      const text = await navigator.clipboard.readText();
-      const parts = text.normalize('NFKD').trim().toLowerCase().split(/\s+/u).filter(Boolean);
-      if (parts.length < 2) {
-        this.notify('warn', this.i18n.tr('msg.clipboardEmpty'));
-        return;
-      }
-      this.applyPhrase(parts);
-      await this.refreshDerivation();
-    } catch {
-      this.notify('warn', this.i18n.tr('msg.clipboardBlocked'));
+  private selectAllWords(): void {
+    this.allWordsSelected = true;
+    this.closeSuggestions();
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement && focused.id.startsWith('kg-word-')) {
+      focused.select();
     }
   }
 
-  public async copyMnemonic(): Promise<void> {
-    await this.copy(this.mnemonic, 'mnemonic.copy', true);
+  public onWordsPointerDown(): void {
+    this.allWordsSelected = false;
+  }
+
+  /** Ctrl/⌘+C while every word is marked writes the complete phrase in one go. */
+  public onWordsCopy(event: ClipboardEvent): void {
+    if (!this.allWordsSelected || !this.mnemonic) {
+      return;
+    }
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', this.mnemonic);
+    this.allWordsSelected = false;
+    this.scheduleClipboardClear(this.mnemonic);
+    this.notify('ok', this.i18n.tr('msg.phraseCopied'));
   }
 
   /**
@@ -1714,6 +1743,7 @@ export class Generator {
       this.words = wordFields(this.wordCount, normalized);
     }
     this.validation = null;
+    this.allWordsSelected = false;
     this.closeSuggestions();
   }
 

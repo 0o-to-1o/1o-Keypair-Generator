@@ -19,10 +19,18 @@
 //  * **No `scroll-behavior: smooth !important`** — 0o forces it globally, which turns every
 //    `scrollTo` into a race (for the "jump to section" links as much as for tests).
 
+//  * **The thumb only appears while scrolling** — the scroll listener in
+//    `src/services/scrollbar-autohide.ts` puts `is-scrolling` on the scrolling element for a
+//    moment; at rest the thumb is transparent, so the bar stays out of the content's way.
+
 // Firefox: the standard properties are the only lever it has (`::-webkit-*` is ignored).
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .is-scrolling {
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 }
@@ -38,12 +46,17 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
+  background-color: transparent;
   // Half the lane, so the thumb is a clean pill at 8 px instead of a rounded rectangle.
   border-radius: 4px;
+  transition: background-color 200ms ease;
 }
 
-*::-webkit-scrollbar-thumb:hover {
+.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+}
+
+.is-scrolling::-webkit-scrollbar-thumb:hover {
   background-color: var(--scrollbar-thumb-hover);
 }
 

@@ -37,6 +37,25 @@ generator {
   }
 }
 
+// Wordlist select and Generate share one row: the select takes half the width, the button sits
+// to its right at its normal size.
+.field__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .field__select {
+    flex: 0 0 30%;
+    max-width: 50%;
+  }
+
+  // // The button takes the far right edge of the row instead of hugging the select.
+  #kg-generate {
+    // margin: 0 auto;
+    margin-left: 0.5rem;
+  }
+}
+
 // ── header ──────────────────────────────────────────────────────────────────
 
 .header {
@@ -174,6 +193,15 @@ generator {
     flex-wrap: wrap;
   }
 
+  &__head-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
   &__head--sub {
     margin-top: 0.35rem;
   }
@@ -221,14 +249,6 @@ generator {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-
-  // Die vier Aktionen der Mnemonic-Karte: erster Knopf an der linken, letzter an der rechten
-  // Kante, gleiche Abstände dazwischen. `space-evenly` verteilt auch die Außenabstände — dann
-  // schwimmt die Reihe, und der erste Knopf steht nicht mehr auf der Kante der Karte.
-  &--between {
-    justify-content: space-between;
-    gap: 0.45rem;
-  }
 }
 
 // Die Pfad-Auskunft rechts in der Chip-Reihe: **eine Zeile**, aufklappbar. Sie erklärt nur, wo die
@@ -510,6 +530,32 @@ generator {
     font-size: 0.72rem;
     padding: 0.15rem 0.5rem;
   }
+
+  // Half the width of the regular word-count control, so the header row fits source, count and
+  // generate side by side without shrinking the Generate button.
+  &--compact {
+    gap: 0.12rem;
+
+    .seg-btn {
+      font-size: 0.62rem;
+      padding: 0.14rem 0.2rem;
+    }
+  }
+}
+
+// Entropy source in the card header: the same little field look as the word-count buttons.
+.seg-btn.entropy-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.45rem;
+  white-space: nowrap;
+
+  lucide {
+    display: flex;
+    line-height: 0;
+  }
 }
 
 .seg-btn {
@@ -726,6 +772,13 @@ generator {
       border-width: 2px;
       box-shadow: 0 0 0 2px var(--border);
     }
+  }
+
+  // Ctrl/⌘+A marks every word for copying — the highlight stands in for the native selection
+  // that only exists inside one field.
+  &.is-selecting-all .mnemonic__input {
+    background-color: var(--menu-hover);
+    border-color: var(--primary);
   }
 }
 

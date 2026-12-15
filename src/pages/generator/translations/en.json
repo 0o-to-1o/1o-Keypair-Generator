@@ -215,6 +215,7 @@
     "clipboardBlocked": "The system did not allow reading the clipboard — paste with Ctrl/⌘+V into a word field.",
     "clipboardCleared": "Clipboard emptied — a secret does not belong there.",
     "noBackend": "The crypto backend did not load. The desktop and Android builds carry it inside; a browser needs the WebAssembly files (npm run wasm:build).",
-    "linkFailed": "The system refused to open that link."
+    "linkFailed": "The system refused to open that link.",
+    "phraseCopied": "Phrase copied to the clipboard."
   }
 }

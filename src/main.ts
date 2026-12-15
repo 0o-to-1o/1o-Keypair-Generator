@@ -9,6 +9,9 @@ import { loadLocalization } from './i18n/resources.ts';
 import { applyHtmlLang, resolveInitialLanguage } from './i18n/locales.ts';
 import { ThemeService } from './services/theme-service.ts';
 import { DesignSystemService } from './services/design-system-service.ts';
+import { installScrollbarAutoHide } from './services/scrollbar-autohide.ts';
+
+installScrollbarAutoHide();
 
 // Theme and language are applied **before** the app starts: the theme is nothing but a class on
 // `<body>`, and the first paint should not flash the wrong palette or language.
