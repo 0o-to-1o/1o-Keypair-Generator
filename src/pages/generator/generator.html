@@ -622,8 +622,18 @@
         <!-- The building blocks in the order they are chained together: `prefix/suffix/random`.
              Prefix (public) and suffix (deterministically private) are fixed — without them there is
              no invoice. The random value stays closed as long as nobody switches it on; „off" therefore
-             produces exactly the string of the previous version. A fourth string known only to us
-             deliberately does not exist: both sides must hash the same text. -->
+             produces exactly the string of the previous version.
+             Reserved — not a control yet: an installation tag as a further segment,
+             `prefix/suffix/<App-Device-Secret>` (or after `random`). Derived from the app-static
+             build secret and the device-bound secret (OS keyring on desktop, non-exportable key in
+             IndexedDB in the browser), under its own versioned label so the app-static part can stay
+             stable while the format evolves. It is deterministic per installation: the same card and
+             index on two devices produce two different invoices/addresses, and a seed-only thief on
+             another device cannot enumerate the tag.
+             It is NOT a fourth string known only to us: the tag travels in the invoice like the random
+             segment does, because both sides must hash the same text. On the same installation it can
+             be recomputed; after a device change only the recorded invoice brings the payment back.
+             See TypescriptSV/src/models/ecdh/ecdh-recovery.md §2.4. -->
         <div class="ecdh-segments">
           <div class="ecdh-segments__row">
             <span class="ecdh-segments__fixed" id="kg-ecdh-segment-prefix" i18n="ecdh.segmentPrefixFixed"></span>
