@@ -68,8 +68,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v7
         with:
-          # Minimum is 26.12.1 (security release 21.10.2026, see `engines`).
-          node-version: 26.12.1
+          # Minimum is 26.15.1 (security update Dec 2026, successor of 26.12.1; see `engines`).
+          node-version: 26.15.1
       - run: npm install --no-audit --no-fund
       # `tauri::generate_context!` embeds the frontend, so it has to exist before `cargo check`.
       - run: npm run build

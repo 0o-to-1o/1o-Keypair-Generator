@@ -40,7 +40,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: '26.12.1'
+  NODE_VERSION: '26.15.1'
 
 jobs:
   # A run builds for ~15 minutes. It therefore only builds when the version in `package.json` has

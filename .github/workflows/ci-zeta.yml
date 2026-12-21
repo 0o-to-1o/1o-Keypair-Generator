@@ -52,7 +52,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
-  NODE_VERSION: '26.12.1'
+  NODE_VERSION: '26.15.1'
 
 jobs:
   parity:

@@ -31,7 +31,7 @@ translations and UI work are welcome and cheap to review.
 
 Requirements:
 
-- **Node.js 26.12.1 or newer** (see `.nvmrc` and `engines` — the floor is a security release)
+- **Node.js 26.15.1 or newer** (see `.nvmrc` and `engines` — the floor is a security release)
 - **Rust** stable (`rustup default stable`), plus the platform libraries Tauri needs
   ([prerequisites](https://tauri.app/start/prerequisites/)) if you want the desktop shell
 - **For the Zeta backend only:** LLVM 21 (`llc`, `wasm-ld`), a C compiler, `libzstd`/`zlib` — and on
