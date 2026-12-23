@@ -320,7 +320,8 @@ fn chain_line(line: &str, out: &mut impl Write) {
 // ── Mode 5: the suffix scan (BRC-42 recovery listing) ────────────────────────────────
 // Input: one JSON request per line —
 //   id, mnemonic, passphrase, path, net, counterpartyPublicKey, prefix, suffixTemplate,
-//   securityLevel, protocolId, random, invoiceFormat ("brc29"|"raw"), from, count, nonceBasePath
+//   securityLevel, protocolId, random, invoiceFormat ("brc29"|"raw"), from, count,
+//   nonceBasePath (optional identity PKI path; empty = path)
 //
 // Output: one line **per row**, because a scan is a list:
 //   id | index | invoice | nonceAddress | publicKey | address
@@ -363,14 +364,7 @@ fn ecdh_range_line(line: &str, out: &mut impl Write) {
             "brc29" => ecdh::InvoiceFormat::Brc29,
             _ => ecdh::InvoiceFormat::Raw,
         },
-        nonce_base_path: {
-            let given = text("nonceBasePath");
-            if given.is_empty() {
-                ecdh::DEFAULT_NONCE_BASE_PATH.to_string()
-            } else {
-                given
-            }
-        },
+        nonce_base_path: text("nonceBasePath"),
     };
     match ecdh::derive_range(&request) {
         Ok(scan) => {

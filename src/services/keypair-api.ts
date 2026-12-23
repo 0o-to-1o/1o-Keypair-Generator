@@ -161,7 +161,7 @@ export interface EcdhAddressEntry {
   index: number;
   suffix: string;
   invoice: string;
-  /** Address of the nonce key at `<nonceBasePath>/<index>` — the input side of the row. */
+  /** Address of the nonce key at `<nonceBasePath>/2/<index>` — the input side of the row. */
   nonceAddress: string;
   address: string;
   publicKey: string;
@@ -174,7 +174,7 @@ export interface EcdhRangeAddresses {
   suffixTemplate: string;
   protocolId: string;
   securityLevel: number;
-  /** Base path the nonce addresses came from (`m/0'/3'` unless the caller says otherwise). */
+  /** Identity PKI path the nonce addresses hang under — type index 2 is appended. */
   nonceBasePath: string;
   identityPublicKey: string;
   counterpartyPublicKey: string;
@@ -197,7 +197,7 @@ export interface EcdhRangeRequest extends CommonRequest {
   count: number;
   /** Same choice as the single derivation — mixing the two would silently split a sweep. */
   invoiceFormat?: 'brc29' | 'raw';
-  /** Base path of the nonce keys; default `m/0'/3'` (the 0o nonce branch). */
+  /** Identity PKI path; empty = `path` (the identity path; type index 2 is appended). */
   nonceBasePath?: string;
 }
 

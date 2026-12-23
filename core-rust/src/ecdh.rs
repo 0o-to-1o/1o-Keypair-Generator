@@ -117,7 +117,7 @@ pub const SCAN_MAX: u32 = 2_000;
 /// Highest usable index: `2^31 − 1`.
 ///
 /// A BIP32 child number is a u32 whose top bit is the hardened flag. The scan derives the nonce
-/// slot `<nonceBasePath>/<index>`, so an index past this line is a *different* (hardened) key, not
+/// slot `<nonceBasePath>/2/<index>`, so an index past this line is a *different* (hardened) key, not
 /// a larger counter. Address derivation never uses hardened children — this is a hard ceiling.
 pub const BIP32_MAX_INDEX: u32 = 0x7fff_ffff;
 
@@ -159,7 +159,7 @@ pub struct EcdhRangeRequest {
     #[serde(default = "default_suffix_template")]
     pub suffix_template: String,
     /// Same optional random segment as the single derivation — the suffix stays the index, so a
-    /// row's nonce address is still `<nonceBasePath>/<index>`.
+    /// row's nonce address is still `<nonceBasePath>/2/<index>`.
     #[serde(default)]
     pub random: String,
     #[serde(default)]
@@ -169,22 +169,17 @@ pub struct EcdhRangeRequest {
     /// Defaults to the canonical BRC-29 form.
     #[serde(default)]
     pub invoice_format: InvoiceFormat,
-    /// Base path of the nonce keys; a row's nonce address is `<this>/<index>`.
-    #[serde(default = "default_nonce_base_path")]
+    /// Identity PKI path the nonce branch hangs off: `<nonceBasePath>/2/<index>`.
+    ///
+    /// Empty = the identity path the scan already uses (`path`). The BRC-157 spelling
+    /// (`pki/0'/3'`) is accepted and normalised. There is no separate nonce-profile default: the
+    /// nonce branch belongs to the identity, then type index 2.
+    #[serde(default)]
     pub nonce_base_path: String,
 }
 
-/// Where the nonce **keys** live: `<nonceBasePath>/<i>`, one hardened slot per index.
-///
-/// Same branch the 0o wallet uses (`ECDH_NONCE_PROFILE_PATH` in `TypescriptSV`). Because it hangs
-/// off the hardened part, the index is the only variable — which is why a lost payment can be
-/// walked back from the seed. The address of that slot is shown next to the index as the input
-/// side; the ECDH derivation itself only needs the index string.
-pub const DEFAULT_NONCE_BASE_PATH: &str = "m/0'/3'";
-
-fn default_nonce_base_path() -> String {
-    DEFAULT_NONCE_BASE_PATH.to_string()
-}
+/// Type index reserved for ECDH suffix noncing only (both recipient and payer): `<pki_path>/2/<i>`.
+pub const ECDH_SUFFIX_NONCE_TYPE_INDEX: u32 = 2;
 
 /// One row of a scan — everything needed to recognise and to spend a payment.
 #[derive(Debug, Clone, Serialize)]
@@ -195,7 +190,7 @@ pub struct EcdhAddressEntry {
     /// The suffix as built — echoed so a row is reproducible without the template.
     pub suffix: String,
     pub invoice: String,
-    /// Address of the nonce key at `<nonceBasePath>/<index>` — the **input** side of the row.
+    /// Address of the nonce key at `<nonceBasePath>/2/<index>` — the **input** side of the row.
     pub nonce_address: String,
     pub address: String,
     pub public_key: String,
@@ -502,9 +497,14 @@ pub fn derive_range(request: &EcdhRangeRequest) -> Result<EcdhRangeAddresses> {
     let identity = derive::identity_secret_from_seed(&seed[..], &request.path, request.network)?;
     let identity_public = PublicKey::from_secret_key(&identity);
     let shared = Zeroizing::new(shared_secret(&counterparty, &identity));
-    let nonce_base = request
-        .nonce_base_path
-        .trim()
+    // The nonce branch hangs off the identity's PKI path; omitted means `path` itself.
+    let configured_nonce_base = request.nonce_base_path.trim();
+    let pki_path = if configured_nonce_base.is_empty() {
+        request.path.trim()
+    } else {
+        configured_nonce_base
+    };
+    let nonce_base = derive::normalize_path(pki_path)?
         .trim_end_matches('/')
         .to_string();
 
@@ -536,8 +536,12 @@ pub fn derive_range(request: &EcdhRangeRequest) -> Result<EcdhRangeAddresses> {
         // profiles, match ids) names no nonce slot, so the row says nothing rather than showing an
         // address that belongs to a different idea.
         let nonce_address = if suffix_is_index(&suffix, index) {
-            derive::derive_from_seed(&seed[..], &format!("{nonce_base}/{index}"), request.network)?
-                .address
+            derive::derive_from_seed(
+                &seed[..],
+                &format!("{nonce_base}/{}/{}", ECDH_SUFFIX_NONCE_TYPE_INDEX, index),
+                request.network,
+            )?
+            .address
         } else {
             String::new()
         };
@@ -918,7 +922,7 @@ mod tests {
             security_level: 2,
             protocol_id: BRC29_PROTOCOL_ID.to_string(),
             invoice_format: InvoiceFormat::Brc29,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
             prefix: "0o-to-1o/subscription".to_string(),
             suffix_template: "[{i}]".to_string(),
             random: String::new(),
@@ -929,7 +933,7 @@ mod tests {
 
         assert_eq!(scan.entries.len(), 3);
         assert_eq!(scan.prefix, "0o-to-1o/subscription");
-        assert_eq!(scan.nonce_base_path, "m/0'/3'");
+        assert_eq!(scan.nonce_base_path, "m/1'/1'");
         assert_eq!(scan.entries[0].index, 7);
         assert_eq!(scan.entries[0].suffix, "[7]");
         assert_eq!(scan.entries[0].invoice, single.invoice);
@@ -942,7 +946,7 @@ mod tests {
             scan.entries[0].nonce_address,
             derive::derive_from_seed(
                 &bip39::mnemonic_to_seed(phrase, "").unwrap(),
-                "m/0'/3'/7",
+                "m/1'/1'/2/7",
                 Network::Mainnet
             )
             .unwrap()
@@ -1014,7 +1018,7 @@ mod tests {
             from: 0,
             count: 2,
             invoice_format: InvoiceFormat::Raw,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
         })
         .unwrap();
         assert_eq!(scan.entries[0].invoice, raw.invoice);
@@ -1034,7 +1038,7 @@ mod tests {
     }
 
     /// The random segment changes the arithmetic and therefore the address. The scan appends it to **every**
-    /// row without touching the suffix — so the nonce address (`m/0'/3'/i`) still holds.
+    /// row without touching the suffix — so the nonce address (`<pki_path>/2/i`) still holds.
     #[test]
     fn the_random_segment_changes_the_address_and_keeps_the_nonce_slot() {
         let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -1078,7 +1082,7 @@ mod tests {
             from: 0,
             count: 2,
             invoice_format: InvoiceFormat::Raw,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
         })
         .unwrap();
 
@@ -1090,7 +1094,7 @@ mod tests {
     }
 
     /// A suffix that is **not** the index has no nonce slot, so it gets no nonce address — a
-    /// `7/[0]` invoice belongs to a post/appointment, not to a key in `m/0'/3'`.
+    /// `7/[0]` invoice belongs to a post/appointment, not to a key in `<pki_path>/2`.
     #[test]
     fn a_non_index_suffix_has_no_nonce_address() {
         let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -1109,7 +1113,7 @@ mod tests {
             from: 0,
             count: 2,
             invoice_format: InvoiceFormat::Raw,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
         })
         .unwrap();
 
@@ -1156,7 +1160,7 @@ mod tests {
             security_level: 2,
             protocol_id: BRC29_PROTOCOL_ID.to_string(),
             invoice_format: InvoiceFormat::Brc29,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
             prefix: "abc".to_string(),
             suffix_template: "0-".to_string(),
             random: String::new(),
@@ -1184,7 +1188,7 @@ mod tests {
                     security_level: 2,
                     protocol_id: BRC29_PROTOCOL_ID.to_string(),
                     invoice_format: InvoiceFormat::Brc29,
-                    nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+                    nonce_base_path: String::new(),
                     prefix: "abc".to_string(),
                     suffix_template: String::new(),
                     random: String::new(),
@@ -1218,7 +1222,7 @@ mod tests {
             from: 0,
             count: 1,
             invoice_format: InvoiceFormat::Raw,
-            nonce_base_path: DEFAULT_NONCE_BASE_PATH.to_string(),
+            nonce_base_path: String::new(),
         };
 
         let error = derive_range(&EcdhRangeRequest {

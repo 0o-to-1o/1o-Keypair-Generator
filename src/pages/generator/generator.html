@@ -920,7 +920,7 @@
                    recomputable on its own. Index and suffix do not sit beside it as separate columns: the
                    number `[i]` **is** the counter and the suffix at once (#358e), the invoice
                    contains both. Column 2 is the input side (address of the nonce key
-                   `<nonceBasePath>/<i>`) and is missing as soon as the suffix is no longer the plain number
+                   `<nonceBasePath>/2/<i>`) and is missing as soon as the suffix is no longer the plain number
                    — then there is no slot. -->
             <div class="ecdh-scan__row" repeat.for="entry of ecdhScan.entries">
               <button type="button" class.bind="copiedKey === entry.invoice ? 'copy-text is-copied' : 'copy-text'"

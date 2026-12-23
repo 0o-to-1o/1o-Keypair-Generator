@@ -518,7 +518,7 @@ export interface ZetaScanRow {
  * `mz_ecdh`; the difference is that 2 000 finished invoices would be 2 000 buffers for one
  * derivation loop, so the module substitutes the index.
  *
- * `nonceAddress` is always derived (the key in slot `<nonceBasePath>/<index>`) — whether the row
+ * `nonceAddress` is always derived (the key in slot `<nonceBasePath>/2/<index>`) — whether the row
  * shows it is the caller's rule, see `suffixIsIndex` in `keypair-api.ts`.
  *
  * @throws {Error} when the module refuses the seed, the path, the template or the row range.

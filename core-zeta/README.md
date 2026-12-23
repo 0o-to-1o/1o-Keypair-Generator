@@ -118,7 +118,7 @@ template without `{i}`, `10` a scan range outside the non-hardened indices.
 with `{i}` for the row index — the wording is policy and stays in the host, but 2 000 finished
 invoices would be 2 000 buffers for one loop. The identity key and the shared point are computed
 once, so a row is one HMAC, one scalar addition and one multiply. It writes
-`index|nonceAddress|publicKey|address` per line; the nonce address is `<noncePath>/<index>` for every
+`index|nonceAddress|publicKey|address` per line; the nonce address is `<noncePath>/2/<index>` for every
 row, and the host decides whether to show it.
 
 Carrying the curve costs space: the module is ~1.7 MB (the seed-only build was 113 kB) and reserves

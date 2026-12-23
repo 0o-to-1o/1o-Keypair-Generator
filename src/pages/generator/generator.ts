@@ -1828,14 +1828,17 @@ export class Generator {
     return Number.isSafeInteger(index) && index >= 0 ? index : null;
   }
 
-  /** The Base58 address of the child at `index` — the suffix the invoice actually carries. */
+  /**
+   * The Base58 address of the nonce slot at `index` — the suffix the invoice actually carries.
+   * Type index 2 is the ECDH suffix-nonce branch on both sides (`<profile>/2/<index>`).
+   */
   private async suffixAddress(
     request: { mnemonic: string; passphrase: string },
     identityBase: string,
     index: number,
     network: Network,
   ): Promise<string> {
-    const derived = await api.derive({ ...request, path: `${identityBase}/${index}`, network });
+    const derived = await api.derive({ ...request, path: `${identityBase}/2/${index}`, network });
     return derived.address;
   }
 

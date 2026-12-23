@@ -323,7 +323,7 @@ for (const scan of corpus.scans ?? []) {
       path: base.path,
       counterpartyHex: base.counterpartyPublicKey,
       template,
-      nonceBasePath: scan.nonceBasePath ?? "m/0'/3'",
+      nonceBasePath: scan.nonceBasePath ?? base.path,
       from: scan.from ?? 0,
       count: scan.count ?? expectedRows.length,
       net: base.net === 'test' ? 1 : 0,

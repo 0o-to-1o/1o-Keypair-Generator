@@ -112,7 +112,7 @@ whether a random segment follows, is decided by the host — the template arrive
 
 Cost: the identity key and the shared point are computed **once**. `brc42_tweak` would repeat the ECDH
 on every call, so the row uses `mz_tweak_from(shared33, invoice)` — one HMAC, one scalar addition, one
-multiply per row. The nonce slot `<noncePath>/<index>` is one non-hardened child per row.
+multiply per row. The nonce slot `<noncePath>/2/<index>` is one non-hardened child per row.
 
 - `src/ecdh_range_check.z` (native) prints the rows for five corpus scans; **every row identical** to
   `core-rust/src/ecdh.rs`, including the testnet case, a 5-level path, a scan starting at 995, a BRC-29
@@ -124,7 +124,7 @@ multiply per row. The nonce slot `<noncePath>/<index>` is one non-hardened child
   index, invoice, nonce address, public key and address per row — the invoice comparison is what
   catches a drift in the composer, which lives on the JS side.
 
-**Decision — the nonce address:** Zeta derives `<noncePath>/<index>` for every row; whether the row
+**Decision — the nonce address:** Zeta derives `<noncePath>/2/<index>` for every row; whether the row
 _shows_ it stays with the host (`suffixIsIndex`, the rule of `suffix_is_index` in core-rust). A suffix
 like `7/[i]` names no nonce slot, and a row must show nothing rather than an address that belongs to a
 different idea. Keeping that rule in one place beats deriving it in two.

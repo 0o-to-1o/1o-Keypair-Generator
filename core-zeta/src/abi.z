@@ -1054,7 +1054,7 @@ fn mz_ecdh(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: i64, c
 //
 //   <index>|<nonce address>|<public key 66 hex>|<address>
 //
-// The nonce address is the key in slot `<noncePath>/<index>` (the input side of the row). It is
+// The nonce address is the key in slot `<noncePath>/2/<index>` (the input side of the row). It is
 // **always** derived; the host blanks it when the suffix is not the bare index — that rule lives in
 // one place (`suffix_is_index` in `core-rust/src/ecdh.rs`) and does not belong in here.
 //
@@ -1345,6 +1345,12 @@ fn mz_ecdh_range(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: 
         return nst;
     }
 
+    // Type index 2 is the ECDH suffix-nonce branch on both sides: `<nonceBase>/2/<index>`.
+    let nbranch: i64 = runtime_malloc(64);
+    if ckdpriv_child(mz_be64(nbase, 32), mz_be64(nbase, 40), mz_be64(nbase, 48), mz_be64(nbase, 56), p8_from_buf(nbase, 0), 2, nbranch) != 0 {
+        return 5;
+    }
+
     let own_q: Pt = pj_to_affine(pj_mul_g_ct(own));
     let shared_q: Pt = ecdh_point(own, cp);
     let shb: i64 = runtime_malloc(40);
@@ -1358,11 +1364,11 @@ fn mz_ecdh_range(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: 
     }
 
     let pb: i64 = runtime_malloc(40);
-    let npriv: P8 = p8_from_buf(nbase, 0);
-    let ncc0: i64 = mz_be64(nbase, 32);
-    let ncc1: i64 = mz_be64(nbase, 40);
-    let ncc2: i64 = mz_be64(nbase, 48);
-    let ncc3: i64 = mz_be64(nbase, 56);
+    let npriv: P8 = p8_from_buf(nbranch, 0);
+    let ncc0: i64 = mz_be64(nbranch, 32);
+    let ncc1: i64 = mz_be64(nbranch, 40);
+    let ncc2: i64 = mz_be64(nbranch, 48);
+    let ncc3: i64 = mz_be64(nbranch, 56);
 
     let mut p: i64 = 0;
     let mut row: i64 = 0;
@@ -1379,7 +1385,7 @@ fn mz_ecdh_range(seed_hex_buf: i64, seed_hex_len: i64, path_buf: i64, path_len: 
         let t: P8 = mz_tweak_from(shb, invb, invlen);
         let pay_q: Pt = pj_to_affine(pj_add_mixed_f(pj_mul_g_ct(t), own_q));
 
-        // The input side: the nonce slot for this index, one non-hardened child of the base.
+        // The input side: the nonce slot for this index — type index 2, then the non-hardened index child.
         if ckdpriv_child(ncc0, ncc1, ncc2, ncc3, npriv, index, st) != 0 {
             return 5;
         }

@@ -45,7 +45,7 @@ const requests = corpus.scans.map(scan => {
     random: scan.random ?? '',
     from: scan.from ?? 0,
     count: scan.count ?? 10,
-    nonceBasePath: scan.nonceBasePath ?? "m/0'/3'",
+    nonceBasePath: scan.nonceBasePath ?? base.path,
   };
 });
 
